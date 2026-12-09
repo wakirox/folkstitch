@@ -634,16 +634,58 @@
       "title": "Steaua Mică",
       "subtitle": "Checkered crimson and charcoal diamonds meet at the center.",
       "lore": "Steaua: a protective star stitched on collars for guidance.",
-      "U": 4,
-      "V": 4,
+      "U": 5,
+      "V": 5,
       "uv": [
-        "RRKK",
-        "RRKK",
-        "KKRR",
-        "KKRR"
+        "RRKRR",
+        "RRKRR",
+        "KK.KK",
+        "RRKRR",
+        "RRKRR"
       ],
       "beads": [],
-      "filigree": [],
+      "filigree": [
+        [
+          0,
+          2,
+          "bslash"
+        ],
+        [
+          1,
+          2,
+          "bslash"
+        ],
+        [
+          2,
+          0,
+          "slash"
+        ],
+        [
+          2,
+          1,
+          "slash"
+        ],
+        [
+          2,
+          3,
+          "slash"
+        ],
+        [
+          2,
+          4,
+          "slash"
+        ],
+        [
+          3,
+          2,
+          "bslash"
+        ],
+        [
+          4,
+          2,
+          "bslash"
+        ]
+      ],
       "knots": [],
       "mirror": false,
       "symmetry": "none",
@@ -664,38 +706,23 @@
           ]
         },
         {
-          "axis": "slash",
-          "color": "K",
+          "axis": "bslash",
+          "color": "R",
           "len": 2,
           "cells": [
             [
               0,
-              3
+              0
             ],
             [
-              1,
-              3
+              0,
+              1
             ]
           ]
         }
       ],
       "solution_strokes": [
         {
-          "axis": "bslash",
-          "color": "R",
-          "len": 2,
-          "cells": [
-            [
-              0,
-              0
-            ],
-            [
-              0,
-              1
-            ]
-          ]
-        },
-        {
           "axis": "slash",
           "color": "R",
           "len": 2,
@@ -712,16 +739,16 @@
         },
         {
           "axis": "bslash",
-          "color": "K",
+          "color": "R",
           "len": 2,
           "cells": [
             [
               0,
-              2
+              3
             ],
             [
               0,
-              3
+              4
             ]
           ]
         },
@@ -756,32 +783,47 @@
           ]
         },
         {
+          "axis": "slash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        },
+        {
           "axis": "bslash",
-          "color": "K",
+          "color": "R",
           "len": 2,
           "cells": [
             [
               1,
-              2
+              3
             ],
             [
               1,
-              3
+              4
             ]
           ]
         },
         {
           "axis": "slash",
-          "color": "K",
+          "color": "R",
           "len": 2,
           "cells": [
             [
-              2,
-              0
+              0,
+              4
             ],
             [
-              3,
-              0
+              1,
+              4
             ]
           ]
         },
@@ -802,31 +844,31 @@
         },
         {
           "axis": "slash",
-          "color": "K",
+          "color": "R",
           "len": 2,
           "cells": [
             [
-              2,
-              1
+              3,
+              0
             ],
             [
-              3,
-              1
+              4,
+              0
             ]
           ]
         },
         {
           "axis": "bslash",
-          "color": "R",
+          "color": "K",
           "len": 2,
           "cells": [
             [
               2,
-              2
+              3
             ],
             [
               2,
-              3
+              4
             ]
           ]
         },
@@ -836,18 +878,18 @@
           "len": 2,
           "cells": [
             [
-              2,
-              2
+              3,
+              1
             ],
             [
-              3,
-              2
+              4,
+              1
             ]
           ]
         },
         {
           "axis": "bslash",
-          "color": "K",
+          "color": "R",
           "len": 2,
           "cells": [
             [
@@ -862,16 +904,16 @@
         },
         {
           "axis": "slash",
-          "color": "R",
+          "color": "K",
           "len": 2,
           "cells": [
             [
-              2,
-              3
+              3,
+              2
             ],
             [
-              3,
-              3
+              4,
+              2
             ]
           ]
         },
@@ -882,11 +924,71 @@
           "cells": [
             [
               3,
-              2
+              3
             ],
             [
               3,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              3,
               3
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
             ]
           ]
         }
@@ -5408,9 +5510,10 @@
       "title": "Primele Mărgele",
       "subtitle": "Gold beads (mărgele) let TWO DIFFERENT colors cross cleanly!",
       "lore": "Mărgele: gleaming glass and gold beads sewn onto festive Romanian blouses.",
-      "U": 3,
+      "U": 4,
       "V": 3,
       "uv": [
+        "RRR",
         "RRR",
         "RRR",
         "RRR"
@@ -5451,6 +5554,18 @@
         [
           2,
           2
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
         ]
       ],
       "filigree": [],
@@ -5461,7 +5576,7 @@
         {
           "axis": "slash",
           "color": "R",
-          "len": 3,
+          "len": 4,
           "cells": [
             [
               0,
@@ -5474,34 +5589,38 @@
             [
               2,
               0
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 3,
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
             ]
           ]
         }
       ],
       "solution_strokes": [
         {
-          "axis": "bslash",
-          "color": "B",
-          "len": 3,
-          "cells": [
-            [
-              0,
-              0
-            ],
-            [
-              0,
-              1
-            ],
-            [
-              0,
-              2
-            ]
-          ]
-        },
-        {
           "axis": "slash",
           "color": "R",
-          "len": 3,
+          "len": 4,
           "cells": [
             [
               0,
@@ -5513,6 +5632,10 @@
             ],
             [
               2,
+              1
+            ],
+            [
+              3,
               1
             ]
           ]
@@ -5539,7 +5662,7 @@
         {
           "axis": "slash",
           "color": "R",
-          "len": 3,
+          "len": 4,
           "cells": [
             [
               0,
@@ -5551,6 +5674,10 @@
             ],
             [
               2,
+              2
+            ],
+            [
+              3,
               2
             ]
           ]
@@ -5570,6 +5697,25 @@
             ],
             [
               2,
+              2
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 3,
+          "cells": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
               2
             ]
           ]
@@ -5585,9 +5731,10 @@
       "title": "Covor Oltenesc",
       "subtitle": "Crimson and indigo kilim ribbons braid through gilded beads.",
       "lore": "Scoarța Oltenească: hand-woven Oltenian rugs famous for vivid rhythm.",
-      "U": 4,
+      "U": 5,
       "V": 4,
       "uv": [
+        "RRBB",
         "RRBB",
         "RRBB",
         "RRBB",
@@ -5596,6 +5743,14 @@
       "beads": [
         [
           0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
           2
         ],
         [
@@ -5604,27 +5759,19 @@
         ],
         [
           1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
           2
         ],
         [
           1,
           3
-        ],
-        [
-          2,
-          0
-        ],
-        [
-          2,
-          1
-        ],
-        [
-          3,
-          0
-        ],
-        [
-          3,
-          1
         ]
       ],
       "filigree": [],
@@ -5635,7 +5782,7 @@
         {
           "axis": "slash",
           "color": "R",
-          "len": 4,
+          "len": 5,
           "cells": [
             [
               0,
@@ -5652,61 +5799,34 @@
             [
               3,
               0
+            ],
+            [
+              4,
+              0
             ]
           ]
         },
         {
           "axis": "bslash",
           "color": "B",
-          "len": 4,
+          "len": 2,
           "cells": [
             [
-              2,
+              0,
               0
             ],
             [
-              2,
+              0,
               1
-            ],
-            [
-              2,
-              2
-            ],
-            [
-              2,
-              3
             ]
           ]
         }
       ],
       "solution_strokes": [
         {
-          "axis": "bslash",
-          "color": "R",
-          "len": 4,
-          "cells": [
-            [
-              0,
-              0
-            ],
-            [
-              0,
-              1
-            ],
-            [
-              0,
-              2
-            ],
-            [
-              0,
-              3
-            ]
-          ]
-        },
-        {
           "axis": "slash",
           "color": "R",
-          "len": 4,
+          "len": 5,
           "cells": [
             [
               0,
@@ -5723,28 +5843,24 @@
             [
               3,
               1
+            ],
+            [
+              4,
+              1
             ]
           ]
         },
         {
           "axis": "bslash",
           "color": "R",
-          "len": 4,
+          "len": 2,
           "cells": [
             [
-              1,
-              0
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              1,
+              0,
               2
             ],
             [
-              1,
+              0,
               3
             ]
           ]
@@ -5752,7 +5868,7 @@
         {
           "axis": "slash",
           "color": "B",
-          "len": 4,
+          "len": 5,
           "cells": [
             [
               0,
@@ -5769,13 +5885,32 @@
             [
               3,
               2
+            ],
+            [
+              4,
+              2
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
             ]
           ]
         },
         {
           "axis": "slash",
           "color": "B",
-          "len": 4,
+          "len": 5,
           "cells": [
             [
               0,
@@ -5788,6 +5923,85 @@
             [
               2,
               3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
+              3,
+              2
             ],
             [
               3,
@@ -5797,23 +6011,30 @@
         },
         {
           "axis": "bslash",
-          "color": "B",
-          "len": 4,
+          "color": "R",
+          "len": 2,
           "cells": [
             [
-              3,
+              4,
               0
             ],
             [
-              3,
+              4,
               1
-            ],
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 2,
+          "cells": [
             [
-              3,
+              4,
               2
             ],
             [
-              3,
+              4,
               3
             ]
           ]
@@ -5829,14 +6050,15 @@
       "title": "Fir de Aur",
       "subtitle": "A lacy pine-and-crimson diamond locked by golden bead corners.",
       "lore": "Fir de Aur: metallic gold thread reserved for holiday celebration.",
-      "U": 5,
-      "V": 5,
+      "U": 6,
+      "V": 6,
       "uv": [
-        "GRRRG",
-        "G...G",
-        "G.Y.G",
-        "G...G",
-        "GRRRG"
+        "GRRRRG",
+        "G....G",
+        "G.YY.G",
+        "G.YY.G",
+        "G....G",
+        "GRRRRG"
       ],
       "beads": [
         [
@@ -5845,15 +6067,15 @@
         ],
         [
           0,
-          4
+          5
         ],
         [
-          4,
+          5,
           0
         ],
         [
-          4,
-          4
+          5,
+          5
         ]
       ],
       "filigree": [
@@ -5873,13 +6095,18 @@
           "slash"
         ],
         [
+          0,
+          4,
+          "slash"
+        ],
+        [
           1,
           0,
           "bslash"
         ],
         [
           1,
-          4,
+          5,
           "bslash"
         ],
         [
@@ -5889,7 +6116,7 @@
         ],
         [
           2,
-          4,
+          5,
           "bslash"
         ],
         [
@@ -5899,38 +6126,48 @@
         ],
         [
           3,
-          4,
+          5,
           "bslash"
         ],
         [
           4,
+          0,
+          "bslash"
+        ],
+        [
+          4,
+          5,
+          "bslash"
+        ],
+        [
+          5,
           1,
           "slash"
         ],
         [
-          4,
+          5,
           2,
           "slash"
         ],
         [
-          4,
+          5,
           3,
+          "slash"
+        ],
+        [
+          5,
+          4,
           "slash"
         ]
       ],
-      "knots": [
-        [
-          2,
-          2
-        ]
-      ],
+      "knots": [],
       "mirror": false,
       "symmetry": "none",
       "clue_strokes": [
         {
           "axis": "slash",
           "color": "G",
-          "len": 5,
+          "len": 6,
           "cells": [
             [
               0,
@@ -5951,100 +6188,165 @@
             [
               4,
               0
+            ],
+            [
+              5,
+              0
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 6,
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
             ]
           ]
         }
       ],
       "solution_strokes": [
         {
-          "axis": "bslash",
-          "color": "R",
-          "len": 5,
+          "axis": "slash",
+          "color": "G",
+          "len": 6,
           "cells": [
             [
               0,
-              0
+              5
             ],
             [
-              0,
-              1
+              1,
+              5
             ],
             [
-              0,
+              2,
+              5
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              5
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "Y",
+          "len": 2,
+          "cells": [
+            [
+              2,
               2
             ],
             [
-              0,
+              2,
               3
-            ],
-            [
-              0,
-              4
             ]
           ]
         },
         {
           "axis": "slash",
-          "color": "G",
-          "len": 5,
+          "color": "Y",
+          "len": 2,
           "cells": [
             [
-              0,
-              4
-            ],
-            [
-              1,
-              4
-            ],
-            [
               2,
-              4
+              2
             ],
             [
               3,
-              4
+              2
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "Y",
+          "len": 2,
+          "cells": [
+            [
+              3,
+              2
             ],
             [
-              4,
-              4
+              3,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "Y",
+          "len": 2,
+          "cells": [
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              3
             ]
           ]
         },
         {
           "axis": "bslash",
           "color": "R",
-          "len": 5,
+          "len": 6,
           "cells": [
             [
-              4,
+              5,
               0
             ],
             [
-              4,
+              5,
               1
             ],
             [
-              4,
+              5,
               2
             ],
             [
-              4,
+              5,
               3
             ],
             [
-              4,
+              5,
               4
-            ]
-          ]
-        },
-        {
-          "axis": "knot",
-          "color": "Y",
-          "len": 1,
-          "cells": [
+            ],
             [
-              2,
-              2
+              5,
+              5
             ]
           ]
         }
@@ -6437,9 +6739,11 @@
       "title": "Brâu de Vrancea",
       "subtitle": "Crimson, charcoal, and gold braid across a beaded Vrancea sash.",
       "lore": "Brâul de Vrancea: bold crimson-and-black woven folk belt symbolizing strength.",
-      "U": 4,
+      "U": 6,
       "V": 4,
       "uv": [
+        "RRKK",
+        "RRKK",
         "RRKK",
         "RRKK",
         "RRKK",
@@ -6493,6 +6797,22 @@
         [
           3,
           3
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          1
         ]
       ],
       "filigree": [],
@@ -6503,7 +6823,7 @@
         {
           "axis": "slash",
           "color": "R",
-          "len": 4,
+          "len": 6,
           "cells": [
             [
               0,
@@ -6519,6 +6839,14 @@
             ],
             [
               3,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              5,
               0
             ]
           ]
@@ -6551,7 +6879,7 @@
         {
           "axis": "slash",
           "color": "R",
-          "len": 4,
+          "len": 6,
           "cells": [
             [
               0,
@@ -6567,6 +6895,14 @@
             ],
             [
               3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              5,
               1
             ]
           ]
@@ -6597,7 +6933,7 @@
         {
           "axis": "slash",
           "color": "K",
-          "len": 4,
+          "len": 6,
           "cells": [
             [
               0,
@@ -6613,6 +6949,14 @@
             ],
             [
               3,
+              2
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
               2
             ]
           ]
@@ -6643,7 +6987,7 @@
         {
           "axis": "slash",
           "color": "K",
-          "len": 4,
+          "len": 6,
           "cells": [
             [
               0,
@@ -6659,6 +7003,14 @@
             ],
             [
               3,
+              3
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
               3
             ]
           ]
@@ -6685,6 +7037,52 @@
               3
             ]
           ]
+        },
+        {
+          "axis": "bslash",
+          "color": "K",
+          "len": 4,
+          "cells": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "K",
+          "len": 4,
+          "cells": [
+            [
+              5,
+              0
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ]
+          ]
         }
       ],
       "num": 21
@@ -6697,16 +7095,17 @@
       "title": "Ștergar de Nuntă",
       "subtitle": "Nested charcoal and crimson borders cross through gilded corners.",
       "lore": "Ștergarul: ceremonial embroidered linen gifted at Romanian weddings.",
-      "U": 7,
-      "V": 7,
+      "U": 8,
+      "V": 6,
       "uv": [
-        "KRRRRRK",
-        "K.....K",
-        "K.RKR.K",
-        "K.RYR.K",
-        "K.RKR.K",
-        "K.....K",
-        "KRRRRRK"
+        "KRRRRK",
+        "K....K",
+        "K.RR.K",
+        "K.YY.K",
+        "K.YY.K",
+        "K.RR.K",
+        "K....K",
+        "KRRRRK"
       ],
       "beads": [
         [
@@ -6715,31 +7114,15 @@
         ],
         [
           0,
-          6
+          5
         ],
         [
-          2,
-          2
-        ],
-        [
-          2,
-          4
-        ],
-        [
-          4,
-          2
-        ],
-        [
-          4,
-          4
-        ],
-        [
-          6,
+          7,
           0
         ],
         [
-          6,
-          6
+          7,
+          5
         ]
       ],
       "filigree": [
@@ -6764,24 +7147,24 @@
           "slash"
         ],
         [
-          0,
-          5,
-          "slash"
-        ],
-        [
           1,
           0,
           "bslash"
         ],
         [
           1,
-          6,
+          5,
           "bslash"
         ],
         [
           2,
           0,
           "bslash"
+        ],
+        [
+          2,
+          2,
+          "slash"
         ],
         [
           2,
@@ -6790,7 +7173,7 @@
         ],
         [
           2,
-          6,
+          5,
           "bslash"
         ],
         [
@@ -6800,17 +7183,7 @@
         ],
         [
           3,
-          2,
-          "bslash"
-        ],
-        [
-          3,
-          4,
-          "bslash"
-        ],
-        [
-          3,
-          6,
+          5,
           "bslash"
         ],
         [
@@ -6820,12 +7193,7 @@
         ],
         [
           4,
-          3,
-          "slash"
-        ],
-        [
-          4,
-          6,
+          5,
           "bslash"
         ],
         [
@@ -6835,48 +7203,58 @@
         ],
         [
           5,
-          6,
+          2,
+          "slash"
+        ],
+        [
+          5,
+          3,
+          "slash"
+        ],
+        [
+          5,
+          5,
           "bslash"
         ],
         [
           6,
+          0,
+          "bslash"
+        ],
+        [
+          6,
+          5,
+          "bslash"
+        ],
+        [
+          7,
           1,
           "slash"
         ],
         [
-          6,
+          7,
           2,
           "slash"
         ],
         [
-          6,
+          7,
           3,
           "slash"
         ],
         [
-          6,
+          7,
           4,
-          "slash"
-        ],
-        [
-          6,
-          5,
           "slash"
         ]
       ],
-      "knots": [
-        [
-          3,
-          3
-        ]
-      ],
+      "knots": [],
       "mirror": false,
       "symmetry": "none",
       "clue_strokes": [
         {
           "axis": "slash",
           "color": "K",
-          "len": 7,
+          "len": 8,
           "cells": [
             [
               0,
@@ -6905,200 +7283,203 @@
             [
               6,
               0
+            ],
+            [
+              7,
+              0
             ]
           ]
         },
         {
           "axis": "bslash",
-          "color": "K",
-          "len": 3,
+          "color": "R",
+          "len": 6,
           "cells": [
             [
-              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
               2
             ],
             [
-              2,
+              0,
               3
             ],
             [
-              2,
+              0,
               4
+            ],
+            [
+              0,
+              5
             ]
           ]
         }
       ],
       "solution_strokes": [
         {
-          "axis": "bslash",
-          "color": "R",
-          "len": 7,
+          "axis": "slash",
+          "color": "K",
+          "len": 8,
           "cells": [
-            [
-              0,
-              0
-            ],
-            [
-              0,
-              1
-            ],
-            [
-              0,
-              2
-            ],
-            [
-              0,
-              3
-            ],
-            [
-              0,
-              4
-            ],
             [
               0,
               5
-            ],
-            [
-              0,
-              6
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "K",
-          "len": 7,
-          "cells": [
-            [
-              0,
-              6
             ],
             [
               1,
-              6
+              5
             ],
             [
               2,
-              6
+              5
             ],
             [
               3,
-              6
+              5
             ],
             [
               4,
-              6
+              5
             ],
             [
               5,
-              6
-            ],
-            [
-              6,
-              6
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "R",
-          "len": 3,
-          "cells": [
-            [
-              2,
-              2
-            ],
-            [
-              3,
-              2
-            ],
-            [
-              4,
-              2
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "K",
-          "len": 3,
-          "cells": [
-            [
-              4,
-              2
-            ],
-            [
-              4,
-              3
-            ],
-            [
-              4,
-              4
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "R",
-          "len": 3,
-          "cells": [
-            [
-              2,
-              4
-            ],
-            [
-              3,
-              4
-            ],
-            [
-              4,
-              4
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "R",
-          "len": 7,
-          "cells": [
-            [
-              6,
-              0
-            ],
-            [
-              6,
-              1
-            ],
-            [
-              6,
-              2
-            ],
-            [
-              6,
-              3
-            ],
-            [
-              6,
-              4
+              5
             ],
             [
               6,
               5
             ],
             [
-              6,
-              6
+              7,
+              5
             ]
           ]
         },
         {
-          "axis": "knot",
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
           "color": "Y",
-          "len": 1,
+          "len": 2,
+          "cells": [
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              2
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "Y",
+          "len": 2,
+          "cells": [
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "Y",
+          "len": 2,
           "cells": [
             [
               3,
               3
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "Y",
+          "len": 2,
+          "cells": [
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 6,
+          "cells": [
+            [
+              7,
+              0
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              7,
+              3
+            ],
+            [
+              7,
+              4
+            ],
+            [
+              7,
+              5
             ]
           ]
         }
@@ -7705,24 +8086,20 @@
       "title": "Oglinda Iei",
       "subtitle": "Twin needles! Every swipe mirrors across the golden center seam.",
       "lore": "Ie de Argeș: mirror symmetry balances left and right sleeve panels.",
-      "U": 5,
-      "V": 5,
+      "U": 6,
+      "V": 6,
       "uv": [
-        "RRRRR",
-        "R...R",
-        "R.Y.R",
-        "R...R",
-        "RRRRR"
+        ".RRRR.",
+        "RR..RR",
+        "R.YY.R",
+        "R.YY.R",
+        "RR..RR",
+        ".RRRR."
       ],
       "beads": [],
       "filigree": [
         [
           0,
-          1,
-          "slash"
-        ],
-        [
-          0,
           2,
           "slash"
         ],
@@ -7732,23 +8109,13 @@
           "slash"
         ],
         [
-          1,
-          0,
-          "bslash"
-        ],
-        [
-          1,
-          4,
-          "bslash"
-        ],
-        [
           2,
           0,
           "bslash"
         ],
         [
           2,
-          4,
+          5,
           "bslash"
         ],
         [
@@ -7758,66 +8125,83 @@
         ],
         [
           3,
-          4,
+          5,
           "bslash"
         ],
         [
-          4,
-          1,
-          "slash"
-        ],
-        [
-          4,
+          5,
           2,
           "slash"
         ],
         [
-          4,
+          5,
           3,
           "slash"
         ]
       ],
-      "knots": [
-        [
-          2,
-          2
-        ]
-      ],
+      "knots": [],
       "mirror": true,
       "symmetry": "mirror",
-      "clue_strokes": [],
+      "clue_strokes": [
+        {
+          "axis": "slash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ],
       "solution_strokes": [
         {
-          "axis": "slash",
+          "axis": "bslash",
           "color": "R",
-          "len": 5,
+          "len": 4,
           "cells": [
             [
               0,
-              0
+              1
             ],
             [
-              1,
-              0
+              0,
+              2
             ],
             [
-              2,
-              0
+              0,
+              3
             ],
             [
-              3,
-              0
-            ],
-            [
-              4,
-              0
+              0,
+              4
             ]
           ]
         },
         {
           "axis": "slash",
           "color": "R",
-          "len": 5,
+          "len": 2,
           "cells": [
             [
               0,
@@ -7826,29 +8210,89 @@
             [
               1,
               4
-            ],
-            [
-              2,
-              4
-            ],
-            [
-              3,
-              4
-            ],
-            [
-              4,
-              4
             ]
           ]
         },
         {
-          "axis": "knot",
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "R",
+          "len": 4,
+          "cells": [
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
           "color": "Y",
-          "len": 1,
+          "len": 2,
           "cells": [
             [
               2,
               2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "Y",
+          "len": 2,
+          "cells": [
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
             ]
           ]
         }
@@ -8415,16 +8859,18 @@
       "title": "Roata Soarelui",
       "subtitle": "4-WAY MIRROR! Four brass needles stitch every wing at once!",
       "lore": "Roata Soarelui: ancient Carpathian sun wheel of light and renewal.",
-      "U": 7,
-      "V": 7,
+      "U": 9,
+      "V": 9,
       "uv": [
-        "..RRR..",
-        "..R.R..",
-        "RRRYRRR",
-        "R.YYY.R",
-        "RRRYRRR",
-        "..R.R..",
-        "..RRR.."
+        "..RRRRR..",
+        ".RR.Y.RR.",
+        "RR..Y..RR",
+        "R..YYY..R",
+        "RYYYYYYYR",
+        "R..YYY..R",
+        "RR..Y..RR",
+        ".RR.Y.RR.",
+        "..RRRRR.."
       ],
       "beads": [],
       "filigree": [
@@ -8434,9 +8880,14 @@
           "slash"
         ],
         [
-          1,
-          2,
-          "bslash"
+          0,
+          4,
+          "slash"
+        ],
+        [
+          0,
+          5,
+          "slash"
         ],
         [
           1,
@@ -8445,18 +8896,8 @@
         ],
         [
           2,
-          1,
-          "slash"
-        ],
-        [
-          2,
-          3,
+          4,
           "bslash"
-        ],
-        [
-          2,
-          5,
-          "slash"
         ],
         [
           3,
@@ -8465,17 +8906,12 @@
         ],
         [
           3,
-          2,
-          "slash"
+          8,
+          "bslash"
         ],
         [
-          3,
           4,
-          "slash"
-        ],
-        [
-          3,
-          6,
+          0,
           "bslash"
         ],
         [
@@ -8485,27 +8921,57 @@
         ],
         [
           4,
-          3,
-          "bslash"
-        ],
-        [
-          4,
-          5,
+          2,
           "slash"
         ],
         [
-          5,
-          2,
+          4,
+          6,
+          "slash"
+        ],
+        [
+          4,
+          7,
+          "slash"
+        ],
+        [
+          4,
+          8,
           "bslash"
         ],
         [
           5,
-          4,
+          0,
+          "bslash"
+        ],
+        [
+          5,
+          8,
           "bslash"
         ],
         [
           6,
+          4,
+          "bslash"
+        ],
+        [
+          7,
+          4,
+          "bslash"
+        ],
+        [
+          8,
           3,
+          "slash"
+        ],
+        [
+          8,
+          4,
+          "slash"
+        ],
+        [
+          8,
+          5,
           "slash"
         ]
       ],
@@ -8516,7 +8982,7 @@
         {
           "axis": "slash",
           "color": "R",
-          "len": 3,
+          "len": 2,
           "cells": [
             [
               0,
@@ -8525,17 +8991,13 @@
             [
               1,
               2
-            ],
-            [
-              2,
-              2
             ]
           ]
         },
         {
           "axis": "bslash",
           "color": "R",
-          "len": 3,
+          "len": 2,
           "cells": [
             [
               2,
@@ -8544,48 +9006,36 @@
             [
               2,
               1
-            ],
-            [
-              2,
-              2
             ]
           ]
         },
         {
           "axis": "bslash",
           "color": "R",
-          "len": 3,
+          "len": 2,
           "cells": [
             [
-              4,
-              6
+              6,
+              8
             ],
             [
-              4,
-              5
-            ],
-            [
-              4,
-              4
+              6,
+              7
             ]
           ]
         },
         {
           "axis": "slash",
           "color": "R",
-          "len": 3,
+          "len": 2,
           "cells": [
             [
-              6,
-              4
+              8,
+              6
             ],
             [
-              5,
-              4
-            ],
-            [
-              4,
-              4
+              7,
+              6
             ]
           ]
         }
@@ -8594,7 +9044,7 @@
         {
           "axis": "bslash",
           "color": "R",
-          "len": 3,
+          "len": 5,
           "cells": [
             [
               0,
@@ -8607,18 +9057,67 @@
             [
               0,
               4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              0,
+              6
             ]
           ]
         },
         {
           "axis": "slash",
           "color": "R",
-          "len": 3,
+          "len": 2,
           "cells": [
             [
               0,
-              4
+              6
             ],
+            [
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              1,
+              6
+            ],
+            [
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "Y",
+          "len": 7,
+          "cells": [
             [
               1,
               4
@@ -8626,25 +9125,45 @@
             [
               2,
               4
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              7,
+              4
             ]
           ]
         },
         {
-          "axis": "slash",
+          "axis": "bslash",
           "color": "Y",
           "len": 3,
           "cells": [
-            [
-              2,
-              3
-            ],
             [
               3,
               3
             ],
             [
-              4,
-              3
+              3,
+              4
+            ],
+            [
+              3,
+              5
             ]
           ]
         }
@@ -19104,9 +19623,9 @@
       "chapter": "Master I · Split & Color Logic",
       "mechanic": "classic",
       "title": "Four-Dye Matrix",
-      "subtitle": "One tacked clue anchors a dense 6x6 four-dye interlocking weave.",
-      "lore": "Expert Logic · Trace crossing parity across all nine 2x2 color chambers.",
-      "U": 6,
+      "subtitle": "One tacked clue anchors a dense 8x6 four-dye interlocking weave.",
+      "lore": "Expert Logic · Trace crossing parity across all twelve 2x2 color chambers.",
+      "U": 8,
       "V": 6,
       "uv": [
         "RRWWBB",
@@ -19114,7 +19633,9 @@
         "BBGGWW",
         "BBGGWW",
         "WWRRGG",
-        "WWRRGG"
+        "WWRRGG",
+        "GGBBRR",
+        "GGBBRR"
       ],
       "beads": [],
       "filigree": [],
@@ -19660,6 +20181,186 @@
             ],
             [
               5,
+              5
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "G",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              0
+            ],
+            [
+              7,
+              0
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "G",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "G",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              1
+            ],
+            [
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              2
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              3
+            ],
+            [
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "G",
+          "len": 2,
+          "cells": [
+            [
+              7,
+              0
+            ],
+            [
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              4
+            ],
+            [
+              7,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
+              7,
+              2
+            ],
+            [
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              6,
+              5
+            ],
+            [
+              7,
+              5
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              7,
+              4
+            ],
+            [
+              7,
               5
             ]
           ]
@@ -21311,15 +22012,16 @@
       "title": "Zellij Cipher",
       "subtitle": "Zero clues! Deduce how turquoise, wine, and indigo braid across beads.",
       "lore": "Grandmaster Beads · Non-beaded cells forbid clashes; use them as your compass.",
-      "U": 6,
-      "V": 6,
+      "U": 7,
+      "V": 7,
       "uv": [
-        "TTTT..",
-        "TTTT..",
-        "TTWWBB",
-        "TTWWBB",
-        "..BBBB",
-        "..BBBB"
+        "..TTT..",
+        "..TTT..",
+        "TTWWWBB",
+        "TTWWWBB",
+        "TTWWWBB",
+        "..BBB..",
+        "..BBB.."
       ],
       "beads": [
         [
@@ -21331,6 +22033,10 @@
           3
         ],
         [
+          0,
+          4
+        ],
+        [
           1,
           2
         ],
@@ -21339,12 +22045,16 @@
           3
         ],
         [
-          2,
-          0
+          1,
+          4
         ],
         [
           2,
-          1
+          2
+        ],
+        [
+          2,
+          3
         ],
         [
           2,
@@ -21355,12 +22065,16 @@
           5
         ],
         [
-          3,
-          0
+          2,
+          6
         ],
         [
           3,
-          1
+          2
+        ],
+        [
+          3,
+          3
         ],
         [
           3,
@@ -21369,6 +22083,18 @@
         [
           3,
           5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          3
         ],
         [
           4,
@@ -21379,12 +22105,32 @@
           5
         ],
         [
+          4,
+          6
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
           5,
           4
         ],
         [
-          5,
-          5
+          6,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          6,
+          4
         ]
       ],
       "filigree": [],
@@ -21396,82 +22142,6 @@
         {
           "axis": "slash",
           "color": "T",
-          "len": 4,
-          "cells": [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              0
-            ],
-            [
-              2,
-              0
-            ],
-            [
-              3,
-              0
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "T",
-          "len": 2,
-          "cells": [
-            [
-              0,
-              0
-            ],
-            [
-              0,
-              1
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "T",
-          "len": 4,
-          "cells": [
-            [
-              0,
-              1
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              2,
-              1
-            ],
-            [
-              3,
-              1
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "B",
-          "len": 2,
-          "cells": [
-            [
-              0,
-              2
-            ],
-            [
-              0,
-              3
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "T",
           "len": 2,
           "cells": [
             [
@@ -21480,66 +22150,6 @@
             ],
             [
               1,
-              2
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "T",
-          "len": 2,
-          "cells": [
-            [
-              1,
-              0
-            ],
-            [
-              1,
-              1
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "T",
-          "len": 2,
-          "cells": [
-            [
-              0,
-              3
-            ],
-            [
-              1,
-              3
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "B",
-          "len": 2,
-          "cells": [
-            [
-              1,
-              2
-            ],
-            [
-              1,
-              3
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "W",
-          "len": 2,
-          "cells": [
-            [
-              2,
-              2
-            ],
-            [
-              3,
               2
             ]
           ]
@@ -21547,7 +22157,75 @@
         {
           "axis": "bslash",
           "color": "W",
-          "len": 6,
+          "len": 3,
+          "cells": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "T",
+          "len": 2,
+          "cells": [
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "W",
+          "len": 3,
+          "cells": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "T",
+          "len": 2,
+          "cells": [
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "T",
+          "len": 2,
           "cells": [
             [
               2,
@@ -21556,7 +22234,33 @@
             [
               2,
               1
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "T",
+          "len": 3,
+          "cells": [
+            [
+              2,
+              0
             ],
+            [
+              3,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "B",
+          "len": 3,
+          "cells": [
             [
               2,
               2
@@ -21568,32 +22272,66 @@
             [
               2,
               4
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "T",
+          "len": 3,
+          "cells": [
+            [
+              2,
+              1
             ],
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "T",
+          "len": 2,
+          "cells": [
             [
               2,
               5
+            ],
+            [
+              2,
+              6
             ]
           ]
         },
         {
           "axis": "slash",
           "color": "W",
-          "len": 2,
+          "len": 3,
           "cells": [
             [
               2,
-              3
+              2
             ],
             [
               3,
-              3
+              2
+            ],
+            [
+              4,
+              2
             ]
           ]
         },
         {
           "axis": "bslash",
-          "color": "W",
-          "len": 6,
+          "color": "T",
+          "len": 2,
           "cells": [
             [
               3,
@@ -21602,67 +22340,85 @@
             [
               3,
               1
-            ],
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "W",
+          "len": 3,
+          "cells": [
             [
-              3,
-              2
+              2,
+              3
             ],
             [
               3,
               3
             ],
             [
-              3,
-              4
-            ],
-            [
-              3,
-              5
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "B",
-          "len": 4,
-          "cells": [
-            [
-              2,
-              4
-            ],
-            [
-              3,
-              4
-            ],
-            [
               4,
-              4
-            ],
-            [
-              5,
-              4
+              3
             ]
           ]
         },
         {
           "axis": "bslash",
           "color": "B",
-          "len": 2,
+          "len": 3,
           "cells": [
             [
-              4,
+              3,
               2
             ],
             [
-              4,
+              3,
               3
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "W",
+          "len": 3,
+          "cells": [
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "T",
+          "len": 2,
+          "cells": [
+            [
+              3,
+              5
+            ],
+            [
+              3,
+              6
             ]
           ]
         },
         {
           "axis": "slash",
           "color": "B",
-          "len": 4,
+          "len": 3,
           "cells": [
             [
               2,
@@ -21674,10 +22430,6 @@
             ],
             [
               4,
-              5
-            ],
-            [
-              5,
               5
             ]
           ]
@@ -21689,41 +22441,49 @@
           "cells": [
             [
               4,
-              4
+              0
             ],
             [
               4,
-              5
+              1
             ]
           ]
         },
         {
           "axis": "slash",
           "color": "B",
-          "len": 2,
+          "len": 3,
           "cells": [
             [
-              4,
-              2
+              2,
+              6
             ],
             [
-              5,
-              2
+              3,
+              6
+            ],
+            [
+              4,
+              6
             ]
           ]
         },
         {
           "axis": "bslash",
           "color": "B",
-          "len": 2,
+          "len": 3,
           "cells": [
             [
-              5,
+              4,
               2
             ],
             [
-              5,
+              4,
               3
+            ],
+            [
+              4,
+              4
             ]
           ]
         },
@@ -21733,12 +22493,12 @@
           "len": 2,
           "cells": [
             [
-              4,
-              3
+              5,
+              2
             ],
             [
-              5,
-              3
+              6,
+              2
             ]
           ]
         },
@@ -21748,12 +22508,80 @@
           "len": 2,
           "cells": [
             [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
+              5,
+              3
+            ],
+            [
+              6,
+              3
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "W",
+          "len": 3,
+          "cells": [
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "B",
+          "len": 2,
+          "cells": [
+            [
               5,
               4
             ],
             [
-              5,
-              5
+              6,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "W",
+          "len": 3,
+          "cells": [
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              6,
+              4
             ]
           ]
         }
@@ -21768,15 +22596,16 @@
       "title": "Mirror Gambit",
       "subtitle": "Zero clues in Twin Mirror! Three hidden 2+2 splits bend across the seam.",
       "lore": "Grandmaster Mirror · Visualize both brass needles crossing the golden spine.",
-      "U": 6,
-      "V": 6,
+      "U": 7,
+      "V": 7,
       "uv": [
-        "WWWW..",
-        "WWWW..",
-        "WWYYRR",
-        "WWYYRR",
-        "..RRRR",
-        "..RRRR"
+        "WWWW...",
+        "WWWW...",
+        "WWYYY..",
+        "WWYYYRR",
+        "..YYYRR",
+        "...RRRR",
+        "...RRRR"
       ],
       "beads": [],
       "filigree": [],
@@ -21788,7 +22617,7 @@
         {
           "axis": "slash",
           "color": "W",
-          "len": 2,
+          "len": 4,
           "cells": [
             [
               0,
@@ -21797,14 +22626,7 @@
             [
               1,
               0
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "W",
-          "len": 2,
-          "cells": [
+            ],
             [
               2,
               0
@@ -21818,7 +22640,7 @@
         {
           "axis": "slash",
           "color": "W",
-          "len": 2,
+          "len": 4,
           "cells": [
             [
               0,
@@ -21827,14 +22649,7 @@
             [
               1,
               1
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "W",
-          "len": 2,
-          "cells": [
+            ],
             [
               2,
               1
@@ -21878,7 +22693,7 @@
         {
           "axis": "bslash",
           "color": "Y",
-          "len": 2,
+          "len": 3,
           "cells": [
             [
               2,
@@ -21887,28 +22702,17 @@
             [
               2,
               3
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "R",
-          "len": 2,
-          "cells": [
-            [
-              2,
-              4
             ],
             [
               2,
-              5
+              4
             ]
           ]
         },
         {
           "axis": "slash",
           "color": "Y",
-          "len": 2,
+          "len": 3,
           "cells": [
             [
               2,
@@ -21917,13 +22721,17 @@
             [
               3,
               3
+            ],
+            [
+              4,
+              3
             ]
           ]
         },
         {
           "axis": "slash",
-          "color": "R",
-          "len": 2,
+          "color": "Y",
+          "len": 3,
           "cells": [
             [
               2,
@@ -21932,21 +22740,25 @@
             [
               3,
               4
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "R",
-          "len": 2,
-          "cells": [
+            ],
             [
               4,
               4
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "R",
+          "len": 2,
+          "cells": [
+            [
+              3,
+              5
             ],
             [
-              5,
-              4
+              3,
+              6
             ]
           ]
         },
@@ -21956,10 +22768,6 @@
           "len": 4,
           "cells": [
             [
-              2,
-              5
-            ],
-            [
               3,
               5
             ],
@@ -21970,6 +22778,33 @@
             [
               5,
               5
+            ],
+            [
+              6,
+              5
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "R",
+          "len": 4,
+          "cells": [
+            [
+              3,
+              6
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              6
             ]
           ]
         },
@@ -21979,12 +22814,12 @@
           "len": 2,
           "cells": [
             [
-              3,
-              4
+              4,
+              5
             ],
             [
-              3,
-              5
+              4,
+              6
             ]
           ]
         }
@@ -21997,18 +22832,19 @@
       "chapter": "Master II · Grandmaster Loom",
       "mechanic": "mirror",
       "title": "Nested Paradox",
-      "subtitle": "Only 7 bobbins, zero clues, asymmetric 3+4 and 2+5 outer walls!",
+      "subtitle": "Zero clues, 6 bobbin types, asymmetric 3+5 and 4+4 outer walls!",
       "lore": "Grandmaster Filigree · Smallest tray, sharpest trap: count the corners first.",
-      "U": 7,
-      "V": 7,
+      "U": 8,
+      "V": 8,
       "uv": [
-        "KKKKKKK",
-        "K.....K",
-        "K.RRR.K",
-        "K.RYR.K",
-        "K.RRR.K",
-        "K.....K",
-        "KKKKKKK"
+        "KKKKKKKK",
+        "K......K",
+        "K.RRRR.K",
+        "K.RYYR.K",
+        "K.RYYR.K",
+        "K.RRRR.K",
+        "K......K",
+        "KKKKKKKK"
       ],
       "beads": [],
       "filigree": [
@@ -22038,13 +22874,18 @@
           "slash"
         ],
         [
+          0,
+          6,
+          "slash"
+        ],
+        [
           1,
           0,
           "bslash"
         ],
         [
           1,
-          6,
+          7,
           "bslash"
         ],
         [
@@ -22059,7 +22900,12 @@
         ],
         [
           2,
-          6,
+          4,
+          "slash"
+        ],
+        [
+          2,
+          7,
           "bslash"
         ],
         [
@@ -22074,12 +22920,12 @@
         ],
         [
           3,
-          4,
+          5,
           "bslash"
         ],
         [
           3,
-          6,
+          7,
           "bslash"
         ],
         [
@@ -22089,12 +22935,17 @@
         ],
         [
           4,
-          3,
-          "slash"
+          2,
+          "bslash"
         ],
         [
           4,
-          6,
+          5,
+          "bslash"
+        ],
+        [
+          4,
+          7,
           "bslash"
         ],
         [
@@ -22104,41 +22955,61 @@
         ],
         [
           5,
-          6,
-          "bslash"
-        ],
-        [
-          6,
-          1,
-          "slash"
-        ],
-        [
-          6,
-          2,
-          "slash"
-        ],
-        [
-          6,
           3,
           "slash"
         ],
         [
-          6,
+          5,
           4,
           "slash"
         ],
         [
-          6,
           5,
+          7,
+          "bslash"
+        ],
+        [
+          6,
+          0,
+          "bslash"
+        ],
+        [
+          6,
+          7,
+          "bslash"
+        ],
+        [
+          7,
+          1,
+          "slash"
+        ],
+        [
+          7,
+          2,
+          "slash"
+        ],
+        [
+          7,
+          3,
+          "slash"
+        ],
+        [
+          7,
+          4,
+          "slash"
+        ],
+        [
+          7,
+          5,
+          "slash"
+        ],
+        [
+          7,
+          6,
           "slash"
         ]
       ],
-      "knots": [
-        [
-          3,
-          3
-        ]
-      ],
+      "knots": [],
       "mirror": true,
       "symmetry": "mirror",
       "clue_strokes": [],
@@ -22165,72 +23036,57 @@
         {
           "axis": "slash",
           "color": "K",
-          "len": 4,
-          "cells": [
-            [
-              3,
-              0
-            ],
-            [
-              4,
-              0
-            ],
-            [
-              5,
-              0
-            ],
-            [
-              6,
-              0
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "K",
-          "len": 2,
-          "cells": [
-            [
-              0,
-              6
-            ],
-            [
-              1,
-              6
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "K",
           "len": 5,
           "cells": [
             [
-              2,
-              6
-            ],
-            [
               3,
-              6
+              0
             ],
             [
               4,
-              6
+              0
             ],
             [
               5,
-              6
+              0
             ],
             [
               6,
-              6
+              0
+            ],
+            [
+              7,
+              0
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "K",
+          "len": 4,
+          "cells": [
+            [
+              0,
+              7
+            ],
+            [
+              1,
+              7
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              3,
+              7
             ]
           ]
         },
         {
           "axis": "bslash",
           "color": "R",
-          "len": 3,
+          "len": 4,
           "cells": [
             [
               2,
@@ -22243,36 +23099,86 @@
             [
               2,
               4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "K",
+          "len": 4,
+          "cells": [
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              7
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              7
             ]
           ]
         },
         {
           "axis": "bslash",
-          "color": "R",
-          "len": 3,
-          "cells": [
-            [
-              4,
-              2
-            ],
-            [
-              4,
-              3
-            ],
-            [
-              4,
-              4
-            ]
-          ]
-        },
-        {
-          "axis": "knot",
           "color": "Y",
-          "len": 1,
+          "len": 2,
           "cells": [
             [
               3,
               3
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "Y",
+          "len": 2,
+          "cells": [
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "R",
+          "len": 4,
+          "cells": [
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              5
             ]
           ]
         }
@@ -22286,12 +23192,12 @@
       "mechanic": "quad",
       "title": "Grandmaster Ie",
       "subtitle": "Zero clues: 11x11 4-Way Mirror with hidden 2+3 crown split",
-      "lore": "Grandmaster Finale · 73 stitches, 85% opening traps, 10 unforgettable swipes.",
+      "lore": "Grandmaster Finale · 85 stitches, crowned corners, 13 unforgettable swipes.",
       "U": 11,
       "V": 11,
       "uv": [
-        "...WWWWW...",
-        "...W...W...",
+        "WW.WWWWW.WW",
+        "W..W...W..W",
         "..WWTTTWW..",
         "WWW.TBT.WWW",
         "W.TTTBTTT.W",
@@ -22299,13 +23205,18 @@
         "W.TTTBTTT.W",
         "WWW.TBT.WWW",
         "..WWTTTWW..",
-        "...W...W...",
-        "...WWWWW..."
+        "W..W...W..W",
+        "WW.WWWWW.WW"
       ],
       "beads": [],
       "filigree": [
         [
           0,
+          1,
+          "slash"
+        ],
+        [
+          0,
           4,
           "slash"
         ],
@@ -22320,6 +23231,16 @@
           "slash"
         ],
         [
+          0,
+          9,
+          "slash"
+        ],
+        [
+          1,
+          0,
+          "bslash"
+        ],
+        [
           1,
           3,
           "bslash"
@@ -22327,6 +23248,11 @@
         [
           1,
           7,
+          "bslash"
+        ],
+        [
+          1,
+          10,
           "bslash"
         ],
         [
@@ -22481,6 +23407,11 @@
         ],
         [
           9,
+          0,
+          "bslash"
+        ],
+        [
+          9,
           3,
           "bslash"
         ],
@@ -22488,6 +23419,16 @@
           9,
           7,
           "bslash"
+        ],
+        [
+          9,
+          10,
+          "bslash"
+        ],
+        [
+          10,
+          1,
+          "slash"
         ],
         [
           10,
@@ -22502,6 +23443,11 @@
         [
           10,
           6,
+          "slash"
+        ],
+        [
+          10,
+          9,
           "slash"
         ]
       ],
@@ -22518,6 +23464,21 @@
         {
           "axis": "slash",
           "color": "W",
+          "len": 2,
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "W",
           "len": 3,
           "cells": [
             [
@@ -22546,25 +23507,6 @@
             [
               0,
               4
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "W",
-          "len": 3,
-          "cells": [
-            [
-              0,
-              5
-            ],
-            [
-              0,
-              6
-            ],
-            [
-              0,
-              7
             ]
           ]
         },
@@ -22590,6 +23532,40 @@
         {
           "axis": "bslash",
           "color": "W",
+          "len": 3,
+          "cells": [
+            [
+              0,
+              5
+            ],
+            [
+              0,
+              6
+            ],
+            [
+              0,
+              7
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "W",
+          "len": 2,
+          "cells": [
+            [
+              0,
+              10
+            ],
+            [
+              1,
+              10
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "W",
           "len": 2,
           "cells": [
             [
@@ -22597,27 +23573,8 @@
               2
             ],
             [
-              2,
-              3
-            ]
-          ]
-        },
-        {
-          "axis": "bslash",
-          "color": "T",
-          "len": 3,
-          "cells": [
-            [
-              2,
-              4
-            ],
-            [
-              2,
-              5
-            ],
-            [
-              2,
-              6
+              3,
+              2
             ]
           ]
         },
@@ -22637,6 +23594,44 @@
             [
               4,
               4
+            ]
+          ]
+        },
+        {
+          "axis": "bslash",
+          "color": "T",
+          "len": 3,
+          "cells": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ]
+          ]
+        },
+        {
+          "axis": "slash",
+          "color": "T",
+          "len": 3,
+          "cells": [
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              4,
+              6
             ]
           ]
         },
@@ -22652,25 +23647,6 @@
             [
               2,
               8
-            ]
-          ]
-        },
-        {
-          "axis": "slash",
-          "color": "T",
-          "len": 3,
-          "cells": [
-            [
-              2,
-              6
-            ],
-            [
-              3,
-              6
-            ],
-            [
-              4,
-              6
             ]
           ]
         },

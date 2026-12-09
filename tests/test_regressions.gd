@@ -358,8 +358,6 @@ func _test_reg_17() -> void:
 	var seen_sig := {}
 	for lvl: Dictionary in LevelCatalog.get_all():
 		var cid := String(lvl["collection"])
-		if cid == "master":
-			continue
 		var u_dim := int(lvl["U"])
 		var v_dim := int(lvl["V"])
 		var cells: Dictionary = lvl["cells"]
@@ -373,8 +371,8 @@ func _test_reg_17() -> void:
 		if seen_sig.has(sig):
 			var prev: Dictionary = seen_sig[sig]
 			_check(
-				String(prev["collection"]) == cid,
-				"Cross-country duplicate pattern geometry: #%d (%s) == #%d (%s)" % [
+				false,
+				"Duplicate pattern geometry across game: #%d (%s) == #%d (%s)" % [
 					int(prev["id"]), String(prev["collection"]), int(lvl["id"]), cid
 				]
 			)

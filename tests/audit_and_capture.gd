@@ -94,7 +94,7 @@ func _run_all() -> void:
 	print("  OK: Big-thumb forgiving rail snap verified on 11x11 Grandmaster Ie (cell step=%.1fpx)!" % mb._step)
 
 	# Verify Victory preview & saved progress capture the player's EXACT stitched colors (incl. dual-color Gold Beads!)
-	var bead_idx := int(LevelCatalog.get_level_by_id(17)["global_idx"]) # Primele Paiete (all 9 cells are dual-color beads!)
+	var bead_idx := int(LevelCatalog.get_level_by_id(17)["global_idx"]) # Primele Mărgele (dual-color beads!)
 	main.show_play(bead_idx)
 	for _s in range(int(all[bead_idx]["solution_strokes"].size())):
 		main.play_view._board.apply_hint(true)
@@ -107,8 +107,9 @@ func _run_all() -> void:
 			saw_dual_color = true
 			break
 	assert(saw_dual_color, "Expected dual-color Gold Bead [slash, bslash] stitches in export_player_stitches()!")
-	assert(main.play_view._win_preview.player_stitches.size() == 9, "Victory preview did not receive player's actual stitches!")
-	assert(main.progress.get_saved_stitches(17).size() == 9, "ProgressStore did not persist player's actual stitches!")
+	var bead_cell_count := int(all[bead_idx]["cells"].size())
+	assert(main.play_view._win_preview.player_stitches.size() == bead_cell_count, "Victory preview did not receive player's actual stitches!")
+	assert(main.progress.get_saved_stitches(17).size() == bead_cell_count, "ProgressStore did not persist player's actual stitches!")
 	print("  OK: Player's exact stitches (including dual-color Gold Beads) verified in Victory & ProgressStore!")
 
 	# End-to-end solve 14 consecutive Daily Star dates
