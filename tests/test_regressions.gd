@@ -62,6 +62,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_16_folklore_authenticity_and_no_trademarks", _test_reg_16)
 	await _run_test("test_reg_17_unique_world_pattern_geometries", _test_reg_17)
 	await _run_test("test_reg_18_variegated_floss_direction_and_mirror", _test_reg_18)
+	await _run_test("test_reg_19_128_patterns_10_collections_and_solvability", _test_reg_19)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -432,4 +433,53 @@ func _test_reg_18() -> void:
 			var res := b.apply_hint(true)
 			_check(bool(res["ok"]), "Variegated level #%d hint failed: %s" % [lid, String(res.get("message", ""))])
 		_check(b.won, "Variegated level #%d did not reach won=true" % lid)
+	await _wait_frames(1)
+
+
+func _test_reg_19() -> void:
+	var cols := LevelCatalog.get_collections()
+	_check(cols.size() == 10, "Expected 10 collections, got %d" % cols.size())
+	_check(LevelCatalog.count() == 128, "Expected 128 total patterns, got %d" % LevelCatalog.count())
+
+	var expected_counts := {
+		"romania": 32, "japan": 10, "norway": 10, "mexico": 10, "morocco": 10,
+		"ukraine": 10, "peru": 10, "greece": 10, "india": 10, "master": 16,
+	}
+	var var_total := 0
+	for col: Dictionary in cols:
+		var cid := String(col["id"])
+		var lvls := LevelCatalog.get_collection_levels(cid)
+		_check(lvls.size() == int(expected_counts.get(cid, -1)), "Collection %s count=%d" % [cid, lvls.size()])
+		var sc := LevelCatalog.get_level_by_id(int(col["showcase_level_id"]))
+		_check(not sc.is_empty(), "Missing showcase level for %s" % cid)
+		var col_var := 0
+		for lvl: Dictionary in lvls:
+			if bool(lvl.get("has_variegated", false)):
+				col_var += 1
+				var_total += 1
+			var ch := String(lvl["chapter"])
+			_check(GalleryView.CHAPTER_KEYS.has(ch), "Unmapped chapter in GalleryView: %s" % ch)
+		_check(col_var >= 2, "Collection %s should include variegated floss patterns (got %d)" % [cid, col_var])
+	_check(var_total >= 40, "Expected >= 40 variegated patterns across catalog, got %d" % var_total)
+
+	# Verify all 4 new collections render cleanly in GalleryView
+	for cid: String in ["ukraine", "peru", "greece", "india"]:
+		_main.show_gallery(cid)
+		await _wait_frames(1)
+
+	# Solve all 59 new patterns end-to-end via HoopBoard.apply_hint(true)
+	var new_ids: Array[int] = [31, 32, 107, 108, 109, 110, 207, 208, 209, 210, 307, 308, 309, 310, 407, 408, 409, 410, 516]
+	for base_id: int in [600, 700, 800, 900]:
+		for offset in range(1, 11):
+			new_ids.append(base_id + offset)
+	_main.progress.in_progress.clear()
+	for lid: int in new_ids:
+		var lvl := LevelCatalog.get_level_by_id(lid)
+		_check(not lvl.is_empty(), "Missing new level #%d" % lid)
+		_main.show_play(int(lvl["global_idx"]))
+		var b := _main.play_view._board
+		for _step in range(int(lvl["solution_strokes"].size())):
+			var res := b.apply_hint(true)
+			_check(bool(res["ok"]), "New level #%d (%s) hint failed: %s" % [lid, String(lvl["title"]), String(res.get("message", ""))])
+		_check(b.won, "New level #%d (%s) did not reach won=true" % [lid, String(lvl["title"])])
 	await _wait_frames(1)

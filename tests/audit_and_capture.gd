@@ -33,10 +33,10 @@ func _initialize() -> void:
 func _run_all() -> void:
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	DirAccess.make_dir_recursive_absolute(_edge_dir)
-	print("=== 1. VERIFYING ALL 64 WORLD LEVELS (6 COLLECTIONS) + 14 DAILY STARS ===")
+	print("=== 1. VERIFYING ALL 128 WORLD LEVELS (10 COLLECTIONS) + 14 DAILY STARS ===")
 	var all := LevelCatalog.get_all()
-	assert(all.size() == 69, "Expected 69 world levels, got %d" % all.size())
-	assert(LevelCatalog.get_collections().size() == 6, "Expected 6 collections")
+	assert(all.size() == 128, "Expected 128 world levels, got %d" % all.size())
+	assert(LevelCatalog.get_collections().size() == 10, "Expected 10 collections")
 
 	var main_scene := load("res://scenes/Main.tscn") as PackedScene
 	var main := main_scene.instantiate() as Main
@@ -53,7 +53,7 @@ func _run_all() -> void:
 			var hres: Dictionary = main.play_view._board.apply_hint(true)
 			assert(bool(hres["ok"]), "Hint failed on %s #%02d (%s): %s" % [lvl["collection"], lvl["num"], lvl["title"], hres["message"]])
 		assert(main.play_view._board.won, "%s #%02d (%s) did not complete!" % [lvl["collection"], lvl["num"], lvl["title"]])
-	print("  OK: All 64 world + Master Loom campaign levels solved end-to-end through HoopBoard!")
+	print("  OK: All 128 world + Master Loom campaign levels solved end-to-end through HoopBoard!")
 
 	# Verify Max 3 Helps + 1 Sequential Undo rules strictly
 	main.show_play(0)
@@ -390,6 +390,19 @@ func _run_all() -> void:
 	await _capture(Vector2i(540, 960), _edge_dir, "e19_variegated_floss_drag_540.png", main)
 	main.play_view._board.clear_demo_drag()
 
+	# E20: World Collections Shelf scrolled down to show the 4 new country books (Ukraine, Peru, Greece, India)
+	main.show_collections()
+	await _wait_frames(3)
+	var col_scroll_10 := _find_scroll(main.collections_view)
+	if col_scroll_10 != null:
+		col_scroll_10.scroll_vertical = 560
+	await _capture(Vector2i(540, 960), _edge_dir, "e20_10_collections_scrolled_540.png", main)
+
+	# E21: Ukraine Vyshyvanka Gallery (new heritage country book with variegated + classic chapters)
+	main.show_gallery("ukraine")
+	await _wait_frames(3)
+	await _capture(Vector2i(540, 960), _edge_dir, "e21_ukraine_gallery_540.png", main)
+
 	print("\n=== SUMMARY ===")
 	for row in _audit_rows:
 		print("  " + row)
@@ -397,7 +410,7 @@ func _run_all() -> void:
 	if _total_issues > 0:
 		quit(2)
 	else:
-		print("ALL 69 WORLD LEVELS + 14 DAILIES + 7 LANGUAGES + 25 SHOWCASE, EDGE-CASE & FOLDABLE AUDITS PASSED!")
+		print("ALL %d WORLD LEVELS + 14 DAILIES + 7 LANGUAGES + 27 SHOWCASE, EDGE-CASE & FOLDABLE AUDITS PASSED!" % LevelCatalog.count())
 		quit(0)
 
 func _find_scroll(node: Node) -> ScrollContainer:

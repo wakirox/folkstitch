@@ -23,6 +23,14 @@ const CHAPTER_KEYS := {
 	"Master I · Split & Color Logic": "CH_Master_I_Split_Color_Logic",
 	"Master II · Grandmaster Loom": "CH_Master_II_Grandmaster_Loom",
 	"Master III · Variegated Floss": "CH_Master_III_Variegated_Floss",
+	"Podillia · Red & Black": "CH_Podillia_Red_Black",
+	"Carpathians · Hutsul Loom": "CH_Carpathians_Hutsul_Loom",
+	"Sacred Valley · Chinchero": "CH_Sacred_Valley_Chinchero",
+	"Lake Titicaca · Taquile": "CH_Lake_Titicaca_Taquile",
+	"Cyclades · Aegean Blue": "CH_Cyclades_Aegean_Blue",
+	"Epirus & Crete · Heritage": "CH_Epirus_Crete_Heritage",
+	"Punjab · Phulkari Silk": "CH_Punjab_Phulkari_Silk",
+	"Kutch · Suf & Bagh": "CH_Kutch_Suf_Bagh",
 }
 
 var _progress: ProgressStore
