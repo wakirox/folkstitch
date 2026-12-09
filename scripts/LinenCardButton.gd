@@ -25,6 +25,7 @@ func configure_card(highlighted: bool = false, accent: Color = CraftStyle.COL_GO
 	accent_col = accent
 	custom_minimum_size = min_sz
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	flat = true
 	focus_mode = Control.FOCUS_NONE
 	if not mouse_entered.is_connected(_on_enter):
@@ -49,6 +50,12 @@ func _on_down() -> void:
 func _on_up() -> void:
 	_down = false
 	queue_redraw()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCROLL_BEGIN:
+		_down = false
+		_hovered = false
+		queue_redraw()
 
 func _draw() -> void:
 	_ensure_styles()

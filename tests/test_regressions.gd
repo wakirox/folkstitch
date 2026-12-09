@@ -64,6 +64,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_18_variegated_floss_direction_and_mirror", _test_reg_18)
 	await _run_test("test_reg_19_128_patterns_10_collections_and_solvability", _test_reg_19)
 	await _run_test("test_reg_20_hoop_position_locked_on_tips_and_status", _test_reg_20)
+	await _run_test("test_reg_21_scroll_lists_pass_touch_through_cards", _test_reg_21)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -532,3 +533,32 @@ func _test_reg_20() -> void:
 	_check(rect_long == rect_with_tip, "Long wrapped status shifted hoop: %s -> %s" % [rect_with_tip, rect_long])
 	_main.progress.in_progress.clear()
 	await _wait_frames(1)
+
+
+func _test_reg_21() -> void:
+	# Verify ZERO descendants inside CollectionsView & GalleryView ScrollContainers use MOUSE_FILTER_STOP
+	# (which swallows Android touch drags and breaks scrolling!).
+	_main.show_collections()
+	await _wait_frames(2)
+	_assert_scrollable_tree(_main.collections_view, "CollectionsView")
+
+	_main.show_gallery("romania")
+	await _wait_frames(2)
+	_assert_scrollable_tree(_main.gallery_view, "GalleryView")
+	await _wait_frames(1)
+
+
+func _assert_scrollable_tree(view: Control, vname: String) -> void:
+	var scrolls := view.find_children("*", "ScrollContainer", true, false)
+	_check(scrolls.size() == 1, "%s must contain 1 ScrollContainer" % vname)
+	var sc := scrolls[0] as ScrollContainer
+	_check(sc.scroll_deadzone >= 8, "%s ScrollContainer must configure touch scroll_deadzone >= 8" % vname)
+	_check(sc.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED, "%s vertical scroll must be enabled" % vname)
+	for child: Node in sc.find_children("*", "Control", true, false):
+		if child is ScrollBar:
+			continue
+		var ctrl := child as Control
+		_check(
+			ctrl.mouse_filter != Control.MOUSE_FILTER_STOP,
+			"%s ScrollContainer child %s (%s) has MOUSE_FILTER_STOP which blocks touch scrolling!" % [vname, ctrl.name, ctrl.get_class()]
+		)

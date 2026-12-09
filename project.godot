@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Folkstitch"
-config/version="0.5.3"
+config/version="0.5.4"
 config/description="A tactile diagonal cross-stitch puzzle inspired by traditional folk embroidery."
 run/main_scene="res://scenes/Main.tscn"
 run/max_fps=60

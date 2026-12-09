@@ -130,6 +130,8 @@ func _build_ui() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.scroll_deadzone = 12
+	scroll.follow_focus = false
 	vbox.add_child(scroll)
 
 	_chapters_box = VBoxContainer.new()
@@ -217,6 +219,7 @@ func refresh() -> void:
 
 		if not badge_txt.is_empty():
 			var badge_panel := PanelContainer.new()
+			badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			CraftStyle.style_pill(badge_panel, Color(0.89, 0.62, 0.17, 0.22))
 			ch_row.add_child(badge_panel)
 			var blbl := Label.new()
