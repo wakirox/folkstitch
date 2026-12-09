@@ -1,0 +1,83 @@
+# Perfetto trace configuration for Half-Stitch (com.wakirox.halfstitch)
+# Captures native heap allocations (heapprofd), process RSS/PSS, GPU memory,
+# and SurfaceFlinger frame timelines to verify both memory stability and
+# low_processor_mode + 60 FPS pacing on Android.
+#
+# Open resulting .perfetto-trace files at https://ui.perfetto.dev
+
+buffers: {
+    size_kb: 65536
+    fill_policy: DISCARD
+}
+buffers: {
+    size_kb: 4096
+    fill_policy: RING_BUFFER
+}
+
+# Native heap profiling (requires a debuggable APK or userdebug/rooted Android device)
+data_sources: {
+    config {
+        name: "android.heapprofd"
+        target_buffer: 0
+        heapprofd_config {
+            sampling_interval_bytes: 4096
+            process_cmdline: "com.wakirox.halfstitch"
+            all_heaps: true
+            continuous_dump_config {
+                dump_phase_ms: 2000
+                dump_interval_ms: 5000
+            }
+            shmem_size_bytes: 8388608
+            block_client: false
+        }
+    }
+}
+
+# Per-process RSS / PSS / swap / anonymous memory every 500ms
+data_sources: {
+    config {
+        name: "linux.process_stats"
+        target_buffer: 1
+        process_stats_config {
+            scan_all_processes_on_start: true
+            proc_stats_poll_ms: 500
+        }
+    }
+}
+
+# GPU memory allocations per process (GLES / Vulkan)
+data_sources: {
+    config {
+        name: "android.gpu.memory"
+        target_buffer: 1
+    }
+}
+
+# SurfaceFlinger frame timeline (verify 60 FPS cap & ~0 FPS idle sleep)
+data_sources: {
+    config {
+        name: "android.surfaceflinger.frametimeline"
+        target_buffer: 1
+    }
+}
+
+# Lightweight graphics & view atrace markers
+data_sources: {
+    config {
+        name: "linux.ftrace"
+        target_buffer: 0
+        ftrace_config {
+            atrace_categories: "gfx"
+            atrace_categories: "view"
+            atrace_apps: "com.wakirox.halfstitch"
+            ftrace_events: "gpu_mem/gpu_mem_total"
+            ftrace_events: "mm_event/mm_event_record"
+            ftrace_events: "kmem/rss_stat"
+            ftrace_events: "lowmemorykiller/lowmemory_kill"
+        }
+    }
+}
+
+duration_ms: 30000
+write_into_file: true
+file_write_period_ms: 2500

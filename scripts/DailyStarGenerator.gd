@@ -101,22 +101,22 @@ static func build_daily(date_key: String = "") -> Dictionary:
 		return _build_daily_beads(date_key, title, lore, region_idx, pal, rng)
 
 	var tpl: Array = FILIGREE_TEMPLATES[rng.randi() % FILIGREE_TEMPLATES.size()]
-	var cA: String = pal[0]
-	var cB: String = pal[1 % pal.size()]
-	var cC: String = pal[2 % pal.size()]
+	var col_a: String = pal[0]
+	var col_b: String = pal[1 % pal.size()]
+	var col_c: String = pal[2 % pal.size()]
 	var uv: Array[String] = []
-	for row_s in tpl:
-		var mapped := String(row_s).replace("A", cA).replace("B", cB).replace("C", cC)
+	for row_s: Variant in tpl:
+		var mapped := String(row_s).replace("A", col_a).replace("B", col_b).replace("C", col_c)
 		uv.append(mapped)
 
 	var sym := "quad" if mode_roll == 0 else "mirror"
 	return _assemble_daily_symmetric(date_key, title, lore, region_idx, uv, sym)
 
 static func _assemble_daily_symmetric(date_key: String, title: String, lore: String, region_idx: int, uv: Array[String], sym: String) -> Dictionary:
-	var N := uv.size()
+	var n_dim := uv.size()
 	var cells := {}
-	for u in range(N):
-		for v in range(N):
+	for u in range(n_dim):
+		for v in range(n_dim):
 			var ch := uv[u].substr(v, 1)
 			if ch != ".":
 				cells[Vector2i(u, v)] = ch
@@ -129,12 +129,12 @@ static func _assemble_daily_symmetric(date_key: String, title: String, lore: Str
 	# Group into unique symmetry orbits
 	var covered := {}
 	var orbits := []
-	for run in active:
+	for run: Dictionary in active:
 		var ck := _canon_key(String(run["axis"]), run["cells"])
 		if covered.has(ck):
 			continue
-		var orb := _expand_sym(run, sym, N)
-		for m in orb:
+		var orb := _expand_sym(run, sym, n_dim)
+		for m: Dictionary in orb:
 			covered[_canon_key(String(m["axis"]), m["cells"])] = true
 		orbits.append(run)
 
@@ -142,7 +142,7 @@ static func _assemble_daily_symmetric(date_key: String, title: String, lore: Str
 	var sol := []
 	for i in range(orbits.size()):
 		if i == 0 and orbits.size() > 3:
-			for ex in _expand_sym(orbits[i], sym, N):
+			for ex: Dictionary in _expand_sym(orbits[i], sym, n_dim):
 				clues.append(ex)
 		else:
 			sol.append(orbits[i])
@@ -156,8 +156,8 @@ static func _assemble_daily_symmetric(date_key: String, title: String, lore: Str
 		"title": title,
 		"subtitle": sub,
 		"lore": lore,
-		"U": N,
-		"V": N,
+		"U": n_dim,
+		"V": n_dim,
 		"uv": uv,
 		"beads": [],
 		"filigree": filigree,
@@ -215,12 +215,12 @@ static func _build_daily_beads(date_key: String, title: String, lore: String, re
 			c1 + c1 + c1 + c1 + c1 + c1 + c1,
 		]
 
-	var N := s_uv.size()
+	var n_dim := s_uv.size()
 	var s_cells := {}
 	var b_cells := {}
 	var beads := []
-	for u in range(N):
-		for v in range(N):
+	for u in range(n_dim):
+		for v in range(n_dim):
 			var sc := s_uv[u].substr(v, 1)
 			var bc := b_uv[u].substr(v, 1)
 			if sc != ".":
@@ -247,8 +247,8 @@ static func _build_daily_beads(date_key: String, title: String, lore: String, re
 		"title": title,
 		"subtitle": "Gilded-bead (paiete) daily · %s" % date_key,
 		"lore": lore,
-		"U": N,
-		"V": N,
+		"U": n_dim,
+		"V": n_dim,
 		"uv": s_uv,
 		"beads": beads,
 		"filigree": cls["filigree"],
@@ -269,12 +269,12 @@ static func _classify_cells_pair(s_cells: Dictionary, b_cells: Dictionary) -> Di
 	var raw_s := _extract_runs(s_cells, "slash")
 	var raw_b := _extract_runs(b_cells, "bslash")
 	var len_s := {}
-	for r in raw_s:
-		for c in r["cells"]:
+	for r: Variant in raw_s:
+		for c: Variant in r["cells"]:
 			len_s[Vector2i(int(c[0]), int(c[1]))] = int(r["len"])
 	var len_b := {}
-	for r in raw_b:
-		for c in r["cells"]:
+	for r: Variant in raw_b:
+		for c: Variant in r["cells"]:
 			len_b[Vector2i(int(c[0]), int(c[1]))] = int(r["len"])
 
 	var filigree := []
@@ -284,7 +284,7 @@ static func _classify_cells_pair(s_cells: Dictionary, b_cells: Dictionary) -> Di
 	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		return a.x < b.x if a.x != b.x else a.y < b.y
 	)
-	for p in keys:
+	for p: Variant in keys:
 		var ls: int = int(len_s[p])
 		var lb: int = int(len_b[p])
 		if ls == 1 and lb == 1:
@@ -296,34 +296,34 @@ static func _classify_cells_pair(s_cells: Dictionary, b_cells: Dictionary) -> Di
 			filigree.append([p.x, p.y, "bslash"])
 
 	var s_keep := []
-	for r in raw_s:
+	for r: Variant in raw_s:
 		if int(r["len"]) >= 2: s_keep.append(r)
 	var b_keep := []
-	for r in raw_b:
+	for r: Variant in raw_b:
 		if int(r["len"]) >= 2: b_keep.append(r)
 
 	var active := []
 	for i in range(maxi(s_keep.size(), b_keep.size())):
 		if i < s_keep.size(): active.append(s_keep[i])
 		if i < b_keep.size(): active.append(b_keep[i])
-	for kr in knot_runs:
+	for kr: Variant in knot_runs:
 		active.append(kr)
 
 	return {"active": active, "filigree": filigree, "knots": knots}
 
 static func _canon_key(axis: String, cells: Array) -> String:
 	var arr := []
-	for c in cells:
+	for c: Variant in cells:
 		arr.append(Vector2i(int(c[0]), int(c[1])))
 	arr.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		return a.x < b.x if a.x != b.x else a.y < b.y
 	)
 	var parts: PackedStringArray = [axis]
-	for p in arr:
+	for p: Variant in arr:
 		parts.append("%d,%d" % [p.x, p.y])
 	return "|".join(parts)
 
-static func _expand_sym(run: Dictionary, sym: String, N: int) -> Array:
+static func _expand_sym(run: Dictionary, sym: String, n_dim: int) -> Array:
 	var ax := String(run["axis"])
 	var col := String(run["color"])
 	var cs: Array = run["cells"]
@@ -338,14 +338,14 @@ static func _expand_sym(run: Dictionary, sym: String, N: int) -> Array:
 	add_u.call(ax, cs)
 	if sym == "mirror" or sym == "quad":
 		var vc := []
-		for c in cs: vc.append([int(c[1]), int(c[0])])
+		for c: Array in cs: vc.append([int(c[1]), int(c[0])])
 		add_u.call(flip_ax, vc)
 	if sym == "quad":
 		var hc := []
-		for c in cs: hc.append([N - 1 - int(c[1]), N - 1 - int(c[0])])
+		for c: Array in cs: hc.append([n_dim - 1 - int(c[1]), n_dim - 1 - int(c[0])])
 		add_u.call(flip_ax, hc)
 		var rc := []
-		for c in cs: rc.append([N - 1 - int(c[0]), N - 1 - int(c[1])])
+		for c: Array in cs: rc.append([n_dim - 1 - int(c[0]), n_dim - 1 - int(c[1])])
 		add_u.call(ax, rc)
 	return out
 
@@ -357,7 +357,7 @@ static func _extract_runs(cells: Dictionary, axis: String) -> Array:
 		return a.x < b.x if a.x != b.x else a.y < b.y
 	)
 	var runs := []
-	for p in keys:
+	for p: Variant in keys:
 		if vis.has(p):
 			continue
 		var col: String = cells[p]

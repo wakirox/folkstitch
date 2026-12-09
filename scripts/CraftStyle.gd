@@ -7,10 +7,6 @@ extends RefCounted
 const FONT_LORA_BASE := preload("res://assets/fonts/Lora-Bold.ttf")
 const FONT_NUNITO_BASE := preload("res://assets/fonts/Nunito-Bold.ttf")
 
-static var _font_display: FontVariation = null
-static var _font_ui_bold: FontVariation = null
-static var _font_ui_semi: FontVariation = null
-
 const COL_INK := Color("#2B1D13")
 const COL_INK_SOFT := Color("#4A3727")
 const COL_INK_LIGHT := Color("#FFFBF2")
@@ -77,6 +73,10 @@ const THREAD_PALETTE := {
 		"dark": Color("#4A0F2E"),
 	},
 }
+
+static var _font_display: FontVariation = null
+static var _font_ui_bold: FontVariation = null
+static var _font_ui_semi: FontVariation = null
 
 static func font_display() -> Font:
 	if _font_display == null:

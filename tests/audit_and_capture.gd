@@ -100,7 +100,7 @@ func _run_all() -> void:
 	await _wait_frames(38)
 	var snap := main.play_view._board.export_player_stitches()
 	var saw_dual_color := false
-	for k in snap.keys():
+	for k: Variant in snap.keys():
 		var pair: Array = snap[k]
 		if String(pair[0]) != String(pair[1]):
 			saw_dual_color = true
@@ -136,7 +136,8 @@ func _run_all() -> void:
 	assert(main.play_view._board.hints_remaining == 2, "Mid-puzzle resume failed to restore hints_remaining!")
 	main.progress.clear_in_progress("5")
 	# Verify corrupt in_progress schema never crashes and resets safely
-	assert(not main.play_view._board.restore_in_progress_state({"moves": [{"key": "R:2", "strokes": [{"axis": "slash", "cells": [[99, 99]]}]}]}), "Invalid cell coordinates must be rejected cleanly")
+	var bad_state := {"moves": [{"key": "R:2", "strokes": [{"axis": "slash", "cells": [[99, 99]]}]}]}
+	assert(not main.play_view._board.restore_in_progress_state(bad_state), "Invalid cell coordinates must be rejected")
 	print("  OK: Mid-puzzle auto-save, seamless resume & corrupt-state validation verified!")
 
 	# Verify Atomic ProgressStore save & corrupt-file .bak recovery
@@ -179,9 +180,16 @@ func _run_all() -> void:
 
 	# Verify 7-language i18n pack loads cleanly (UI + Collections + Level subtitles/lore + gameplay/chapters) and zero em-dashes exist
 	var locales := ["en", "ro", "de", "fr", "es", "it", "pt"]
-	for loc in locales:
+	var check_keys := [
+		"UI_START", "UI_WORLD_COLLECTIONS", "UI_PATTERN_COMPLETE", "UI_COLLECTION_COMPLETE",
+		"UI_SETTINGS", "UI_MUSIC", "UI_SAVE_HOOP", "UI_GOT_IT", "UI_ERR_COLOR_CLASH",
+		"UI_HINT_PLACED", "UI_DRAG_BLOCKED", "COLOR_R", "DAILY_SUB_QUAD", "DAILY_LORE_0",
+		"CH_Master_II_Grandmaster_Loom", "COL_romania_NAME", "COL_master_TAG",
+		"LVL_1_SUB", "LVL_1_LORE", "LVL_510_LORE",
+	]
+	for loc: Variant in locales:
 		TranslationServer.set_locale(loc)
-		for k in ["UI_START", "UI_WORLD_COLLECTIONS", "UI_PATTERN_COMPLETE", "UI_COLLECTION_COMPLETE", "UI_SETTINGS", "UI_MUSIC", "UI_SAVE_HOOP", "UI_GOT_IT", "UI_ERR_COLOR_CLASH", "UI_HINT_PLACED", "UI_DRAG_BLOCKED", "COLOR_R", "DAILY_SUB_QUAD", "DAILY_LORE_0", "CH_Master_II_Grandmaster_Loom", "COL_romania_NAME", "COL_master_TAG", "LVL_1_SUB", "LVL_1_LORE", "LVL_510_LORE"]:
+		for k: Variant in check_keys:
 			var txt := TranslationServer.translate(k)
 			assert(not txt.is_empty() and txt != k, "Missing %s for locale %s" % [k, loc])
 			assert(not txt.contains("—"), "Em-dash found in %s %s" % [loc, k])
@@ -286,7 +294,7 @@ func _run_all() -> void:
 	main.play_view._on_hint_pressed()
 	main.play_view._on_hint_pressed()
 	# Select the 1-stitch knot bobbin so pulsing golden eyelets show!
-	for g in b13.level["bobbin_groups"]:
+	for g: Variant in b13.level["bobbin_groups"]:
 		if int(g["len"]) == 1 and int(b13.remaining.get(g["key"], 0)) > 0:
 			b13.set_selected_bobbin(String(g["key"]))
 			main.play_view._rebuild_bobbins()
@@ -359,7 +367,7 @@ func _run_all() -> void:
 	await _capture(Vector2i(820, 940), _edge_dir, "e15_fold_inner_square_play.png", main)
 
 	# E16: iPhone Fold Unfolded Inner Collections (820x940) - 3-column shelf + Completed Japan collection ribbon!
-	for jid in [101, 102, 103, 104, 105, 106]:
+	for jid: Variant in [101, 102, 103, 104, 105, 106]:
 		main.progress.mark_solved(jid)
 	main.show_collections()
 	await _capture(Vector2i(820, 940), _edge_dir, "e16_fold_inner_collections.png", main)
@@ -404,7 +412,8 @@ func _capture(sz: Vector2i, dir_path: String, filename: String, root_ctrl: Contr
 	if img != null:
 		var path := dir_path.path_join(filename)
 		var err := img.save_png(path)
-		print("  Captured %-36s (%dx%d, logical=%.0fx%.0f, issues=%d, err=%d)" % [filename, img.get_width(), img.get_height(), logical_vp.x, logical_vp.y, issues, err])
+		var dims := [filename, img.get_width(), img.get_height(), logical_vp.x, logical_vp.y, issues, err]
+		print("  Captured %-36s (%dx%d, logical=%.0fx%.0f, issues=%d, err=%d)" % dims)
 
 func _srgb_lin(c: float) -> float:
 	return c / 12.92 if c <= 0.03928 else pow((c + 0.055) / 1.055, 2.4)
@@ -462,7 +471,9 @@ func _audit_tree(node: Node, vp: Vector2, label: String) -> int:
 				# Vertical overflow check for non-scrollable fixed UI
 				if not _is_inside_scroll(cur) and (cur is Button or cur is Label):
 					if gr.position.y < -2.5 or gr.end.y > vp.y + 2.5:
-						print("  [AUDIT %s] Vertical overflow y=[%.1f..%.1f] vs vp=%.0f on %s '%s'" % [label, gr.position.y, gr.end.y, vp.y, cur.get_class(), cur.text if (cur is Label or cur is Button) else cur.name])
+						var cname: String = cur.text if (cur is Label or cur is Button) else cur.name
+						var vargs := [label, gr.position.y, gr.end.y, vp.y, cur.get_class(), cname]
+						print("  [AUDIT %s] Vertical overflow y=[%.1f..%.1f] vs vp=%.0f on %s '%s'" % vargs)
 						issues += 1
 			if cur is HoopBoard:
 				var min_hoop := minf(vp.x * 0.70, vp.y * 0.42)

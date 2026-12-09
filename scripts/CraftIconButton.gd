@@ -109,7 +109,7 @@ func _draw_glyph(c: Vector2, s: float, col: Color, w: float, with_holes: bool) -
 			var tail_end := c + Vector2(s * 0.84, 0.0)
 			if with_holes:
 				var hcol := Color(CraftStyle.COL_WALNUT, col.a * 0.45)
-				for pt in [tip, up, dn, tail_end]:
+				for pt: Variant in [tip, up, dn, tail_end]:
 					draw_circle(pt, 1.6, hcol)
 			# Two diagonal half-stitch chevron arms
 			draw_line(tip, up, col, w, true)

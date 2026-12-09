@@ -145,7 +145,7 @@ func _make_row() -> Dictionary:
 
 func _current_lang_code() -> String:
 	var loc := TranslationServer.get_locale().substr(0, 2).to_lower()
-	for item in LANGS:
+	for item: Variant in LANGS:
 		if item["code"] == loc:
 			return loc
 	return "en"
@@ -177,7 +177,7 @@ func refresh() -> void:
 	_haptics_btn.text = tr("UI_ON") if _progress.haptics_enabled else tr("UI_OFF")
 
 	var cur := _current_lang_code()
-	for item in LANGS:
+	for item: Variant in LANGS:
 		if item["code"] == cur:
 			_lang_btn.text = String(item["name"])
 			break

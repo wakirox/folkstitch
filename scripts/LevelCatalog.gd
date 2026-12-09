@@ -20,7 +20,7 @@ static func _ensure_loaded() -> void:
 	assert(typeof(parsed) == TYPE_DICTIONARY and parsed.has("levels"), "Invalid levels.json")
 
 	_collections_cache.clear()
-	for raw_col in parsed.get("collections", []):
+	for raw_col: Variant in parsed.get("collections", []):
 		_collections_cache.append({
 			"id": String(raw_col["id"]),
 			"name": String(raw_col["name"]),
@@ -41,7 +41,7 @@ static func _ensure_loaded() -> void:
 
 	_cache.clear()
 	var idx := 0
-	for raw in parsed["levels"]:
+	for raw: Variant in parsed["levels"]:
 		var entry := compile_entry(raw)
 		entry["global_idx"] = idx
 		_cache.append(entry)
@@ -97,36 +97,36 @@ static func count() -> int:
 
 static func compile_entry(raw: Dictionary) -> Dictionary:
 	var uv: Array = raw["uv"]
-	var U: int = int(raw["U"])
-	var V: int = int(raw["V"])
+	var u_size: int = int(raw["U"])
+	var v_size: int = int(raw["V"])
 	var cells: Dictionary = {}
-	for u in range(U):
+	for u in range(u_size):
 		var row_str: String = uv[u]
-		for v in range(V):
+		for v in range(v_size):
 			var ch := row_str.substr(v, 1)
 			if ch != ".":
 				cells[Vector2i(u, v)] = ch
 
 	var beads: Dictionary = {}
-	for b in raw.get("beads", []):
+	for b: Variant in raw.get("beads", []):
 		beads[Vector2i(int(b[0]), int(b[1]))] = true
 
 	var filigree: Dictionary = {}
-	for fl in raw.get("filigree", []):
+	for fl: Variant in raw.get("filigree", []):
 		filigree[Vector2i(int(fl[0]), int(fl[1]))] = String(fl[2])
 
 	var knots: Dictionary = {}
-	for kn in raw.get("knots", []):
+	for kn: Variant in raw.get("knots", []):
 		knots[Vector2i(int(kn[0]), int(kn[1]))] = true
 
 	var sym: String = String(raw.get("symmetry", "mirror" if bool(raw.get("mirror", false)) else "none"))
 
 	var clue_strokes: Array[Dictionary] = []
-	for s in raw.get("clue_strokes", []):
+	for s: Variant in raw.get("clue_strokes", []):
 		clue_strokes.append(_convert_stroke(s))
 
 	var solution_strokes: Array[Dictionary] = []
-	for s in raw.get("solution_strokes", []):
+	for s: Variant in raw.get("solution_strokes", []):
 		solution_strokes.append(_convert_stroke(s))
 
 	# Group bobbin tray counts by "color:len"
@@ -136,7 +136,7 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		counts[bkey] = int(counts.get(bkey, 0)) + 1
 
 	var bobbin_groups: Array[Dictionary] = []
-	for bkey in counts.keys():
+	for bkey: Variant in counts.keys():
 		var parts: PackedStringArray = String(bkey).split(":")
 		bobbin_groups.append({
 			"key": bkey,
@@ -162,8 +162,8 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		"title": String(raw["title"]),
 		"subtitle": String(raw["subtitle"]),
 		"lore": String(raw.get("lore", "")),
-		"U": U,
-		"V": V,
+		"U": u_size,
+		"V": v_size,
 		"cells": cells,
 		"beads": beads,
 		"filigree": filigree,
@@ -177,7 +177,7 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 
 static func _convert_stroke(s: Dictionary) -> Dictionary:
 	var vec_cells: Array[Vector2i] = []
-	for p in s["cells"]:
+	for p: Variant in s["cells"]:
 		if p is Vector2i:
 			vec_cells.append(p)
 		else:

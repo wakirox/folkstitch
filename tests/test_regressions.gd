@@ -1,0 +1,304 @@
+extends SceneTree
+
+## Fast headless per-issue regression & memory-soak test suite for Half-Stitch.
+## Standing rule: every new bug or review finding MUST get a named test_reg_XX_* test here!
+##
+## Run headless in ~2 seconds:
+##   godot --headless --path . --script res://tests/test_regressions.gd
+
+var _passed: int = 0
+var _failed: int = 0
+var _main: Main = null
+
+
+func _initialize() -> void:
+	call_deferred("_run_suite")
+
+
+func _check(cond: bool, msg: String) -> void:
+	if not cond:
+		_failed += 1
+		printerr("  [FAIL] ", msg)
+
+
+func _run_test(tname: String, fn: Callable) -> void:
+	var before := _failed
+	await fn.call()
+	if _failed == before:
+		_passed += 1
+		print("  [PASS] ", tname)
+	else:
+		printerr("  [FAIL] ", tname)
+
+
+func _wait_frames(n: int) -> void:
+	for _i in range(n):
+		await process_frame
+
+
+func _run_suite() -> void:
+	print("=== HALF-STITCH REGRESSION & MEMORY-SOAK SUITE ===")
+	var main_scene := load("res://scenes/Main.tscn") as PackedScene
+	_main = main_scene.instantiate() as Main
+	root.add_child(_main)
+	await _wait_frames(3)
+	_reset_progress()
+
+	await _run_test("test_reg_01_low_processor_and_60fps_config", _test_reg_01)
+	await _run_test("test_reg_02_ogg_import_loops_and_cleanup", _test_reg_02)
+	await _run_test("test_reg_03_winning_move_clears_in_progress", _test_reg_03)
+	await _run_test("test_reg_04_atomic_save_and_bak_recovery", _test_reg_04)
+	await _run_test("test_reg_05_corrupt_in_progress_schema_rejected", _test_reg_05)
+	await _run_test("test_reg_06_minipreview_symmetry_uses_u_dim", _test_reg_06)
+	await _run_test("test_reg_07_apply_hint_returns_structured_dict_all_locales", _test_reg_07)
+	await _run_test("test_reg_08_undo_bumps_session_token", _test_reg_08)
+	await _run_test("test_reg_09_multitouch_filters_emulated_mouse_and_second_finger", _test_reg_09)
+	await _run_test("test_reg_10_mobile_lifecycle_pause_resume", _test_reg_10)
+	await _run_test("test_reg_11_idle_process_gating_saves_battery", _test_reg_11)
+	await _run_test("test_reg_12_export_presets_no_secrets_or_duplicate_plist", _test_reg_12)
+	await _run_test("test_reg_13_translations_no_emdash_or_backslash", _test_reg_13)
+	await _run_test("test_reg_14_memory_soak_zero_orphans_and_flat_objects", _test_reg_14)
+
+	# Clean teardown so headless --verbose verifies 0 exit leaks
+	TranslationServer.set_locale("en")
+	_reset_progress()
+	_main.queue_free()
+	await _wait_frames(3)
+
+	print("=== SUMMARY: %d passed, %d failed ===" % [_passed, _failed])
+	quit(0 if _failed == 0 else 1)
+
+
+func _reset_progress() -> void:
+	_main.progress.solved_ids.clear()
+	_main.progress.solved_dailies.clear()
+	_main.progress.saved_stitches.clear()
+	_main.progress.saved_daily_stitches.clear()
+	_main.progress.in_progress.clear()
+	_main.progress.seen_tips.clear()
+
+
+func _test_reg_01() -> void:
+	var max_fps: int = int(ProjectSettings.get_setting("application/run/max_fps", 0))
+	var low_proc: bool = bool(ProjectSettings.get_setting("application/run/low_processor_mode", false))
+	_check(max_fps > 0 and max_fps <= 60, "Expected max_fps in 1..60, got %d" % max_fps)
+	_check(low_proc, "Expected application/run/low_processor_mode=true")
+
+
+func _test_reg_02() -> void:
+	var txt := FileAccess.get_file_as_string("res://assets/audio/bgm_cozy_loom.ogg.import")
+	_check(txt.contains("loop=true"), "bgm_cozy_loom.ogg.import must have loop=true")
+	var tmp_audio := StitchAudio.new()
+	root.add_child(tmp_audio)
+	await _wait_frames(1)
+	tmp_audio.queue_free()
+	await _wait_frames(2)
+	_check(not is_instance_valid(tmp_audio), "StitchAudio should free cleanly")
+
+
+func _test_reg_03() -> void:
+	_reset_progress()
+	_main.show_play(0)
+	var b := _main.play_view._board
+	var steps: int = b.level["solution_strokes"].size()
+	for _s in range(steps):
+		var hres: Dictionary = b.apply_hint(true)
+		_check(bool(hres["ok"]), "Hint step should succeed")
+	_check(b.won, "Board should be marked won immediately on final stroke")
+	_check(_main.progress.get_in_progress("1").is_empty(), "Winning move must clear in_progress immediately")
+	_main.show_play(0)
+	_check(not _main.play_view._board.won, "Reopening level 1 must start fresh, not restore won state")
+
+
+func _test_reg_04() -> void:
+	_reset_progress()
+	_main.progress.mark_solved(1)
+	_main.progress.mark_solved(2)
+	var corrupt := FileAccess.open(ProgressStore.SAVE_PATH, FileAccess.WRITE)
+	_check(corrupt != null, "Should open save path for corruption test")
+	if corrupt != null:
+		corrupt.store_string("{TRUNCATED_JSON")
+		corrupt.close()
+	var recovered := ProgressStore.new()
+	recovered.load_data()
+	_check(recovered.is_solved(1), "ProgressStore must recover from .bak when primary save is corrupt")
+	# Also verify non-dict JSON field never crashes
+	var bad_types := FileAccess.open(ProgressStore.SAVE_PATH, FileAccess.WRITE)
+	if bad_types != null:
+		bad_types.store_string('{"solved_ids": null, "in_progress": 123, "locale_override": 99}')
+		bad_types.close()
+	var safe_store := ProgressStore.new()
+	safe_store.load_data()
+	_check(safe_store.solved_ids is Dictionary and safe_store.in_progress is Dictionary, "Non-dict JSON fields must coerce safely")
+	_main.progress.save_data()
+
+
+func _test_reg_05() -> void:
+	_main.show_play(4)
+	var b := _main.play_view._board
+	var cases := [
+		{"moves": ["not_a_dict"]},
+		{"moves": [{"key": "R:2", "strokes": "bad"}]},
+		{"moves": [{"key": "R:2", "strokes": [{"axis": "invalid", "cells": [[0, 0]]}]}]},
+		{"moves": [{"key": "R:2", "strokes": [{"axis": "slash", "cells": [[99, 99]]}]}]},
+		{"moves": [{"key": "R:2", "strokes": [{"axis": "slash", "cells": [[0]]}]}]},
+	]
+	for bad: Variant in cases:
+		_check(not b.restore_in_progress_state(bad), "Corrupt in_progress state must be rejected: %s" % str(bad))
+
+
+func _test_reg_06() -> void:
+	# Verify MiniPreview expands quad symmetry using level["U"] (no "n" key exists in compiled levels)
+	var lvl := LevelCatalog.get_level_by_id(510) # 11x11 quad-symmetric Grandmaster Ie
+	_check(not lvl.has("n") and int(lvl.get("U", 0)) == 11, "Expected level 510 to have U=11 and no 'n' key")
+	var mp := MiniPreview.new()
+	var expanded := mp._expand_sym_preview("slash", [Vector2i(0, 1), Vector2i(1, 1)], "quad", int(lvl["U"]))
+	_check(expanded.size() == 4, "Quad symmetry must expand into 4 strokes, got %d" % expanded.size())
+	var mirror_exp := mp._expand_sym_preview("slash", [Vector2i(0, 1)], "mirror", 0)
+	_check(mirror_exp.size() == 2, "2-way mirror must expand even without n_dim")
+	mp.free()
+
+
+func _test_reg_07() -> void:
+	TranslationServer.set_locale("de")
+	_main.show_play(0)
+	var b := _main.play_view._board
+	var res: Dictionary = b.apply_hint()
+	_check(bool(res.get("ok", false)), "apply_hint() must return ok=true in German locale")
+	var msg := String(res.get("message", ""))
+	_check(msg.contains("Hilfe"), "Expected German hint message, got: %s" % msg)
+	TranslationServer.set_locale("en")
+
+
+func _test_reg_08() -> void:
+	_main.show_play(0)
+	var b := _main.play_view._board
+	var s0: Dictionary = b.level["solution_strokes"][0]
+	var ev0 := b._evaluate_move(s0["cells"][0], 1 if s0["axis"] == "slash" else 0, 1 if s0["axis"] == "bslash" else 0, int(s0["len"]), String(s0["color"]))
+	b._commit_move("%s:%d" % [s0["color"], s0["len"]], ev0, false)
+	var tok_before := b._session_token
+	_check(not b.undo_last().is_empty(), "Undo should succeed after player move")
+	_check(b._session_token > tok_before, "undo_last() must bump _session_token to cancel pending timers")
+
+
+func _test_reg_09() -> void:
+	_main.show_play(0)
+	await _wait_frames(2)
+	var b := _main.play_view._board
+	b.size = Vector2(540, 620)
+	b._update_layout_metrics()
+	var p0 := b._cell_to_screen(Vector2i(0, 0))
+	# 1. Emulated mouse button (arrives BEFORE ScreenTouch in Godot 4.7) MUST be ignored!
+	var emu_mb := InputEventMouseButton.new()
+	emu_mb.device = InputEvent.DEVICE_ID_EMULATION
+	emu_mb.button_index = MOUSE_BUTTON_LEFT
+	emu_mb.pressed = true
+	emu_mb.position = p0
+	b._gui_input(emu_mb)
+	_check(not b._drag_active, "Emulated mouse event must not hijack drag before ScreenTouch")
+	# 2. Primary finger (index 0) starts native touch drag
+	var t0 := InputEventScreenTouch.new()
+	t0.index = 0
+	t0.pressed = true
+	t0.position = p0
+	b._gui_input(t0)
+	_check(b._drag_active and b._active_touch_idx == 0, "Finger 0 must own active touch drag")
+	# 3. Secondary palm/finger (index 1) release MUST NOT drop finger 0's drag
+	var t1 := InputEventScreenTouch.new()
+	t1.index = 1
+	t1.pressed = false
+	t1.position = p0 + Vector2(50, 50)
+	b._gui_input(t1)
+	_check(b._drag_active and b._active_touch_idx == 0, "Secondary finger release must not cancel finger 0 drag")
+	# 4. Finger 0 release finishes drag cleanly
+	var t0_up := InputEventScreenTouch.new()
+	t0_up.index = 0
+	t0_up.pressed = false
+	t0_up.position = p0
+	b._gui_input(t0_up)
+	_check(not b._drag_active and b._active_touch_idx == -1, "Finger 0 release must end drag cleanly")
+
+
+func _test_reg_10() -> void:
+	_main.show_play(0)
+	_main.play_view._board.set_demo_drag(Vector2i(0, 0), 1, 0, "R:3")
+	_main._notification(Main.NOTIFICATION_APPLICATION_PAUSED)
+	_check(not _main.play_view._board._drag_active, "Active drag must cancel on pause")
+	_check(_main.audio._app_paused, "Audio must pause on APPLICATION_PAUSED")
+	_main._notification(Main.NOTIFICATION_APPLICATION_RESUMED)
+	_check(not _main.audio._app_paused, "Audio must resume on APPLICATION_RESUMED")
+
+
+func _test_reg_11() -> void:
+	_main.show_play(0)
+	await _wait_frames(2)
+	_check(not _main._warmth.is_processing(), "WarmthOverlay must pause during gameplay")
+	_main.show_collections()
+	await _wait_frames(2)
+	_check(not _main.play_view._board.is_processing(), "Hidden HoopBoard must disable _process()")
+	var static_mp := MiniPreview.new()
+	static_mp.configure(LevelCatalog.get_level(0), true, true, false)
+	root.add_child(static_mp)
+	await _wait_frames(1)
+	_check(not static_mp.is_processing(), "Static MiniPreview must disable _process()")
+	static_mp.queue_free()
+	await _wait_frames(1)
+
+
+func _test_reg_12() -> void:
+	var cfg := FileAccess.get_file_as_string("res://export_presets.cfg")
+	_check(not cfg.contains("/home/"), "export_presets.cfg must not contain absolute host paths")
+	_check(not cfg.contains("keystore/release_password=\"halfstitch\""), "export_presets.cfg must not contain plaintext keystore password")
+	_check(cfg.contains('exclude_filter="tests/*, tools/*, build/*"'), "Web/mobile presets must exclude build/*")
+	_check(cfg.contains('application/additional_plist_content=""'), "iOS preset must not duplicate UIFileSharingEnabled in additional_plist_content")
+
+
+func _test_reg_13() -> void:
+	var raw := FileAccess.get_file_as_string("res://assets/i18n/translations.csv")
+	_check(not raw.contains("—"), "translations.csv must contain zero em-dashes")
+	_check(not raw.contains("\\"), "translations.csv must not contain raw backslashes that Godot CSV unescapes")
+	var locales := ["en", "ro", "de", "fr", "es", "it", "pt"]
+	for loc: Variant in locales:
+		TranslationServer.set_locale(String(loc))
+		var sub := TranslationServer.translate("LVL_506_SUB")
+		_check(not sub.contains("''"), "LVL_506_SUB must not have corrupted empty quotes in %s: %s" % [loc, sub])
+	TranslationServer.set_locale("en")
+
+
+func _test_reg_14() -> void:
+	# 50-cycle memory & ObjectDB soak across all views, levels, hints, undos, Settings & 7 locales
+	var locales := ["en", "ro", "de", "fr", "es", "it", "pt"]
+	var baseline_objs := 0
+	var baseline_res := 0
+	for cycle in range(50):
+		var lvl_idx := cycle % 10
+		_main.show_play(lvl_idx)
+		_main.play_view._on_hint_pressed()
+		_main.play_view._board.undo_last()
+		_main.show_gallery("romania" if cycle % 2 == 0 else "master")
+		_main.show_collections()
+		_main._open_settings()
+		_main.settings_modal.close_modal()
+		if cycle % 7 == 0:
+			TranslationServer.set_locale(locales[(cycle / 7) % locales.size()])
+			_main._refresh_all_locales()
+		await _wait_frames(1)
+		if cycle == 10:
+			await _wait_frames(3)
+			baseline_objs = int(Performance.get_monitor(Performance.OBJECT_COUNT))
+			baseline_res = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+
+	TranslationServer.set_locale("en")
+	_main._refresh_all_locales()
+	_main.show_title()
+	await _wait_frames(4)
+
+	var end_orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var end_objs := int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	var end_res := int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+	var delta_objs := end_objs - baseline_objs
+	var delta_res := end_res - baseline_res
+	print("    Soak (50 cycles): orphans=%d | objects=%d (%+d) | resources=%d (%+d)" % [end_orphans, end_objs, delta_objs, end_res, delta_res])
+	_check(end_orphans == 0, "Memory soak leaked %d orphan node(s)!" % end_orphans)
+	_check(delta_objs <= 25, "ObjectDB count grew by %d over 40 post-warmup cycles (potential leak!)" % delta_objs)
+	_check(delta_res <= 15, "Resource count grew by %d over 40 post-warmup cycles (potential leak!)" % delta_res)

@@ -46,7 +46,7 @@ func _rebuild_resolved_pairs() -> void:
 		return
 	var cells: Dictionary = level["cells"]
 	if not player_stitches.is_empty():
-		for cell in cells.keys():
+		for cell: Variant in cells.keys():
 			var key := "%d,%d" % [cell.x, cell.y]
 			if player_stitches.has(key) and player_stitches[key] is Array and player_stitches[key].size() >= 2:
 				_resolved_pairs[cell] = [String(player_stitches[key][0]), String(player_stitches[key][1])]
@@ -63,14 +63,14 @@ func _rebuild_resolved_pairs() -> void:
 	all_strokes.append_array(level.get("solution_strokes", []))
 	var sym := String(level.get("symmetry", "mirror" if bool(level.get("mirror", false)) else "none"))
 	var n_dim := int(level.get("U", level.get("n", 0)))
-	for st in all_strokes:
+	for st: Variant in all_strokes:
 		var ax := String(st["axis"])
 		var col := String(st["color"])
 		var cs: Array = st["cells"]
 		var expanded := _expand_sym_preview(ax, cs, sym, n_dim)
-		for est in expanded:
+		for est: Variant in expanded:
 			var eax := String(est["axis"])
-			for c in est["cells"]:
+			for c: Variant in est["cells"]:
 				if eax == "knot":
 					slash_map[c] = col
 					bslash_map[c] = col
@@ -78,7 +78,7 @@ func _rebuild_resolved_pairs() -> void:
 					slash_map[c] = col
 				else:
 					bslash_map[c] = col
-	for cell in cells.keys():
+	for cell: Variant in cells.keys():
 		var fb := String(cells[cell])
 		var sc := String(slash_map.get(cell, fb))
 		var bc := String(bslash_map.get(cell, sc))
@@ -92,13 +92,13 @@ func _expand_sym_preview(ax: String, cs: Array, sym: String, n_dim: int) -> Arra
 		return out
 	var flip_ax := "bslash" if ax == "slash" else ("slash" if ax == "bslash" else "knot")
 	var m1: Array = []
-	for c in cs:
+	for c: Variant in cs:
 		m1.append(Vector2i(c.y, c.x))
 	out.append({"axis": flip_ax, "cells": m1})
 	if sym == "quad" and n_dim > 0:
 		var m2: Array = []
 		var m3: Array = []
-		for c in cs:
+		for c: Variant in cs:
 			m2.append(Vector2i(n_dim - 1 - c.y, n_dim - 1 - c.x))
 			m3.append(Vector2i(n_dim - 1 - c.x, n_dim - 1 - c.y))
 		out.append({"axis": flip_ax, "cells": m2})
@@ -147,7 +147,7 @@ func _draw() -> void:
 	var max_x := -INF
 	var min_y := INF
 	var max_y := -INF
-	for cell in cells.keys():
+	for cell: Variant in cells.keys():
 		var dx := float(cell.y - cell.x)
 		var dy := float(cell.x + cell.y)
 		min_x = minf(min_x, dx)
@@ -164,7 +164,7 @@ func _draw() -> void:
 	var leg_w := maxf(3.8, step * 0.58)
 	var dest := Rect2(-leg_len * 0.5, -leg_w * 0.5, leg_len, leg_w)
 
-	for cell in cells.keys():
+	for cell: Variant in cells.keys():
 		var p := Vector2(
 			c.x + (float(cell.y - cell.x) - mid_x) * step,
 			c.y + (float(cell.x + cell.y) - mid_y) * step
@@ -191,7 +191,7 @@ func _draw() -> void:
 	var beads: Dictionary = level.get("beads", {})
 	if not beads.is_empty():
 		var br := maxf(2.0, step * 0.22)
-		for bcell in beads.keys():
+		for bcell: Variant in beads.keys():
 			var bp := Vector2(
 				c.x + (float(bcell.y - bcell.x) - mid_x) * step,
 				c.y + (float(bcell.x + bcell.y) - mid_y) * step

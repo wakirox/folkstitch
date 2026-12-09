@@ -154,7 +154,7 @@ static func export_keepsake(host: Node, lvl: Dictionary, custom_stitches: Dictio
 	return {"ok": true, "location": "app", "message": "Saved keepsake PNG!", "path": out_path}
 
 static func _try_native_share(abs_path: String, title_txt: String) -> bool:
-	for sname in ["GodotShare", "Share", "NativeShare"]:
+	for sname: Variant in ["GodotShare", "Share", "NativeShare"]:
 		if Engine.has_singleton(sname):
 			var plugin: Object = Engine.get_singleton(sname)
 			if plugin.has_method("sharePic"):

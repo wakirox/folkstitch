@@ -29,10 +29,10 @@ func _try_load_file(path: String) -> bool:
 	f.close()
 	if raw.is_empty():
 		return false
-	var parsed: Variant = JSON.parse_string(raw)
-	if not (parsed is Dictionary):
+	var json := JSON.new()
+	if json.parse(raw) != OK or not (json.data is Dictionary):
 		return false
-	var d: Dictionary = parsed
+	var d: Dictionary = json.data
 	solved_ids = d.get("solved_ids", {}) if d.get("solved_ids") is Dictionary else {}
 	solved_dailies = d.get("solved_dailies", {}) if d.get("solved_dailies") is Dictionary else {}
 	saved_stitches = d.get("saved_stitches", {}) if d.get("saved_stitches") is Dictionary else {}

@@ -7,6 +7,23 @@ extends Control
 signal back_requested()
 signal level_selected(level_idx: int)
 
+const CHAPTER_KEYS := {
+	"Chapter I · Sibiu & Maramureș": "CH_Chapter_I_Sibiu_Maramures",
+	"Chapter II · Moldova & Bucovina": "CH_Chapter_II_Moldova_Bucovina",
+	"Chapter III · Oltenia & Vrancea": "CH_Chapter_III_Oltenia_Vrancea",
+	"Chapter IV · Argeș & Muscel": "CH_Chapter_IV_Arges_Muscel",
+	"Tsugaru · Indigo Modoko": "CH_Tsugaru_Indigo_Modoko",
+	"Kyoto · Imperial Crest": "CH_Kyoto_Imperial_Crest",
+	"Hardanger · Cutwork & Fjord": "CH_Hardanger_Cutwork_Fjord",
+	"Selbu · Nordic Stars": "CH_Selbu_Nordic_Stars",
+	"Sierra Madre · Ojo de Dios": "CH_Sierra_Madre_Ojo_de_Dios",
+	"Wixárika · Sacred Mandalas": "CH_Wixarika_Sacred_Mandalas",
+	"Atlas · Amazigh & Fez": "CH_Atlas_Amazigh_Fez",
+	"Medina · Zellij Stars": "CH_Medina_Zellij_Stars",
+	"Master I · Split & Color Logic": "CH_Master_I_Split_Color_Logic",
+	"Master II · Grandmaster Loom": "CH_Master_II_Grandmaster_Loom",
+}
+
 var _progress: ProgressStore
 var _collection_id: String = "romania"
 var _title_lbl: Label
@@ -114,23 +131,6 @@ func _build_ui() -> void:
 func refresh_locale() -> void:
 	refresh()
 
-const CHAPTER_KEYS := {
-	"Chapter I · Sibiu & Maramureș": "CH_Chapter_I_Sibiu_Maramures",
-	"Chapter II · Moldova & Bucovina": "CH_Chapter_II_Moldova_Bucovina",
-	"Chapter III · Oltenia & Vrancea": "CH_Chapter_III_Oltenia_Vrancea",
-	"Chapter IV · Argeș & Muscel": "CH_Chapter_IV_Arges_Muscel",
-	"Tsugaru · Indigo Modoko": "CH_Tsugaru_Indigo_Modoko",
-	"Kyoto · Imperial Crest": "CH_Kyoto_Imperial_Crest",
-	"Hardanger · Cutwork & Fjord": "CH_Hardanger_Cutwork_Fjord",
-	"Selbu · Nordic Stars": "CH_Selbu_Nordic_Stars",
-	"Sierra Madre · Ojo de Dios": "CH_Sierra_Madre_Ojo_de_Dios",
-	"Wixárika · Sacred Mandalas": "CH_Wixarika_Sacred_Mandalas",
-	"Atlas · Amazigh & Fez": "CH_Atlas_Amazigh_Fez",
-	"Medina · Zellij Stars": "CH_Medina_Zellij_Stars",
-	"Master I · Split & Color Logic": "CH_Master_I_Split_Color_Logic",
-	"Master II · Grandmaster Loom": "CH_Master_II_Grandmaster_Loom",
-}
-
 func _tr_chapter(ch: String) -> String:
 	var key := String(CHAPTER_KEYS.get(ch, ""))
 	if key.is_empty():
@@ -186,7 +186,7 @@ func refresh() -> void:
 		var has_beads := false
 		var has_quad := false
 		var has_mirror := false
-		for item in by_chapter[ch]:
+		for item: Variant in by_chapter[ch]:
 			var m := String(item["mechanic"])
 			if m == "beads": has_beads = true
 			elif m == "quad": has_quad = true
@@ -219,7 +219,7 @@ func refresh() -> void:
 		_chapters_box.add_child(grid)
 		_grids.append(grid)
 
-		for lvl in by_chapter[ch]:
+		for lvl: Variant in by_chapter[ch]:
 			grid.add_child(_make_level_card(int(lvl["global_idx"]), lvl))
 
 	# True edge-to-edge bottom safe-area spacer inside the scroll container

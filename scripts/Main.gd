@@ -7,16 +7,16 @@ extends Control
 
 var progress: ProgressStore
 var audio: StitchAudio
-
-var _safe_margin: MarginContainer
-var _warmth: WarmthOverlay
-var _reveal_tween: Tween = null
-var _app_paused: bool = false
 var title_view: TitleView
 var collections_view: CollectionsView
 var gallery_view: GalleryView
 var play_view: PlayView
 var settings_modal: SettingsModal
+
+var _safe_margin: MarginContainer
+var _warmth: WarmthOverlay
+var _reveal_tween: Tween = null
+var _app_paused: bool = false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -118,7 +118,7 @@ func _update_warmth_state() -> void:
 	_warmth.set_paused(pause_bg)
 
 func _reveal_view(target: Control) -> void:
-	for v in [title_view, collections_view, gallery_view, play_view]:
+	for v: Variant in [title_view, collections_view, gallery_view, play_view]:
 		v.visible = (v == target)
 	_update_warmth_state()
 	if _reveal_tween != null and _reveal_tween.is_valid():

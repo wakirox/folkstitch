@@ -490,7 +490,7 @@ func _rebuild_bobbins(force_recreate: bool = false) -> void:
 	var groups: Array = _board.level["bobbin_groups"]
 	var need_recreate := force_recreate or _bobbin_btns.size() != groups.size()
 	if not need_recreate:
-		for g in groups:
+		for g: Variant in groups:
 			var bkey: String = g["key"]
 			if not _bobbin_btns.has(bkey) or not is_instance_valid(_bobbin_btns[bkey]):
 				need_recreate = true
@@ -499,7 +499,7 @@ func _rebuild_bobbins(force_recreate: bool = false) -> void:
 		for child in _bobbin_flow.get_children():
 			child.queue_free()
 		_bobbin_btns.clear()
-		for g in groups:
+		for g: Variant in groups:
 			var bkey: String = g["key"]
 			var left: int = int(_board.remaining.get(bkey, 0))
 			var b := BobbinButton.new()
@@ -513,7 +513,7 @@ func _rebuild_bobbins(force_recreate: bool = false) -> void:
 			_bobbin_flow.add_child(b)
 			_bobbin_btns[bkey] = b
 	else:
-		for g in groups:
+		for g: Variant in groups:
 			var bkey: String = g["key"]
 			var left: int = int(_board.remaining.get(bkey, 0))
 			var b: BobbinButton = _bobbin_btns[bkey]

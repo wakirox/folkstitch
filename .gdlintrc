@@ -1,0 +1,6 @@
+# gdlint configuration for Half-Stitch (Godot 4.7.2 / GDScript 2.0)
+# Enforces strict naming, unused-argument, class-definitions-order, and structural hygiene.
+max-line-length: 160
+max-returns: 12
+max-file-lines: 1400
+tab-characters: 1

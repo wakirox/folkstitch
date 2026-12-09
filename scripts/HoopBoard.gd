@@ -21,8 +21,9 @@ var selected_key: String = ""
 ## Each placed item is a move: { key, color, len, strokes: [{axis, cells}], anim_t }
 var placed_moves: Array[Dictionary] = []
 var hints_remaining: int = MAX_HINTS
-var _undo_available: bool = false
 var won: bool = false
+
+var _undo_available: bool = false
 
 var _drag_active: bool = false
 var _active_touch_idx: int = -1
@@ -105,7 +106,7 @@ func load_level(lvl: Dictionary) -> void:
 	_session_token += 1
 	level = lvl
 	remaining.clear()
-	for g in lvl["bobbin_groups"]:
+	for g: Variant in lvl["bobbin_groups"]:
 		remaining[g["key"]] = int(g["total"])
 	selected_key = String(lvl["bobbin_groups"][0]["key"]) if not lvl["bobbin_groups"].is_empty() else ""
 	placed_moves.clear()
@@ -136,7 +137,7 @@ func can_undo() -> bool:
 func export_player_stitches() -> Dictionary:
 	var occ := _get_occupancy()
 	var out: Dictionary = {}
-	for cell in occ.keys():
+	for cell: Variant in occ.keys():
 		var e: Dictionary = occ[cell]
 		var sc := String(e["slash"]["color"]) if e["slash"] != null else String(level["cells"].get(cell, "R"))
 		var bc := String(e["bslash"]["color"]) if e["bslash"] != null else sc
@@ -150,9 +151,9 @@ func export_in_progress_state() -> Dictionary:
 	var ser_moves: Array = []
 	for m in placed_moves:
 		var ser_strokes: Array = []
-		for st in m["strokes"]:
+		for st: Variant in m["strokes"]:
 			var cs: Array = []
-			for c in st["cells"]:
+			for c: Variant in st["cells"]:
 				cs.append([c.x, c.y])
 			ser_strokes.append({"axis": String(st["axis"]), "cells": cs})
 		ser_moves.append({
@@ -167,6 +168,42 @@ func export_in_progress_state() -> Dictionary:
 		"undo_available": _undo_available,
 	}
 
+func _parse_saved_move(sm: Variant, valid_cells: Dictionary) -> Dictionary:
+	if not (sm is Dictionary):
+		return {}
+	var bkey := String(sm.get("key", ""))
+	if int(remaining.get(bkey, 0)) <= 0:
+		return {}
+	var raw_strokes: Variant = sm.get("strokes", [])
+	if not (raw_strokes is Array) or raw_strokes.is_empty():
+		return {}
+	var strokes: Array = []
+	for sst: Variant in raw_strokes:
+		if not (sst is Dictionary):
+			return {}
+		var ax := String(sst.get("axis", "slash"))
+		if ax != "slash" and ax != "bslash" and ax != "knot":
+			return {}
+		var raw_cs: Variant = sst.get("cells", [])
+		if not (raw_cs is Array) or raw_cs.is_empty():
+			return {}
+		var cs: Array[Vector2i] = []
+		for pt: Variant in raw_cs:
+			if not (pt is Array) or pt.size() < 2:
+				return {}
+			var cell := Vector2i(int(pt[0]), int(pt[1]))
+			if not valid_cells.has(cell):
+				return {}
+			cs.append(cell)
+		strokes.append({"axis": ax, "cells": cs})
+	return {
+		"key": bkey,
+		"color": String(sm.get("color", "R")),
+		"len": int(sm.get("len", 2)),
+		"strokes": strokes,
+		"anim_t": 2.0,
+	}
+
 ## Restores saved mid-puzzle moves cleanly; returns true if at least one move was restored.
 func restore_in_progress_state(state: Dictionary) -> bool:
 	if state.is_empty() or level.is_empty():
@@ -177,58 +214,22 @@ func restore_in_progress_state(state: Dictionary) -> bool:
 	var valid_cells: Dictionary = level["cells"]
 	placed_moves.clear()
 	remaining.clear()
-	for g in level["bobbin_groups"]:
+	for g: Dictionary in level["bobbin_groups"]:
 		remaining[g["key"]] = int(g["total"])
-	for sm in ser_moves:
-		if not (sm is Dictionary):
+	for sm: Variant in ser_moves:
+		var parsed := _parse_saved_move(sm, valid_cells)
+		if parsed.is_empty():
 			load_level(level)
 			return false
-		var bkey := String(sm.get("key", ""))
-		if int(remaining.get(bkey, 0)) <= 0:
-			load_level(level)
-			return false
-		var raw_strokes: Variant = sm.get("strokes", [])
-		if not (raw_strokes is Array) or raw_strokes.is_empty():
-			load_level(level)
-			return false
-		var strokes: Array = []
-		for sst in raw_strokes:
-			if not (sst is Dictionary):
-				load_level(level)
-				return false
-			var ax := String(sst.get("axis", "slash"))
-			if ax != "slash" and ax != "bslash" and ax != "knot":
-				load_level(level)
-				return false
-			var raw_cs: Variant = sst.get("cells", [])
-			if not (raw_cs is Array) or raw_cs.is_empty():
-				load_level(level)
-				return false
-			var cs: Array[Vector2i] = []
-			for pt in raw_cs:
-				if not (pt is Array) or pt.size() < 2:
-					load_level(level)
-					return false
-				var cell := Vector2i(int(pt[0]), int(pt[1]))
-				if not valid_cells.has(cell):
-					load_level(level)
-					return false
-				cs.append(cell)
-			strokes.append({"axis": ax, "cells": cs})
-		placed_moves.append({
-			"key": bkey,
-			"color": String(sm.get("color", "R")),
-			"len": int(sm.get("len", 2)),
-			"strokes": strokes,
-			"anim_t": 2.0,
-		})
+		placed_moves.append(parsed)
+		var bkey: String = parsed["key"]
 		remaining[bkey] = int(remaining[bkey]) - 1
 	if placed_moves.is_empty():
 		return false
 	hints_remaining = clampi(int(state.get("hints_remaining", MAX_HINTS)), 0, MAX_HINTS)
 	_undo_available = bool(state.get("undo_available", false))
 	selected_key = ""
-	for g in level["bobbin_groups"]:
+	for g: Dictionary in level["bobbin_groups"]:
 		if int(remaining.get(g["key"], 0)) > 0:
 			selected_key = String(g["key"])
 			break
@@ -272,7 +273,7 @@ func apply_hint(ignore_limit: bool = false) -> Dictionary:
 		if _audio:
 			_audio.play_reject()
 		return {"ok": false, "message": tr("UI_HINT_NONE") % MAX_HINTS}
-	for sol in level["solution_strokes"]:
+	for sol: Variant in level["solution_strokes"]:
 		var bkey := "%s:%d" % [sol["color"], sol["len"]]
 		if int(remaining.get(bkey, 0)) <= 0:
 			continue
@@ -382,7 +383,7 @@ func _update_layout_metrics() -> void:
 		var max_x := -INF
 		var min_y := INF
 		var max_y := -INF
-		for cell in cells.keys():
+		for cell: Variant in cells.keys():
 			var dx := float(cell.y - cell.x)
 			var dy := float(cell.x + cell.y)
 			min_x = minf(min_x, dx)
@@ -405,7 +406,7 @@ func _cell_to_screen(cell: Vector2i) -> Vector2:
 func _screen_to_nearest_cell(pt: Vector2) -> Vector2i:
 	var best := Vector2i(-99, -99)
 	var best_d := INF
-	for cell in level["cells"].keys():
+	for cell: Variant in level["cells"].keys():
 		var d := pt.distance_to(_cell_to_screen(cell))
 		if d < best_d:
 			best_d = d
@@ -422,7 +423,7 @@ func _evaluate_with_thumb_snap(touch_pt: Vector2, primary_cell: Vector2i, du: in
 		return exact
 	var snap_r := maxf(_step * 1.65, 38.0)
 	var candidates: Array[Dictionary] = []
-	for cell in level["cells"].keys():
+	for cell: Variant in level["cells"].keys():
 		if cell == primary_cell:
 			continue
 		var d := touch_pt.distance_to(_cell_to_screen(cell))
@@ -445,7 +446,7 @@ func _evaluate_knot_with_thumb_snap(touch_pt: Vector2, primary_cell: Vector2i, c
 	var snap_r := maxf(_step * 1.45, 36.0)
 	var best_ev := exact
 	var best_d := INF
-	for kcell in level.get("knots", {}).keys():
+	for kcell: Variant in level.get("knots", {}).keys():
 		var d := touch_pt.distance_to(_cell_to_screen(kcell))
 		if d <= snap_r and d < best_d:
 			var ev := _evaluate_knot_move(kcell, color)
@@ -478,7 +479,7 @@ func _stroke_canon_key(axis: String, cells: Array[Vector2i]) -> String:
 		return a.x < b.x if a.x != b.x else a.y < b.y
 	)
 	var parts: PackedStringArray = [axis]
-	for c in sorted:
+	for c: Variant in sorted:
 		parts.append("%d,%d" % [c.x, c.y])
 	return "|".join(parts)
 
@@ -507,33 +508,33 @@ func _expand_symmetric_strokes(primary_axis: String, primary_cells: Array[Vector
 		add_unique.call(flip_ax, v_cells)
 
 	if sym == "quad":
-		var N := int(level["U"])
+		var n_dim := int(level["U"])
 		var flip_ax := primary_axis
 		if primary_axis == "slash":
 			flip_ax = "bslash"
 		elif primary_axis == "bslash":
 			flip_ax = "slash"
-		# Horizontal seam reflection: (u, v) -> (N-1-v, N-1-u), flips slash <-> bslash
+		# Horizontal seam reflection: (u, v) -> (n_dim-1-v, n_dim-1-u), flips slash <-> bslash
 		var h_cells: Array[Vector2i] = []
 		for c in primary_cells:
-			h_cells.append(Vector2i(N - 1 - c.y, N - 1 - c.x))
+			h_cells.append(Vector2i(n_dim - 1 - c.y, n_dim - 1 - c.x))
 		add_unique.call(flip_ax, h_cells)
-		# 180-degree rotation: (u, v) -> (N-1-u, N-1-v), preserves axis
+		# 180-degree rotation: (u, v) -> (n_dim-1-u, n_dim-1-v), preserves axis
 		var r_cells: Array[Vector2i] = []
 		for c in primary_cells:
-			r_cells.append(Vector2i(N - 1 - c.x, N - 1 - c.y))
+			r_cells.append(Vector2i(n_dim - 1 - c.x, n_dim - 1 - c.y))
 		add_unique.call(primary_axis, r_cells)
 
 	return out
 
-func _apply_stroke_to_occ(occ: Dictionary, axis: String, cells: Array, color: String, meta: Dictionary) -> void:
+func _apply_stroke_to_occ(occ: Dictionary, axis: String, cells: Array, meta: Dictionary) -> void:
 	if axis == "knot":
-		for c in cells:
+		for c: Vector2i in cells:
 			occ[c]["slash"] = meta
 			occ[c]["bslash"] = meta
 		return
 	var other_axis := "bslash" if axis == "slash" else "slash"
-	for c in cells:
+	for c: Vector2i in cells:
 		occ[c][axis] = meta
 		if _filigree_auto_axis(c) == other_axis and occ[c][other_axis] == null:
 			occ[c][other_axis] = meta
@@ -542,13 +543,13 @@ func _get_occupancy() -> Dictionary:
 	if not _occ_dirty:
 		return _occ_cache
 	_occ_cache.clear()
-	for cell in level["cells"].keys():
+	for cell: Vector2i in level["cells"].keys():
 		_occ_cache[cell] = {"slash": null, "bslash": null}
-	for clue in level["clue_strokes"]:
-		_apply_stroke_to_occ(_occ_cache, String(clue["axis"]), clue["cells"], String(clue["color"]), {"color": clue["color"], "clue": true})
+	for clue: Dictionary in level["clue_strokes"]:
+		_apply_stroke_to_occ(_occ_cache, String(clue["axis"]), clue["cells"], {"color": clue["color"], "clue": true})
 	for m in placed_moves:
-		for st in m["strokes"]:
-			_apply_stroke_to_occ(_occ_cache, String(st["axis"]), st["cells"], String(m["color"]), {"color": m["color"], "move": m})
+		for st: Dictionary in m["strokes"]:
+			_apply_stroke_to_occ(_occ_cache, String(st["axis"]), st["cells"], {"color": m["color"], "move": m})
 	_occ_dirty = false
 	return _occ_cache
 
@@ -557,7 +558,7 @@ func count_locked_x() -> int:
 		return 0
 	var occ := _get_occupancy()
 	var locked := 0
-	for cell in occ.keys():
+	for cell: Variant in occ.keys():
 		var entry: Dictionary = occ[cell]
 		if entry["slash"] != null and entry["bslash"] != null:
 			if entry["slash"]["color"] == entry["bslash"]["color"] or _is_bead(cell):
@@ -573,11 +574,11 @@ func _evaluate_knot_move(cell: Vector2i, color: String) -> Dictionary:
 	var lock_count := 0
 
 	var temp_occ: Dictionary = {}
-	for k in occ.keys():
+	for k: Variant in occ.keys():
 		temp_occ[k] = {"slash": occ[k]["slash"], "bslash": occ[k]["bslash"]}
 
 	for st in candidate_strokes:
-		for c in st["cells"]:
+		for c: Variant in st["cells"]:
 			if not level["cells"].has(c):
 				if valid:
 					valid = false
@@ -630,13 +631,13 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 
 	# Simulate sequentially so a mirror stroke crossing its own twin counts as a valid lock!
 	var temp_occ: Dictionary = {}
-	for k in occ.keys():
+	for k: Variant in occ.keys():
 		temp_occ[k] = {"slash": occ[k]["slash"], "bslash": occ[k]["bslash"]}
 
 	for st in candidate_strokes:
 		var axis: String = st["axis"]
 		var other_axis := "bslash" if axis == "slash" else "slash"
-		for c in st["cells"]:
+		for c: Variant in st["cells"]:
 			if not level["cells"].has(c):
 				if valid:
 					valid = false
@@ -816,7 +817,7 @@ func _finish_drag() -> void:
 		# Otherwise, tapping the MOST RECENT placed thread uses your 1 sequential undo!
 		var hit_idx := -1
 		for i in range(placed_moves.size() - 1, -1, -1):
-			for st in placed_moves[i]["strokes"]:
+			for st: Variant in placed_moves[i]["strokes"]:
 				if st["cells"].has(start_cell):
 					hit_idx = i
 					break
@@ -868,7 +869,7 @@ func _commit_move(bkey: String, ev: Dictionary, is_hint: bool = false) -> void:
 
 	if int(remaining[bkey]) <= 0:
 		selected_key = ""
-		for g in level["bobbin_groups"]:
+		for g: Variant in level["bobbin_groups"]:
 			if int(remaining.get(g["key"], 0)) > 0:
 				selected_key = g["key"]
 				break
@@ -879,7 +880,7 @@ func _commit_move(bkey: String, ev: Dictionary, is_hint: bool = false) -> void:
 	var primary_cells: Array = move["strokes"][0]["cells"]
 	for i in range(primary_cells.size()):
 		var step_cells: Array[Vector2i] = []
-		for st in move["strokes"]:
+		for st: Variant in move["strokes"]:
 			if i < st["cells"].size():
 				step_cells.append(st["cells"][i])
 		var any_lock := false
@@ -986,7 +987,7 @@ func _draw() -> void:
 	var fil_tick_col := Color("#9E620C", 0.86)
 	var dot_col := Color("#223044", 0.84)
 
-	for cell in level["cells"].keys():
+	for cell: Variant in level["cells"].keys():
 		var entry: Dictionary = occ[cell]
 		var locked: bool = entry["slash"] != null and entry["bslash"] != null
 		var p := _cell_to_screen(cell)
@@ -1021,10 +1022,10 @@ func _draw() -> void:
 
 	# 2. Pre-stitched clue half-stitches + subtle dark-bronze tack pins (distinct from Gold Beads!)
 	var drawn_under: Dictionary = {}
-	for clue in level["clue_strokes"]:
+	for clue: Variant in level["clue_strokes"]:
 		var cax := String(clue["axis"])
 		var ccol := String(clue["color"])
-		for c in clue["cells"]:
+		for c: Variant in clue["cells"]:
 			var cp := _cell_to_screen(c)
 			if cax == "knot":
 				_draw_floss_stitch(cp, leg_len, leg_w, "slash", ccol, 1.0, false, false)
@@ -1038,7 +1039,7 @@ func _draw() -> void:
 		var first_p := _cell_to_screen(clue["cells"][0])
 		var last_p := _cell_to_screen(clue["cells"][clue["cells"].size() - 1])
 		var pin_pts := [first_p] if clue["cells"].size() == 1 else [first_p, last_p]
-		for ep in pin_pts:
+		for ep: Variant in pin_pts:
 			if _is_bead(clue["cells"][0]) and ep == first_p:
 				continue
 			if _is_bead(clue["cells"][clue["cells"].size() - 1]) and ep == last_p:
@@ -1052,7 +1053,7 @@ func _draw() -> void:
 	for m in placed_moves:
 		var anim_t: float = m["anim_t"]
 		var mcol := String(m["color"])
-		for st in m["strokes"]:
+		for st: Variant in m["strokes"]:
 			var st_ax := String(st["axis"])
 			var other_ax := "bslash" if st_ax == "slash" else "slash"
 			for i in range(st["cells"].size()):
@@ -1079,7 +1080,7 @@ func _draw() -> void:
 
 	# 3b. Draw ALL Gold Beads (Paiete) solidly ON TOP at every state (empty, half-stitched, or locked)
 	# so they never vanish under a single thread or appear to move!
-	for cell in level.get("beads", {}).keys():
+	for cell: Variant in level.get("beads", {}).keys():
 		var entry: Dictionary = occ[cell]
 		var locked: bool = entry["slash"] != null and entry["bslash"] != null
 		_draw_gold_bead(_cell_to_screen(cell), locked)
@@ -1089,7 +1090,7 @@ func _draw() -> void:
 		var valid: bool = _drag_preview["valid"]
 		var strokes: Array = _drag_preview["strokes"]
 		var pcol := String(_drag_preview["color"])
-		for st in strokes:
+		for st: Variant in strokes:
 			var cells: Array = st["cells"]
 			var st_ax := String(st["axis"])
 			var first_pt := _cell_to_screen(cells[0])
@@ -1099,7 +1100,7 @@ func _draw() -> void:
 				draw_line(first_pt, last_pt, ribbon_col, _step * 0.88, true)
 
 			var other_axis := "bslash" if st_ax == "slash" else "slash"
-			for c in cells:
+			for c: Variant in cells:
 				var p := _cell_to_screen(c)
 				var in_bounds: bool = level["cells"].has(c)
 				var will_lock := false
@@ -1211,7 +1212,8 @@ func _draw_floss_stitch(center: Vector2, length: float, width: float, axis: Stri
 
 	draw_set_transform(center, angle, Vector2.ONE)
 	var sh_off := Vector2(0.8, 2.2) if is_over_leg else Vector2(0.5, 1.4)
-	draw_texture_rect(FlossAtlas.get_stitch_silhouette(), Rect2(dest.position + sh_off, dest.size), false, Color(0.14, 0.08, 0.03, (0.24 if is_over_leg else 0.16) * alpha))
+	var sh_col := Color(0.14, 0.08, 0.03, (0.24 if is_over_leg else 0.16) * alpha)
+	draw_texture_rect(FlossAtlas.get_stitch_silhouette(), Rect2(dest.position + sh_off, dest.size), false, sh_col)
 	if glow:
 		draw_line(Vector2(-half_l, 0), Vector2(half_l, 0), Color(0.98, 0.80, 0.34, 0.45 * alpha), width * 1.35, true)
 
@@ -1243,9 +1245,9 @@ func _draw_swipe_needle(first_pt: Vector2, last_pt: Vector2, color_code: String,
 	var pts_tail := _sample_quad_bezier(eye_pos, tail_ctrl, tail_end, 14)
 	var th_alpha := 0.95 if valid else 0.45
 
-	for pts in [pts_lead, pts_tail]:
+	for pts: Variant in [pts_lead, pts_tail]:
 		var sh_pts := PackedVector2Array()
-		for pt in pts:
+		for pt: Variant in pts:
 			sh_pts.append(pt + Vector2(2.0, 3.6))
 		draw_polyline(sh_pts, Color(0.18, 0.10, 0.04, 0.22 * th_alpha), 4.2, true)
 		draw_polyline(pts, Color(pal["dark"], th_alpha), 4.0, true)
