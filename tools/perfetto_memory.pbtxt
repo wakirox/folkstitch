@@ -20,14 +20,14 @@ data_sources: {
         name: "android.heapprofd"
         target_buffer: 0
         heapprofd_config {
-            sampling_interval_bytes: 4096
+            sampling_interval_bytes: 65536
             process_cmdline: "com.wakirox.halfstitch"
             all_heaps: true
             continuous_dump_config {
                 dump_phase_ms: 2000
-                dump_interval_ms: 5000
+                dump_interval_ms: 10000
             }
-            shmem_size_bytes: 8388608
+            shmem_size_bytes: 16777216
             block_client: false
         }
     }

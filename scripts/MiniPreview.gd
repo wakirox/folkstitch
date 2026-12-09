@@ -4,6 +4,8 @@ extends Control
 ## Stylized miniature embroidery hoop showcase powered by honey-beechwood hoop,
 ## woven cream linen, braided silk stitches, gold paiete beads, and 2-way / 4-way mirror seams.
 
+const SHIMMER_INTERVAL := 0.066  # ~15 Hz: buttery gentle shimmer while saving 4x GPU wakeups under low_processor_mode
+
 var level: Dictionary = {}
 var solved: bool = true
 var show_hoop: bool = true
@@ -11,6 +13,7 @@ var animate_shimmer: bool = false
 var player_stitches: Dictionary = {}
 var _resolved_pairs: Dictionary = {}
 var _t: float = 0.0
+var _shimmer_accum: float = 0.0
 
 func _ready() -> void:
 	_sync_process()
@@ -110,6 +113,10 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_t += delta
+	_shimmer_accum += delta
+	if _shimmer_accum < SHIMMER_INTERVAL:
+		return
+	_shimmer_accum = 0.0
 	queue_redraw()
 
 func _draw() -> void:

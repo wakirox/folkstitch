@@ -58,6 +58,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_12_export_presets_no_secrets_or_duplicate_plist", _test_reg_12)
 	await _run_test("test_reg_13_translations_no_emdash_or_backslash", _test_reg_13)
 	await _run_test("test_reg_14_memory_soak_zero_orphans_and_flat_objects", _test_reg_14)
+	await _run_test("test_reg_15_minipreview_shimmer_throttled", _test_reg_15)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -252,6 +253,8 @@ func _test_reg_12() -> void:
 	_check(not cfg.contains("keystore/release_password=\"halfstitch\""), "export_presets.cfg must not contain plaintext keystore password")
 	_check(cfg.contains('exclude_filter="tests/*, tools/*, build/*"'), "Web/mobile presets must exclude build/*")
 	_check(cfg.contains('application/additional_plist_content=""'), "iOS preset must not duplicate UIFileSharingEnabled in additional_plist_content")
+	var bad_apk_sdk := 'gradle_build/use_gradle_build=false\ngradle_build/export_format=0\ngradle_build/min_sdk="24"'
+	_check(not cfg.contains(bad_apk_sdk), "Non-Gradle APK presets must keep min_sdk empty")
 
 
 func _test_reg_13() -> void:
@@ -303,3 +306,16 @@ func _test_reg_14() -> void:
 	_check(end_orphans == 0, "Memory soak leaked %d orphan node(s)!" % end_orphans)
 	_check(delta_objs <= 25, "ObjectDB count grew by %d over 40 post-warmup cycles (potential leak!)" % delta_objs)
 	_check(delta_res <= 15, "Resource count grew by %d over 40 post-warmup cycles (potential leak!)" % delta_res)
+
+
+func _test_reg_15() -> void:
+	_check(MiniPreview.SHIMMER_INTERVAL >= 0.05, "MiniPreview shimmer must be throttled (<=20 Hz) for low_processor_mode battery savings")
+	var mp := MiniPreview.new()
+	mp.configure(LevelCatalog.get_level(0), true, true, true)
+	root.add_child(mp)
+	mp._process(0.016)
+	_check(mp._shimmer_accum > 0.0, "Single 16ms frame should accumulate without triggering immediate redraw")
+	mp._process(0.060)
+	_check(mp._shimmer_accum == 0.0, "Accumulating past SHIMMER_INTERVAL should trigger throttled redraw and reset")
+	mp.queue_free()
+	await _wait_frames(1)
