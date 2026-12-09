@@ -251,7 +251,7 @@ func _test_reg_12() -> void:
 	var cfg := FileAccess.get_file_as_string("res://export_presets.cfg")
 	_check(not cfg.contains("/home/"), "export_presets.cfg must not contain absolute host paths")
 	_check(not cfg.contains("keystore/release_password=\"halfstitch\""), "export_presets.cfg must not contain plaintext keystore password")
-	_check(cfg.contains('exclude_filter="tests/*, tools/*, build/*"'), "Web/mobile presets must exclude build/*")
+	_check(cfg.contains('exclude_filter="tests/*, tools/*, build/*, assets/icons/*"'), "Presets must exclude build/* and icons")
 	_check(cfg.contains('application/additional_plist_content=""'), "iOS preset must not duplicate UIFileSharingEnabled in additional_plist_content")
 	var bad_apk_sdk := 'gradle_build/use_gradle_build=false\ngradle_build/export_format=0\ngradle_build/min_sdk="24"'
 	_check(not cfg.contains(bad_apk_sdk), "Non-Gradle APK presets must keep min_sdk empty")

@@ -2,7 +2,7 @@
 
 ## Targets & Engine
 - **Engine**: Godot `4.7.2.stable` (GDScript 2.0, GL Compatibility renderer).
-- **Platforms**: Android & iOS (including slim-cover & near-square unfolded foldables), plus Web preview.
+- **Platforms**: Android & iOS (including slim-cover & near-square unfolded foldables).
 - **Battery & Frame Pacing**: Keep `application/run/low_processor_mode=true` and `application/run/max_fps=60` in `project.godot`. Never add unconditional per-frame `queue_redraw()` loops; gate `_process()` on `is_visible_in_tree()` and active animation state.
 
 ## Standing Verification Rules (Mandatory Before Commit/PR)

@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/bobbin_R.png-edbed7b4ecaaeb9bdc9e25b1e1b201a2
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
