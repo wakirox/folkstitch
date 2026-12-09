@@ -63,6 +63,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_17_unique_world_pattern_geometries", _test_reg_17)
 	await _run_test("test_reg_18_variegated_floss_direction_and_mirror", _test_reg_18)
 	await _run_test("test_reg_19_128_patterns_10_collections_and_solvability", _test_reg_19)
+	await _run_test("test_reg_20_hoop_position_locked_on_tips_and_status", _test_reg_20)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -494,4 +495,40 @@ func _test_reg_19() -> void:
 			var res := b.apply_hint(true)
 			_check(bool(res["ok"]), "New level #%d (%s) hint failed: %s" % [lid, String(lvl["title"]), String(res.get("message", ""))])
 		_check(b.won, "New level #%d (%s) did not reach won=true" % [lid, String(lvl["title"])])
+	await _wait_frames(1)
+
+
+func _test_reg_20() -> void:
+	# Verify embroidery hoop NEVER moves or resizes when tip banner toggles or status text changes 1-line <-> 2-line!
+	_main.progress.seen_tips.clear()
+	_main.progress.in_progress.clear()
+	var lv513 := LevelCatalog.get_level_by_id(513)
+	_main.show_play(int(lv513["global_idx"]))
+	await _wait_frames(3)
+	_check(_main.play_view._tip_banner.visible, "Tip banner should be visible on unseen variegated mechanic")
+	var rect_with_tip := _main.play_view._board.get_global_rect()
+
+	_main.play_view._dismiss_tip()
+	await _wait_frames(2)
+	var rect_no_tip := _main.play_view._board.get_global_rect()
+	_check(rect_no_tip == rect_with_tip, "Dismissing tip banner shifted hoop: %s -> %s" % [rect_with_tip, rect_no_tip])
+
+	_main.play_view._set_status("Locked 1 cross-stitch!", CraftStyle.COL_GOOD)
+	await _wait_frames(2)
+	var rect_1line := _main.play_view._board.get_global_rect()
+	_check(rect_1line == rect_with_tip, "1-line status shifted hoop: %s -> %s" % [rect_with_tip, rect_1line])
+
+	_main.play_view._on_hint_pressed()
+	await _wait_frames(2)
+	var rect_hint := _main.play_view._board.get_global_rect()
+	_check(rect_hint == rect_with_tip, "Hint text shifted hoop: %s -> %s" % [rect_with_tip, rect_hint])
+
+	_main.play_view._set_status(
+		"Very long two-line status or error message that wraps cleanly inside the fixed slot without moving the loom.",
+		CraftStyle.COL_BAD
+	)
+	await _wait_frames(2)
+	var rect_long := _main.play_view._board.get_global_rect()
+	_check(rect_long == rect_with_tip, "Long wrapped status shifted hoop: %s -> %s" % [rect_with_tip, rect_long])
+	_main.progress.in_progress.clear()
 	await _wait_frames(1)

@@ -253,31 +253,6 @@ func _build_ui() -> void:
 	_settings_btn.pressed.connect(func() -> void: settings_requested.emit())
 	hud.add_child(_settings_btn)
 
-	# --- DIEGETIC FIRST-TIME MECHANIC TIP RIBBON (non-blocking, auto-dismisses on stitch!) ---
-	_tip_banner = PanelContainer.new()
-	_tip_banner.visible = false
-	_tip_banner.add_theme_stylebox_override("panel", CraftStyle.make_panel(Color("#FCF5E6"), CraftStyle.COL_GOLD, 16, 2, 4, 0.16, 14, 8))
-	root.add_child(_tip_banner)
-
-	var tip_row := HBoxContainer.new()
-	tip_row.add_theme_constant_override("separation", 10)
-	tip_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tip_banner.add_child(tip_row)
-
-	_tip_lbl = Label.new()
-	_tip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	CraftStyle.apply_ui(_tip_lbl, 21, CraftStyle.COL_INK, true)
-	tip_row.add_child(_tip_lbl)
-
-	_tip_ok_btn = Button.new()
-	_tip_ok_btn.text = tr("UI_GOT_IT")
-	_tip_ok_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	CraftStyle.style_secondary_btn(_tip_ok_btn, 50, 20)
-	_tip_ok_btn.custom_minimum_size = Vector2(104, 50)
-	_tip_ok_btn.pressed.connect(_dismiss_tip)
-	tip_row.add_child(_tip_ok_btn)
-
 	# --- MAIN PLAYFIELD (Single adaptive BoxContainer: Portrait vertical <-> Landscape horizontal) ---
 	_play_split = BoxContainer.new()
 	_play_split.vertical = true
@@ -306,13 +281,23 @@ func _build_ui() -> void:
 	_tray_vbox.add_theme_constant_override("separation", 8)
 	_tray_card.add_child(_tray_vbox)
 
+	# Fixed-height status slot prevents 1-line vs 2-line status/hint messages from shifting the hoop!
+	var status_slot := Control.new()
+	status_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	status_slot.custom_minimum_size = Vector2(1, 66)
+	status_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tray_vbox.add_child(status_slot)
+
 	_status_lbl = Label.new()
-	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status_lbl.custom_minimum_size = Vector2(1, 0)
+	_status_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	CraftStyle.apply_ui(_status_lbl, 23, CraftStyle.COL_INK_SOFT, true)
-	_tray_vbox.add_child(_status_lbl)
+	_status_lbl.clip_text = true
+	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	CraftStyle.apply_ui(_status_lbl, 21, CraftStyle.COL_INK_SOFT, true)
+	status_slot.add_child(_status_lbl)
 
 	_dock_row = HBoxContainer.new()
 	_dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -338,6 +323,39 @@ func _build_ui() -> void:
 	CraftStyle.style_secondary_btn(_undo_wide_btn, 50, 20)
 	_undo_wide_btn.pressed.connect(_on_undo_pressed)
 	_tray_vbox.add_child(_undo_wide_btn)
+
+	# --- FLOATING FIRST-TIME MECHANIC TIP RIBBON (overlays below HUD so the hoop NEVER shifts!) ---
+	_tip_banner = PanelContainer.new()
+	_tip_banner.visible = false
+	_tip_banner.anchor_left = 0.0
+	_tip_banner.anchor_right = 1.0
+	_tip_banner.anchor_top = 0.0
+	_tip_banner.anchor_bottom = 0.0
+	_tip_banner.offset_left = 16.0
+	_tip_banner.offset_right = -16.0
+	_tip_banner.offset_top = 74.0
+	_tip_banner.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tip_banner.add_theme_stylebox_override("panel", CraftStyle.make_panel(Color("#FCF5E6"), CraftStyle.COL_GOLD, 16, 2, 6, 0.22, 14, 8))
+	add_child(_tip_banner)
+
+	var tip_row := HBoxContainer.new()
+	tip_row.add_theme_constant_override("separation", 10)
+	tip_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tip_banner.add_child(tip_row)
+
+	_tip_lbl = Label.new()
+	_tip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	CraftStyle.apply_ui(_tip_lbl, 21, CraftStyle.COL_INK, true)
+	tip_row.add_child(_tip_lbl)
+
+	_tip_ok_btn = Button.new()
+	_tip_ok_btn.text = tr("UI_GOT_IT")
+	_tip_ok_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	CraftStyle.style_secondary_btn(_tip_ok_btn, 50, 20)
+	_tip_ok_btn.custom_minimum_size = Vector2(104, 50)
+	_tip_ok_btn.pressed.connect(_dismiss_tip)
+	tip_row.add_child(_tip_ok_btn)
 
 	_build_victory_overlay()
 
