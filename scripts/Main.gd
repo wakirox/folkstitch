@@ -21,6 +21,7 @@ var _app_paused: bool = false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_tree().set_auto_accept_quit(false)
+	get_tree().set_quit_on_go_back(false)
 
 	progress = ProgressStore.new()
 	progress.load_data()
@@ -192,6 +193,8 @@ func handle_back_action(allow_quit: bool = true) -> String:
 		show_title()
 		return "collections_to_title"
 	if allow_quit and not OS.has_feature("ios"):
+		if progress != null:
+			progress.save_data()
 		get_tree().quit()
 	return "quit"
 

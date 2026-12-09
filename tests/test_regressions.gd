@@ -65,6 +65,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_19_128_patterns_10_collections_and_solvability", _test_reg_19)
 	await _run_test("test_reg_20_hoop_position_locked_on_tips_and_status", _test_reg_20)
 	await _run_test("test_reg_21_scroll_lists_pass_touch_through_cards", _test_reg_21)
+	await _run_test("test_reg_22_android_back_button_does_not_auto_quit", _test_reg_22)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -563,3 +564,17 @@ func _assert_scrollable_tree(view: Control, vname: String) -> void:
 			ctrl.mouse_filter != Control.MOUSE_FILTER_STOP,
 			"%s ScrollContainer child %s (%s) has MOUSE_FILTER_STOP which blocks touch scrolling!" % [vname, ctrl.name, ctrl.get_class()]
 		)
+
+
+func _test_reg_22() -> void:
+	_check(not is_quit_on_go_back(), "SceneTree.quit_on_go_back must be false so Android Back navigates in-app instead of closing")
+	_check(not is_auto_accept_quit(), "SceneTree.auto_accept_quit must be false")
+	_main.show_play(0)
+	_main._open_settings()
+	await _wait_frames(1)
+	_check(_main.handle_back_action(false) == "close_settings", "Back from Settings should close Settings")
+	_check(_main.handle_back_action(false) == "play_to_gallery", "Back from Play should go to Gallery")
+	_check(_main.handle_back_action(false) == "gallery_to_collections", "Back from Gallery should go to Collections")
+	_check(_main.handle_back_action(false) == "collections_to_title", "Back from Collections should go to Title")
+	_check(_main.handle_back_action(false) == "quit", "Back from Title should request quit")
+	await _wait_frames(1)
