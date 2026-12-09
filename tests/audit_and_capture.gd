@@ -42,6 +42,7 @@ func _run_all() -> void:
 	var main := main_scene.instantiate() as Main
 	root.add_child(main)
 	await _wait_frames(3)
+	main.progress.in_progress.clear()
 
 	# End-to-end solve every single one of the 64 campaign levels through the real HoopBoard
 	for i in range(all.size()):
@@ -182,7 +183,7 @@ func _run_all() -> void:
 	var locales := ["en", "ro", "de", "fr", "es", "it", "pt"]
 	var check_keys := [
 		"UI_START", "UI_WORLD_COLLECTIONS", "UI_PATTERN_COMPLETE", "UI_COLLECTION_COMPLETE",
-		"UI_SETTINGS", "UI_MUSIC", "UI_SAVE_HOOP", "UI_GOT_IT", "UI_ERR_COLOR_CLASH",
+		"UI_SETTINGS", "UI_MUSIC", "UI_GOT_IT", "UI_ERR_COLOR_CLASH",
 		"UI_HINT_PLACED", "UI_DRAG_BLOCKED", "COLOR_R", "DAILY_SUB_QUAD", "DAILY_LORE_0",
 		"CH_Master_II_Grandmaster_Loom", "COL_romania_NAME", "COL_master_TAG",
 		"LVL_1_SUB", "LVL_1_LORE", "LVL_510_LORE",
@@ -204,14 +205,8 @@ func _run_all() -> void:
 	main.progress.in_progress.clear()
 	main.progress.seen_tips.clear()
 
-	print("\n=== 2. CORE SHOWCASE CAPTURES + KEEPSAKE EXPORT ===")
+	print("\n=== 2. CORE SHOWCASE CAPTURES ===")
 	var mx_lvl := LevelCatalog.get_level_by_id(306)
-	var exp_res: Dictionary = await HoopExporter.export_keepsake(main, mx_lvl)
-	assert(bool(exp_res.get("ok", false)), "Keepsake export failed: %s" % str(exp_res))
-	var exp_img := Image.load_from_file(ProjectSettings.globalize_path(String(exp_res["path"])))
-	assert(exp_img != null and exp_img.get_width() == 720, "Invalid keepsake PNG")
-	exp_img.save_png(_out_dir.path_join("13_keepsake_export_mexico.png"))
-	print("  OK: Exported 720x840 keepsake PNG")
 
 	main.show_title()
 	await _capture(Vector2i(540, 960), _out_dir, "01_title_phone_16x9.png", main)

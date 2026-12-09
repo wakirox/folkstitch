@@ -35,7 +35,6 @@ var _bobbin_flow: HFlowContainer
 var _bobbin_btns: Dictionary = {}
 var _tray_vbox: VBoxContainer
 var _dock_row: HBoxContainer
-var _export_token: int = 0
 
 var _win_overlay: ColorRect
 var _win_kicker_lbl: Label
@@ -48,7 +47,6 @@ var _win_metric_progress: Label
 var _win_metric_progress_title: Label
 var _win_next_btn: StitchedCtaButton
 var _win_replay_btn: Button
-var _win_save_btn: Button
 var _win_gallery_btn: Button
 
 var _is_landscape_layout: bool = false
@@ -113,7 +111,6 @@ func _level_lore(lvl: Dictionary) -> String:
 	return String(lvl.get("lore", ""))
 
 func _hide_victory_overlay() -> void:
-	_export_token += 1
 	if _win_overlay != null:
 		_win_overlay.visible = false
 	if _win_preview != null:
@@ -177,8 +174,6 @@ func refresh_locale() -> void:
 		_win_metric_stitches_title.text = tr("UI_LOCKED_X")
 	if _win_replay_btn != null:
 		_win_replay_btn.text = tr("UI_REPLAY")
-	if _win_save_btn != null:
-		_win_save_btn.text = tr("UI_SAVE_HOOP")
 	if _win_gallery_btn != null:
 		_win_gallery_btn.text = tr("UI_GALLERY")
 	if not _active_level.is_empty():
@@ -437,13 +432,6 @@ func _build_victory_overlay() -> void:
 	)
 	sec_row.add_child(_win_replay_btn)
 
-	_win_save_btn = Button.new()
-	_win_save_btn.text = tr("UI_SAVE_HOOP")
-	_win_save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	CraftStyle.style_secondary_btn(_win_save_btn, 50, 20)
-	_win_save_btn.pressed.connect(_on_save_hoop_pressed)
-	sec_row.add_child(_win_save_btn)
-
 	_win_gallery_btn = Button.new()
 	_win_gallery_btn.text = tr("UI_GALLERY")
 	_win_gallery_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -597,29 +585,6 @@ func _dismiss_tip() -> void:
 	_active_tip_key = ""
 	_tip_banner.visible = false
 
-func _set_victory_buttons_disabled(dis: bool) -> void:
-	if _win_next_btn != null: _win_next_btn.disabled = dis
-	if _win_replay_btn != null: _win_replay_btn.disabled = dis
-	if _win_save_btn != null: _win_save_btn.disabled = dis
-	if _win_gallery_btn != null: _win_gallery_btn.disabled = dis
-
-func _on_save_hoop_pressed() -> void:
-	if _active_level.is_empty():
-		return
-	_export_token += 1
-	var tok := _export_token
-	_set_victory_buttons_disabled(true)
-	_win_save_btn.text = tr("UI_SAVING")
-	var res: Dictionary = await HoopExporter.export_keepsake(self, _active_level, _last_win_stitches)
-	if not is_instance_valid(self) or not is_inside_tree() or _export_token != tok:
-		return
-	_set_victory_buttons_disabled(false)
-	if bool(res.get("ok", false)):
-		var loc := String(res.get("location", "app"))
-		_win_save_btn.text = tr("UI_SAVED_PICTURES") if (loc == "pictures" or loc == "web") else tr("UI_SAVED_FILES")
-	else:
-		_win_save_btn.text = tr("UI_SAVE_FAILED")
-
 func _on_stroke_unpicked(_bkey: String, total_locked: int, total_cells: int) -> void:
 	_update_progress_pill(total_locked, total_cells)
 	_set_status(tr("UI_STATUS_UNDID"), CraftStyle.COL_INK_SOFT)
@@ -673,8 +638,6 @@ func _on_level_completed(level_id: int, total_cells: int) -> void:
 	_win_preview.configure(_active_level, true, true, true, _last_win_stitches)
 	_win_metric_stitches.text = str(total_cells)
 	_refresh_victory_text()
-	_set_victory_buttons_disabled(false)
-	_win_save_btn.text = tr("UI_SAVE_HOOP")
 	_win_overlay.visible = true
 
 func _on_undo_pressed() -> void:

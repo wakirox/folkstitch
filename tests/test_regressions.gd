@@ -59,9 +59,10 @@ func _run_suite() -> void:
 	await _run_test("test_reg_13_translations_no_emdash_or_backslash", _test_reg_13)
 	await _run_test("test_reg_14_memory_soak_zero_orphans_and_flat_objects", _test_reg_14)
 
-	# Clean teardown so headless --verbose verifies 0 exit leaks
+	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
 	_reset_progress()
+	_main.progress.save_data()
 	_main.queue_free()
 	await _wait_frames(3)
 
