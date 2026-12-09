@@ -255,8 +255,17 @@ func _test_reg_12() -> void:
 	var cfg := FileAccess.get_file_as_string("res://export_presets.cfg")
 	_check(not cfg.contains("/home/"), "export_presets.cfg must not contain absolute host paths")
 	_check(not cfg.contains("keystore/release_password=\"halfstitch\""), "export_presets.cfg must not contain plaintext keystore password")
-	_check(cfg.contains('exclude_filter="tests/*, tools/*, build/*, assets/icons/*"'), "Presets must exclude build/* and icons")
-	_check(cfg.contains('application/additional_plist_content=""'), "iOS preset must not duplicate UIFileSharingEnabled in additional_plist_content")
+	_check(cfg.contains('exclude_filter="tests/*, tools/*, build/*, store/*, assets/icons/*"'), "Presets must exclude build/*, store/*, and icons")
+	_check(not cfg.contains("UIFileSharingEnabled"), "iOS preset must not duplicate UIFileSharingEnabled in additional_plist_content")
+	_check(cfg.contains("ITSAppUsesNonExemptEncryption"), "iOS preset must declare ITSAppUsesNonExemptEncryption=false for App Store compliance")
+	_check(cfg.contains('gradle_build/target_sdk="36"'), "Play Store AAB preset must target API 36")
+	var tool_scripts: Array[String] = [
+		"tools/build_translations.py", "tools/generate_audio.py", "tools/generate_levels.py",
+		"tools/expand_to_128.py", "tools/append_128_translations.py", "tools/compose_store_screenshots.py",
+	]
+	for tool_script: String in tool_scripts:
+		var raw_tool := FileAccess.get_file_as_string("res://" + tool_script)
+		_check(not raw_tool.contains("/home/"), "%s must not contain hardcoded /home/ paths" % tool_script)
 	var bad_apk_sdk := 'gradle_build/use_gradle_build=false\ngradle_build/export_format=0\ngradle_build/min_sdk="24"'
 	_check(not cfg.contains(bad_apk_sdk), "Non-Gradle APK presets must keep min_sdk empty")
 	_check(String(ProjectSettings.get_setting("application/config/name", "")) == "Folkstitch", "Project name must be Folkstitch")

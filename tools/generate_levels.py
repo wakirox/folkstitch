@@ -15,11 +15,12 @@ Compiles 30 authentic traditional Romanian ie & folk cross-stitch patterns acros
   Chapter III(17-23): Oltenia & Vrancea : Gold Beads (paiete / fir de aur) cross-color weaves
   Chapter IV (24-30): Argeș & Muscel    : 2-Way Twin Mirror & 4-Way Roata Soarelui 9x9-11x11 rosettes
 
-Outputs verified /home/wakirox/Projects/half_stitch/assets/data/levels.json.
+Outputs verified assets/data/levels.json.
 """
 import json, os
+from pathlib import Path
 
-OUT_PATH = "/home/wakirox/Projects/half_stitch/assets/data/levels.json"
+OUT_PATH = str(Path(__file__).resolve().parent.parent / "assets" / "data" / "levels.json")
 
 
 def render_diamond_ascii(uv):

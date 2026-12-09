@@ -15,6 +15,9 @@ LEVELS_PATH = str(ROOT / "assets" / "data" / "levels.json")
 GALLERY_PATH = str(ROOT / "scripts" / "GalleryView.gd")
 
 NEW_ROWS = [
+    # Settings About / Open-Source Privacy Footer
+    ["UI_SETTINGS_ABOUT", "Folkstitch v%s · 100%% Offline · No Data Collected", "Folkstitch v%s · 100%% Offline · Fără date colectate", "Folkstitch v%s · 100%% Offline · Keine Datenerfassung", "Folkstitch v%s · 100%% Hors ligne · Aucune donnée", "Folkstitch v%s · 100%% Sin conexión · Sin datos", "Folkstitch v%s · 100%% Offline · Nessun dato raccolto", "Folkstitch v%s · 100%% Offline · Sem coleta de dados"],
+
     # 4 New Collections (NAME, CRAFT, TAG)
     ["COL_ukraine_NAME", "Ukraine", "Ucraina", "Ukraine", "Ukraine", "Ucrania", "Ucraina", "Ucrânia"],
     ["COL_ukraine_CRAFT", "Vyshyvanka", "Vyshyvanka", "Wyschywanka", "Vyshyvanka", "Vyshyvanka", "Vyshyvanka", "Vyshyvanka"],

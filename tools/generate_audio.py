@@ -14,7 +14,8 @@ import math, os, random, struct, wave
 
 SR = 44100
 TAU = 2.0 * math.pi
-OUT_DIR = "/home/wakirox/Projects/half_stitch/assets/audio"
+from pathlib import Path
+OUT_DIR = str(Path(__file__).resolve().parent.parent / "assets" / "audio")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 

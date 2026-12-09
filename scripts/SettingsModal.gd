@@ -1,7 +1,7 @@
 class_name SettingsModal
 extends ColorRect
 
-## Warm pressed-linen Settings popover for Half-Stitch:
+## Warm pressed-linen Settings popover for Folkstitch:
 ## Cozy Music, Stitch Sounds, Haptics, and live 7-Language Switcher.
 
 signal closed()
@@ -31,6 +31,7 @@ var _sfx_btn: Button
 var _haptics_btn: Button
 var _lang_btn: Button
 var _done_btn: StitchedCtaButton
+var _about_lbl: Label
 
 func setup(progress: ProgressStore) -> void:
 	_progress = progress
@@ -128,6 +129,12 @@ func _build_ui() -> void:
 	_done_btn.pressed.connect(close_modal)
 	vb.add_child(_done_btn)
 
+	_about_lbl = Label.new()
+	_about_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_about_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	CraftStyle.apply_ui(_about_lbl, 20, CraftStyle.COL_INK_SOFT, false)
+	vb.add_child(_about_lbl)
+
 func _make_row() -> Dictionary:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -182,3 +189,6 @@ func refresh() -> void:
 			_lang_btn.text = String(item["name"])
 			break
 	_done_btn.text = tr("UI_CLOSE").to_upper()
+	if _about_lbl != null:
+		var ver := String(ProjectSettings.get_setting("application/config/version", "0.5.2"))
+		_about_lbl.text = tr("UI_SETTINGS_ABOUT") % ver

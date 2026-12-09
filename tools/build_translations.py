@@ -7,9 +7,11 @@ Builds the complete 7-language (en, ro, de, fr, es, it, pt) translation table fo
 Verifies zero em-dashes and 100% glyph coverage in bundled Lora-Bold.ttf & Nunito-Bold.ttf.
 """
 import csv, json, os
+from pathlib import Path
 
-OUT_CSV = "/home/wakirox/Projects/half_stitch/assets/i18n/translations.csv"
-LEVELS_JSON = "/home/wakirox/Projects/half_stitch/assets/data/levels.json"
+ROOT = Path(__file__).resolve().parent.parent
+OUT_CSV = str(ROOT / "assets" / "i18n" / "translations.csv")
+LEVELS_JSON = str(ROOT / "assets" / "data" / "levels.json")
 
 # [key, en, ro, de, fr, es, it, pt]
 UI_ROWS = [
