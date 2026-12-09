@@ -60,6 +60,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_14_memory_soak_zero_orphans_and_flat_objects", _test_reg_14)
 	await _run_test("test_reg_15_minipreview_shimmer_throttled", _test_reg_15)
 	await _run_test("test_reg_16_folklore_authenticity_and_no_trademarks", _test_reg_16)
+	await _run_test("test_reg_17_unique_world_pattern_geometries", _test_reg_17)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -350,4 +351,45 @@ func _test_reg_16() -> void:
 		var dtitle := String(daily["title"])
 		_check(dtitle.contains(" · "), "Daily title must use clean 'Motif · Region' format, got: %s" % dtitle)
 		_check(not dtitle.contains(" de Vrancea"), "Daily title must not generate Mad-Libs 'de Vrancea': %s" % dtitle)
+	await _wait_frames(1)
+
+
+func _test_reg_17() -> void:
+	var seen_sig := {}
+	for lvl: Dictionary in LevelCatalog.get_all():
+		var cid := String(lvl["collection"])
+		if cid == "master":
+			continue
+		var u_dim := int(lvl["U"])
+		var v_dim := int(lvl["V"])
+		var cells: Dictionary = lvl["cells"]
+		var rows: PackedStringArray = []
+		for u in range(u_dim):
+			var mask := ""
+			for v in range(v_dim):
+				mask += "#" if cells.has(Vector2i(u, v)) else "."
+			rows.append(mask)
+		var sig := "|".join(rows)
+		if seen_sig.has(sig):
+			var prev: Dictionary = seen_sig[sig]
+			_check(
+				String(prev["collection"]) == cid,
+				"Cross-country duplicate pattern geometry: #%d (%s) == #%d (%s)" % [
+					int(prev["id"]), String(prev["collection"]), int(lvl["id"]), cid
+				]
+			)
+		else:
+			seen_sig[sig] = {"id": int(lvl["id"]), "collection": cid}
+		var b_groups: Array = lvl["bobbin_groups"]
+		_check(b_groups.size() <= 7, "Level #%d exceeds 7 bobbin groups (%d)" % [int(lvl["id"]), b_groups.size()])
+		var sym := String(lvl.get("symmetry", "none"))
+		if sym == "mirror" or sym == "quad":
+			for u in range(u_dim):
+				for v in range(v_dim):
+					var c1 := String(cells.get(Vector2i(u, v), "."))
+					var c2 := String(cells.get(Vector2i(v, u), "."))
+					_check(c1 == c2, "Level #%d (%s) breaks mirror symmetry at (%d,%d)" % [int(lvl["id"]), sym, u, v])
+					if sym == "quad":
+						var c3 := String(cells.get(Vector2i(u_dim - 1 - u, v_dim - 1 - v), "."))
+						_check(c1 == c3, "Level #%d (quad) breaks 180 symmetry at (%d,%d)" % [int(lvl["id"]), u, v])
 	await _wait_frames(1)
