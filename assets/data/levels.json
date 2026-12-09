@@ -5,15 +5,15 @@
       "id": "romania",
       "name": "Romania",
       "craft": "Ia Românească",
-      "tagline": "Carpathian rhombuses, filigree stars & gold paiete",
+      "tagline": "Carpathian rhombuses, filigree stars & gold beads",
       "accent": "#A8231E",
       "showcase_level_id": 30
     },
     {
       "id": "japan",
       "name": "Japan",
-      "craft": "Kogin-zashi",
-      "tagline": "Indigo Tsugaru diamonds, Asanoha & bamboo lattices",
+      "craft": "Kogin & Wagara",
+      "tagline": "Tsugaru Kogin diamonds, Asanoha & bamboo lattices",
       "accent": "#21417A",
       "showcase_level_id": 106
     },
@@ -21,15 +21,15 @@
       "id": "norway",
       "name": "Norway",
       "craft": "Selbu & Hardanger",
-      "tagline": "Nordic Selburose stars, snow crystals & cutwork",
+      "tagline": "Nordic Selburose stars, bunad beadwork & cutwork",
       "accent": "#2C4C7E",
       "showcase_level_id": 206
     },
     {
       "id": "mexico",
       "name": "Mexico",
-      "craft": "Huichol & Mazahua",
-      "tagline": "Ojo de Dios mandalas & beaded chaquira starbursts",
+      "craft": "Wixárika & Mazahua",
+      "tagline": "Wixárika beadwork, Ojo de Dios & Mazahua stars",
       "accent": "#10686C",
       "showcase_level_id": 306
     },
@@ -37,7 +37,7 @@
       "id": "morocco",
       "name": "Morocco",
       "craft": "Tarz el Fassi",
-      "tagline": "Fez counted cross-stitch, Zellij stars & Amazigh crests",
+      "tagline": "Fez counted cross-stitch, Zellij stars & Amazigh motifs",
       "accent": "#8A5409",
       "showcase_level_id": 406
     },
@@ -2221,9 +2221,9 @@
       "collection": "romania",
       "chapter": "Chapter II · Moldova & Bucovina",
       "mechanic": "classic",
-      "title": "Steaua Fermecată",
-      "subtitle": "Lacy Voroneț indigo petals bloom around a crimson-and-gold core.",
-      "lore": "Steaua Fermecată: the Magic Star of cosmic order and fortune.",
+      "title": "Morișca",
+      "subtitle": "Lacy deep indigo blades spin around a crimson-and-gold core.",
+      "lore": "Morișca: traditional Bukovina pinwheel motif symbolizing motion and good fortune.",
       "U": 7,
       "V": 7,
       "uv": [
@@ -3855,9 +3855,9 @@
       "collection": "romania",
       "chapter": "Chapter II · Moldova & Bucovina",
       "mechanic": "classic",
-      "title": "Cruce Moldovenească",
-      "subtitle": "Four hollow crimson and charcoal arms unite at a sunlit gold cross.",
-      "lore": "Crucea Moldovenească: sacred symmetry stitched over the heart.",
+      "title": "Cruce de Romb",
+      "subtitle": "Four hollow crimson and charcoal diamonds unite at a golden cross.",
+      "lore": "Crucea cu Romburi: Moldavian four-diamond cross stitched for protection.",
       "U": 7,
       "V": 7,
       "uv": [
@@ -4897,9 +4897,9 @@
       "collection": "romania",
       "chapter": "Chapter II · Moldova & Bucovina",
       "mechanic": "classic",
-      "title": "Coloana Infinitului",
-      "subtitle": "Three lacy hollow rhombuses ascend with golden paiete hearts.",
-      "lore": "Coloana Infinitului: timeless Romanian motif of ascension and eternity.",
+      "title": "Coloana Cerului",
+      "subtitle": "Three lacy hollow rhombuses ascend with golden center eyelets.",
+      "lore": "Coloana Cerului: traditional stacked-rhombus folk pillar uniting earth and sky.",
       "U": 9,
       "V": 9,
       "uv": [
@@ -5264,9 +5264,9 @@
       "collection": "romania",
       "chapter": "Chapter III · Oltenia & Vrancea",
       "mechanic": "beads",
-      "title": "Primele Paiete",
-      "subtitle": "Gold beads (paiete) let TWO DIFFERENT colors cross cleanly!",
-      "lore": "Paiete: tiny golden spangles sewn onto festive Romanian blouses.",
+      "title": "Primele Mărgele",
+      "subtitle": "Gold beads (mărgele) let TWO DIFFERENT colors cross cleanly!",
+      "lore": "Mărgele: gleaming glass and gold beads sewn onto festive Romanian blouses.",
       "U": 3,
       "V": 3,
       "uv": [
@@ -5915,9 +5915,9 @@
       "collection": "romania",
       "chapter": "Chapter III · Oltenia & Vrancea",
       "mechanic": "beads",
-      "title": "Stea cu Paiete",
-      "subtitle": "Gold beads weave a sunlit cross over Voroneț indigo.",
-      "lore": "Stea cu Paiete: a sparkling star shimmering in candlelight.",
+      "title": "Cruce cu Mărgele",
+      "subtitle": "Gold beads weave a sunlit cross over deep indigo.",
+      "lore": "Cruce cu Mărgele: a beaded cross shimmering on festive linen sleeves.",
       "U": 6,
       "V": 6,
       "uv": [
@@ -6294,15 +6294,15 @@
       "chapter": "Chapter III · Oltenia & Vrancea",
       "mechanic": "beads",
       "title": "Brâu de Vrancea",
-      "subtitle": "Three dyes interlace across a beaded Carpathian sash square.",
-      "lore": "Brâul: the woven folk belt binding strength and protection.",
+      "subtitle": "Crimson, charcoal, and gold braid across a beaded Vrancea sash.",
+      "lore": "Brâul de Vrancea: bold crimson-and-black woven folk belt symbolizing strength.",
       "U": 4,
       "V": 4,
       "uv": [
-        "RRGG",
-        "RRGG",
-        "RRGG",
-        "RRGG"
+        "RRKK",
+        "RRKK",
+        "RRKK",
+        "RRKK"
       ],
       "beads": [
         [
@@ -6455,7 +6455,7 @@
         },
         {
           "axis": "slash",
-          "color": "G",
+          "color": "K",
           "len": 4,
           "cells": [
             [
@@ -6501,7 +6501,7 @@
         },
         {
           "axis": "slash",
-          "color": "G",
+          "color": "K",
           "len": 4,
           "cells": [
             [
@@ -6969,9 +6969,9 @@
       "collection": "romania",
       "chapter": "Chapter III · Oltenia & Vrancea",
       "mechanic": "beads",
-      "title": "Altiță de Oltenia",
-      "subtitle": "A regal beaded Oltenian crest weaving indigo, crimson, and gold.",
-      "lore": "Oltenia: famed for radiant gold accents against crimson and indigo.",
+      "title": "Stea de Oltenia",
+      "subtitle": "A beaded Oltenian star weaving cobalt indigo, crimson, and gold.",
+      "lore": "Oltenia: celebrated for vivid crimson, cobalt indigo, and gold threadwork.",
       "U": 9,
       "V": 9,
       "uv": [
@@ -7984,9 +7984,9 @@
       "collection": "romania",
       "chapter": "Chapter IV · Argeș & Muscel",
       "mechanic": "mirror",
-      "title": "Coroană de Argeș",
-      "subtitle": "A royal mirrored crown in mulberry wine, Voroneț indigo, and gold.",
-      "lore": "Curtea de Argeș: royal heritage reflected in deep vișiniu wine & indigo.",
+      "title": "Floare de Argeș",
+      "subtitle": "A mirrored Argeș blossom in mulberry wine, deep indigo, and gold.",
+      "lore": "Argeș: famed for rich vișiniu wine, deep indigo, and golden embroidery.",
       "U": 7,
       "V": 7,
       "uv": [
@@ -8840,9 +8840,9 @@
       "collection": "romania",
       "chapter": "Chapter IV · Argeș & Muscel",
       "mechanic": "quad",
-      "title": "Cunună de Muscel",
-      "subtitle": "A 9x9 braided pine, crimson, and gold wedding rosette in 4x mirror.",
-      "lore": "Muscel: celebrated for dense crimson, gold, and pine festive embroidery.",
+      "title": "Floare de Muscel",
+      "subtitle": "A 9x9 Muscel rosette in pine green, crimson, and gold in 4x mirror.",
+      "lore": "Muscel: celebrated for ornate festive blouses in crimson, pine, and gold.",
       "U": 9,
       "V": 9,
       "uv": [
@@ -9175,9 +9175,9 @@
       "collection": "romania",
       "chapter": "Chapter IV · Argeș & Muscel",
       "mechanic": "quad",
-      "title": "Marea Ie Românească",
-      "subtitle": "Grand Finale: an 11x11 royal heirloom rosette stitched with 4 needles!",
-      "lore": "Ia Românească: UNESCO-honored living art of Romanian folk heritage.",
+      "title": "Ia Românească",
+      "subtitle": "Grand Finale: an 11x11 heirloom rosette stitched with 4 needles!",
+      "lore": "Ia Românească: the traditional Romanian blouse with altiță, UNESCO Intangible Heritage.",
       "U": 11,
       "V": 11,
       "uv": [
@@ -9648,7 +9648,7 @@
     {
       "id": 101,
       "collection": "japan",
-      "chapter": "Tsugaru · Indigo Modoko",
+      "chapter": "Tsugaru · Kogin & Sashiko",
       "mechanic": "classic",
       "title": "Modoko",
       "subtitle": "Classic Tsugaru indigo diamond eye, thin filigree locks in 1 swipe.",
@@ -9860,7 +9860,7 @@
     {
       "id": 102,
       "collection": "japan",
-      "chapter": "Tsugaru · Indigo Modoko",
+      "chapter": "Tsugaru · Kogin & Sashiko",
       "mechanic": "classic",
       "title": "Uroko",
       "subtitle": "Interlocking indigo and charcoal dragon-scale diamonds.",
@@ -10073,7 +10073,7 @@
     {
       "id": 103,
       "collection": "japan",
-      "chapter": "Tsugaru · Indigo Modoko",
+      "chapter": "Tsugaru · Kogin & Sashiko",
       "mechanic": "mirror",
       "title": "Asanoha",
       "subtitle": "Twin-needle indigo hemp-leaf star framing a crimson seal.",
@@ -10313,7 +10313,7 @@
     {
       "id": 104,
       "collection": "japan",
-      "chapter": "Kyoto · Imperial Crest",
+      "chapter": "Kyoto · Classical Wagara",
       "mechanic": "beads",
       "title": "Shippō",
       "subtitle": "Gold beads lock nested indigo and charcoal Seven Treasures rings.",
@@ -10729,7 +10729,7 @@
     {
       "id": 105,
       "collection": "japan",
-      "chapter": "Kyoto · Imperial Crest",
+      "chapter": "Kyoto · Classical Wagara",
       "mechanic": "quad",
       "title": "Kagome",
       "subtitle": "Four brass needles weave a crisp 9x9 woven bamboo lattice!",
@@ -11086,7 +11086,7 @@
     {
       "id": 106,
       "collection": "japan",
-      "chapter": "Kyoto · Imperial Crest",
+      "chapter": "Kyoto · Classical Wagara",
       "mechanic": "quad",
       "title": "Kiku Mon",
       "subtitle": "4-Way Mirror: an imperial indigo, mulberry wine, and gold chrysanthemum.",
@@ -11421,11 +11421,11 @@
     {
       "id": 201,
       "collection": "norway",
-      "chapter": "Hardanger · Cutwork & Fjord",
+      "chapter": "Fjord & Valley · Bunad",
       "mechanic": "classic",
       "title": "Hardanger Rute",
-      "subtitle": "Crisp hollow Nordic diamond cutwork anchored on a navy center.",
-      "lore": "Hardangersøm: geometric whitework & indigo counted embroidery from western fjords.",
+      "subtitle": "Hollow geometric diamond inspired by Hardanger cutwork in bunad navy.",
+      "lore": "Hardangersøm: geometric whitework cutwork from western Norway's fjords.",
       "U": 5,
       "V": 5,
       "uv": [
@@ -11633,7 +11633,7 @@
     {
       "id": 202,
       "collection": "norway",
-      "chapter": "Hardanger · Cutwork & Fjord",
+      "chapter": "Fjord & Valley · Bunad",
       "mechanic": "classic",
       "title": "Fjord Bølge",
       "subtitle": "Stepped Nordic navy and crimson wave bands echo fjord waters.",
@@ -11927,11 +11927,11 @@
     {
       "id": 203,
       "collection": "norway",
-      "chapter": "Hardanger · Cutwork & Fjord",
+      "chapter": "Fjord & Valley · Bunad",
       "mechanic": "mirror",
-      "title": "Marius Stjerne",
-      "subtitle": "Twin needles stitch a classic Norwegian crimson-and-navy sweater star.",
-      "lore": "Mariusmønster: beloved mid-century Norwegian alpine diamond heritage.",
+      "title": "Setesdal Stjerne",
+      "subtitle": "Twin needles stitch a traditional Setesdal crimson-and-navy star.",
+      "lore": "Setesdal: 19th-century Norwegian valley knitwear famed for bold geometric stars.",
       "U": 7,
       "V": 7,
       "uv": [
@@ -12214,11 +12214,11 @@
     {
       "id": 204,
       "collection": "norway",
-      "chapter": "Selbu · Nordic Stars",
+      "chapter": "Hardanger & Selbu · Stars",
       "mechanic": "beads",
-      "title": "Hardanger Krans",
-      "subtitle": "Gilded corner beads bind hollow Nordic navy and crimson frames.",
-      "lore": "Hardanger Wreath: festive bridal embroidery accented with metallic shimmer.",
+      "title": "Hardanger Bringeduk",
+      "subtitle": "Gold beads bind navy and crimson frames like a beaded Hardanger chest-cloth.",
+      "lore": "Bringeduk: ornate beaded and cross-stitched bodice inset of the Hardanger bunad.",
       "U": 7,
       "V": 7,
       "uv": [
@@ -12630,7 +12630,7 @@
     {
       "id": 205,
       "collection": "norway",
-      "chapter": "Selbu · Nordic Stars",
+      "chapter": "Hardanger & Selbu · Stars",
       "mechanic": "quad",
       "title": "Snøkrystall",
       "subtitle": "4-Way Mirror: four brass needles weave a crystalline Nordic snowflake!",
@@ -12955,7 +12955,7 @@
     {
       "id": 206,
       "collection": "norway",
-      "chapter": "Selbu · Nordic Stars",
+      "chapter": "Hardanger & Selbu · Stars",
       "mechanic": "quad",
       "title": "Selburose",
       "subtitle": "Iconic 11x11 eight-point Norwegian Selburose stitched with 4 needles!",
@@ -13382,7 +13382,7 @@
     {
       "id": 301,
       "collection": "mexico",
-      "chapter": "Sierra Madre · Ojo de Dios",
+      "chapter": "Sierra Madre · Folk Craft",
       "mechanic": "classic",
       "title": "Ojo de Dios",
       "subtitle": "Turquoise and gold diamond eye, swipe the thin filigree walls.",
@@ -13594,10 +13594,10 @@
     {
       "id": 302,
       "collection": "mexico",
-      "chapter": "Sierra Madre · Ojo de Dios",
+      "chapter": "Sierra Madre · Folk Craft",
       "mechanic": "beads",
       "title": "Chaquira",
-      "subtitle": "Twelve gleaming beads weave crimson, pine, and gold Huichol beadwork!",
+      "subtitle": "Twelve gleaming beads weave crimson, pine, and gold Wixárika beadwork!",
       "lore": "Chaquira: luminous Mexican glass beadwork arranged in sacred geometric rows.",
       "U": 4,
       "V": 4,
@@ -13854,7 +13854,7 @@
     {
       "id": 303,
       "collection": "mexico",
-      "chapter": "Sierra Madre · Ojo de Dios",
+      "chapter": "Sierra Madre · Folk Craft",
       "mechanic": "classic",
       "title": "Cempasúchil",
       "subtitle": "Radiant golden marigold petals bloom inside an emerald wreath.",
@@ -14193,10 +14193,10 @@
     {
       "id": 304,
       "collection": "mexico",
-      "chapter": "Wixárika · Sacred Mandalas",
+      "chapter": "Mazahua & Wixárika",
       "mechanic": "beads",
       "title": "Estrella Mazahua",
-      "subtitle": "Gold beads lock a crimson-and-indigo Mazahua fiesta star.",
+      "subtitle": "Gold beads lock a crimson, pine, and gold Mazahua fiesta star.",
       "lore": "Mazahua: vibrant central Mexican cross-stitch celebrating earth and sky.",
       "U": 7,
       "V": 7,
@@ -14609,9 +14609,9 @@
     {
       "id": 305,
       "collection": "mexico",
-      "chapter": "Wixárika · Sacred Mandalas",
+      "chapter": "Mazahua & Wixárika",
       "mechanic": "mirror",
-      "title": "Águila Huichol",
+      "title": "Águila Wixárika",
       "subtitle": "Twin needles stitch symmetrical crimson wings around a golden heart.",
       "lore": "Águila: sacred Wixárika double-headed eagle carrying prayers skyward.",
       "U": 7,
@@ -14874,7 +14874,7 @@
     {
       "id": 306,
       "collection": "mexico",
-      "chapter": "Wixárika · Sacred Mandalas",
+      "chapter": "Mazahua & Wixárika",
       "mechanic": "quad",
       "title": "Gran Ojo de Dios",
       "subtitle": "4-Way Mirror: concentric turquoise, mulberry wine, gold & crimson God's Eye!",
@@ -15331,17 +15331,17 @@
       "collection": "morocco",
       "chapter": "Atlas · Amazigh & Fez",
       "mechanic": "classic",
-      "title": "Yaz Amazigh",
-      "subtitle": "Clean Berber crimson-and-gold filigree framed around an open diamond.",
-      "lore": "Yaz: ancient Amazigh symbol of the free spirit across the Atlas Mountains.",
+      "title": "Tit Amazigh",
+      "subtitle": "Crisp Amazigh crimson-and-gold filigree framed around an open diamond eye.",
+      "lore": "Tit: traditional Amazigh diamond-eye motif woven across the Atlas for protection.",
       "U": 5,
       "V": 5,
       "uv": [
-        "GGGGG",
-        "G...G",
-        "G.Y.G",
-        "G...G",
-        "GGGGG"
+        "RRRRR",
+        "R...R",
+        "R.Y.R",
+        "R...R",
+        "RRRRR"
       ],
       "beads": [],
       "filigree": [
@@ -15418,7 +15418,7 @@
       "solution_strokes": [
         {
           "axis": "slash",
-          "color": "G",
+          "color": "R",
           "len": 5,
           "cells": [
             [
@@ -15445,7 +15445,7 @@
         },
         {
           "axis": "bslash",
-          "color": "G",
+          "color": "R",
           "len": 5,
           "cells": [
             [
@@ -15472,7 +15472,7 @@
         },
         {
           "axis": "slash",
-          "color": "G",
+          "color": "R",
           "len": 5,
           "cells": [
             [
@@ -15499,7 +15499,7 @@
         },
         {
           "axis": "bslash",
-          "color": "G",
+          "color": "R",
           "len": 5,
           "cells": [
             [
@@ -15544,7 +15544,7 @@
       "chapter": "Atlas · Amazigh & Fez",
       "mechanic": "classic",
       "title": "Atlas Chevrons",
-      "subtitle": "Crisp charcoal and crimson Berber kilim bands with open diamond eyes.",
+      "subtitle": "Crisp charcoal and crimson Amazigh kilim bands with open diamond eyes.",
       "lore": "High Atlas: geometric hand-woven motifs guarding mountain hearths.",
       "U": 6,
       "V": 5,
@@ -19898,8 +19898,8 @@
       "collection": "master",
       "chapter": "Master II · Grandmaster Loom",
       "mechanic": "beads",
-      "title": "Paiete Enigma",
-      "subtitle": "Three dyes braid through 24 gold beads, separate '/' from '\\'!",
+      "title": "Beaded Enigma",
+      "subtitle": "Four dyes braid through 24 gold beads: separate the two diagonals!",
       "lore": "Grandmaster Beads · Every 6-stitch ribbon crosses two rival hues cleanly.",
       "U": 6,
       "V": 6,

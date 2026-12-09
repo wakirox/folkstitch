@@ -222,7 +222,7 @@ func _make_daily_banner() -> Button:
 	var solved := _progress.is_daily_solved(today)
 
 	var btn := LinenCardButton.new()
-	btn.configure_card(true, CraftStyle.COL_GOLD, Vector2(0, 114))
+	btn.configure_card(true, CraftStyle.COL_GOLD, Vector2(0, 122))
 	btn.pressed.connect(func() -> void: daily_selected.emit())
 
 	var row_margin := MarginContainer.new()
@@ -263,13 +263,24 @@ func _make_daily_banner() -> Button:
 	col.add_child(kicker)
 
 	var t_lbl := Label.new()
-	t_lbl.text = String(daily_lvl["title"])
+	t_lbl.text = String(daily_lvl.get("daily_motif", daily_lvl["title"]))
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_lbl.custom_minimum_size = Vector2(1, 0)
 	t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	CraftStyle.apply_serif(t_lbl, 24, CraftStyle.COL_INK)
+	CraftStyle.apply_serif(t_lbl, 23, CraftStyle.COL_INK)
 	col.add_child(t_lbl)
+
+	var r_name := String(daily_lvl.get("daily_region", ""))
+	if not r_name.is_empty():
+		var r_lbl := Label.new()
+		r_lbl.text = r_name
+		r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r_lbl.custom_minimum_size = Vector2(1, 0)
+		r_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		r_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		CraftStyle.apply_ui(r_lbl, 20, CraftStyle.COL_INK_SOFT, false)
+		col.add_child(r_lbl)
 
 	var pill_center := CenterContainer.new()
 	pill_center.mouse_filter = Control.MOUSE_FILTER_IGNORE

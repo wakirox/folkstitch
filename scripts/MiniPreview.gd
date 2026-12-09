@@ -2,7 +2,7 @@ class_name MiniPreview
 extends Control
 
 ## Stylized miniature embroidery hoop showcase powered by honey-beechwood hoop,
-## woven cream linen, braided silk stitches, gold paiete beads, and 2-way / 4-way mirror seams.
+## woven cream linen, braided silk stitches, gold beads (mărgele), and 2-way / 4-way mirror seams.
 
 const SHIMMER_INTERVAL := 0.066  # ~15 Hz: buttery gentle shimmer while saving 4x GPU wakeups under low_processor_mode
 

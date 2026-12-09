@@ -4,8 +4,8 @@ extends Control
 ## Stylized 3D cozy craft embroidery hoop supporting all Half-Stitch mechanics:
 ## 1. Classic Diagonal Cross-Lock (same-color '/' and '\' lock into plump 'X's)
 ## 2. Filigree Thin-Line Auto-Cross (delicate 1-stitch-wide Romanian borders lock cleanly in 1 swipe!)
-## 3. 1-Stitch Accent Knots (tap-to-knot isolated star tips & golden paiete center pearls!)
-## 4. Gilded Beads / Paiete (gleaming golden beads allow TWO DIFFERENT colors to cross!)
+## 3. 1-Stitch Accent Knots (tap-to-knot isolated star tips & golden center pearls!)
+## 4. Gold Beads / Mărgele (gleaming golden beads allow TWO DIFFERENT colors to cross!)
 ## 5. 2-Way Twin Mirror & 4-Way Roata Soarelui Symmetry (2 or 4 brass needles stitching in unison!)
 
 signal stroke_placed(bobbin_key: String, lock_count: int, total_locked: int, total_cells: int)
@@ -1078,7 +1078,7 @@ func _draw() -> void:
 						_draw_floss_stitch(p, leg_len * pop, leg_w * pop, other_ax, mcol, alpha, glow, true)
 				drawn_under[cell] = true
 
-	# 3b. Draw ALL Gold Beads (Paiete) solidly ON TOP at every state (empty, half-stitched, or locked)
+	# 3b. Draw ALL Gold Beads (Mărgele) solidly ON TOP at every state (empty, half-stitched, or locked)
 	# so they never vanish under a single thread or appear to move!
 	for cell: Variant in level.get("beads", {}).keys():
 		var entry: Dictionary = occ[cell]

@@ -59,6 +59,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_13_translations_no_emdash_or_backslash", _test_reg_13)
 	await _run_test("test_reg_14_memory_soak_zero_orphans_and_flat_objects", _test_reg_14)
 	await _run_test("test_reg_15_minipreview_shimmer_throttled", _test_reg_15)
+	await _run_test("test_reg_16_folklore_authenticity_and_no_trademarks", _test_reg_16)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -318,4 +319,35 @@ func _test_reg_15() -> void:
 	mp._process(0.060)
 	_check(mp._shimmer_accum == 0.0, "Accumulating past SHIMMER_INTERVAL should trigger throttled redraw and reset")
 	mp.queue_free()
+	await _wait_frames(1)
+
+
+func _test_reg_16() -> void:
+	var raw_levels := FileAccess.get_file_as_string("res://assets/data/levels.json").to_lower()
+	var raw_csv := FileAccess.get_file_as_string("res://assets/i18n/translations.csv").to_lower()
+	var banned: Array[String] = ["marius", "voroneț", "paiete", "berber", "huichol", "să cosi"]
+	for term: String in banned:
+		_check(not raw_levels.contains(term), "levels.json must not contain inaccurate/trademarked term: %s" % term)
+		_check(not raw_csv.contains(term), "translations.csv must not contain inaccurate/trademarked term: %s" % term)
+
+	var lv21 := LevelCatalog.get_level_by_id(21)
+	var lv21_cols := {}
+	for st: Dictionary in lv21["clue_strokes"]:
+		lv21_cols[String(st["color"])] = true
+	for st: Dictionary in lv21["solution_strokes"]:
+		lv21_cols[String(st["color"])] = true
+	_check(lv21_cols.has("R") and lv21_cols.has("K") and not lv21_cols.has("G"), "Level 21 Vrancea sash must use crimson+charcoal")
+
+	var lv401 := LevelCatalog.get_level_by_id(401)
+	_check(String(lv401["title"]) == "Tit Amazigh", "Level 401 should be authentic Tit Amazigh")
+	_check(lv401["cells"].values().has("R") and not lv401["cells"].values().has("G"), "Level 401 Tit Amazigh must be crimson+gold")
+
+	var lv304 := LevelCatalog.get_level_by_id(304)
+	_check(String(lv304["chapter"]).contains("Mazahua"), "Level 304 Estrella Mazahua must not be filed under Wixárika-only chapter")
+
+	for day in range(1, 31):
+		var daily := DailyStarGenerator.build_daily("2026-12-%02d" % day)
+		var dtitle := String(daily["title"])
+		_check(dtitle.contains(" · "), "Daily title must use clean 'Motif · Region' format, got: %s" % dtitle)
+		_check(not dtitle.contains(" de Vrancea"), "Daily title must not generate Mad-Libs 'de Vrancea': %s" % dtitle)
 	await _wait_frames(1)

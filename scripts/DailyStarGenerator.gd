@@ -2,21 +2,21 @@ class_name DailyStarGenerator
 extends RefCounted
 
 ## Deterministic procedural Romanian Folk Embroidery generator keyed by calendar date (YYYY-MM-DD).
-## Generates fresh, 100% mathematically verified intricate Romanian cross-stitch rosettes every day -
-## rotating across Filigree Classic, Gilded Beads (Paiete), 2-Way Mirror, and 4-Way Roata Soarelui!
+## Generates fresh, 100% mathematically verified intricate Romanian cross-stitch rosettes every day,
+## rotating across Filigree Classic, Gold Beads (Mărgele), 2-Way Mirror, and 4-Way Roata Soarelui.
 
 const REGIONS := [
-	{"name": "Maramureș", "pal": ["K", "R", "Y"], "lore": "Daily Maramureș motif: bold charcoal, crimson, and gold geometry."},
-	{"name": "Sibiu", "pal": ["K", "W", "B"], "lore": "Daily Mărginimea Sibiului motif: refined charcoal & mulberry folk lace."},
-	{"name": "Bucovina", "pal": ["R", "G", "Y"], "lore": "Daily Bucovina motif: vibrant Carpathian pine, crimson, and gold."},
-	{"name": "Oltenia", "pal": ["T", "W", "Y"], "lore": "Daily Oltenia motif: sunlit gold accents woven over turquoise and wine."},
-	{"name": "Muscel", "pal": ["W", "G", "Y"], "lore": "Daily Muscel motif: festive mulberry wine and evergreen embroidery."},
-	{"name": "Vrancea", "pal": ["K", "T", "Y"], "lore": "Daily Vrancea motif: crisp charcoal and turquoise edged in gold."},
+	{"name": "Maramureș", "pal": ["K", "R", "Y"], "lore": "Daily Maramureș motif: bold charcoal, crimson, and gold threadwork."},
+	{"name": "Sibiu", "pal": ["K", "G", "Y"], "lore": "Daily Mărginimea Sibiului motif: stark charcoal geometry with muted pine and gold accents."},
+	{"name": "Bucovina", "pal": ["R", "G", "Y"], "lore": "Daily Bucovina motif: vibrant Carpathian crimson, pine green, and gold thread."},
+	{"name": "Oltenia", "pal": ["R", "B", "Y"], "lore": "Daily Oltenia motif: vivid crimson, cobalt indigo, and golden threadwork."},
+	{"name": "Muscel", "pal": ["W", "G", "Y"], "lore": "Daily Muscel motif: festive mulberry wine, evergreen pine, and gold accents."},
+	{"name": "Vrancea", "pal": ["R", "K", "Y"], "lore": "Daily Vrancea motif: fiery crimson and charcoal black accented with gold."},
 ]
 
 const MOTIFS := [
-	"Steaua", "Rombul", "Altiță", "Cruce", "Floare",
-	"Cunună", "Roata", "Râuri", "Hora", "Ștergar",
+	"Steaua Ciobanului", "Roata Soarelui", "Ochiul Păunului", "Crucea cu Romburi", "Steaua Nordului",
+	"Rombul Solar", "Prescura", "Fereastra cu Flori", "Floarea de Ie", "Steaua de Sărbătoare",
 ]
 
 ## Curated 4-way symmetric intricate Romanian filigree templates using symbolic dye slots A, B, C!
@@ -94,23 +94,27 @@ static func build_daily(date_key: String = "") -> Dictionary:
 	var pal: Array = region["pal"]
 	var mode_roll := rng.randi() % 3 # 0=quad 4-way filigree, 1=2-way mirror filigree, 2=beads
 	var motif: String = MOTIFS[rng.randi() % MOTIFS.size()]
-	var title := "%s de %s" % [motif, String(region["name"])]
+	var title := "%s · %s" % [motif, String(region["name"])]
 	var lore := String(region["lore"])
 
+	var out: Dictionary
 	if mode_roll == 2:
-		return _build_daily_beads(date_key, title, lore, region_idx, pal, rng)
+		out = _build_daily_beads(date_key, title, lore, region_idx, pal, rng)
+	else:
+		var tpl: Array = FILIGREE_TEMPLATES[rng.randi() % FILIGREE_TEMPLATES.size()]
+		var col_a: String = pal[0]
+		var col_b: String = pal[1 % pal.size()]
+		var col_c: String = pal[2 % pal.size()]
+		var uv: Array[String] = []
+		for row_s: Variant in tpl:
+			var mapped := String(row_s).replace("A", col_a).replace("B", col_b).replace("C", col_c)
+			uv.append(mapped)
 
-	var tpl: Array = FILIGREE_TEMPLATES[rng.randi() % FILIGREE_TEMPLATES.size()]
-	var col_a: String = pal[0]
-	var col_b: String = pal[1 % pal.size()]
-	var col_c: String = pal[2 % pal.size()]
-	var uv: Array[String] = []
-	for row_s: Variant in tpl:
-		var mapped := String(row_s).replace("A", col_a).replace("B", col_b).replace("C", col_c)
-		uv.append(mapped)
-
-	var sym := "quad" if mode_roll == 0 else "mirror"
-	return _assemble_daily_symmetric(date_key, title, lore, region_idx, uv, sym)
+		var sym := "quad" if mode_roll == 0 else "mirror"
+		out = _assemble_daily_symmetric(date_key, title, lore, region_idx, uv, sym)
+	out["daily_motif"] = motif
+	out["daily_region"] = String(region["name"])
+	return out
 
 static func _assemble_daily_symmetric(date_key: String, title: String, lore: String, region_idx: int, uv: Array[String], sym: String) -> Dictionary:
 	var n_dim := uv.size()
@@ -245,7 +249,7 @@ static func _build_daily_beads(date_key: String, title: String, lore: String, re
 		"chapter": "Daily Star",
 		"mechanic": "beads",
 		"title": title,
-		"subtitle": "Gilded-bead (paiete) daily · %s" % date_key,
+		"subtitle": "Gold beads daily · %s" % date_key,
 		"lore": lore,
 		"U": n_dim,
 		"V": n_dim,
