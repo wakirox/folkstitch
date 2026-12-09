@@ -126,10 +126,21 @@ func _draw_glyph(c: Vector2, s: float, col: Color, w: float, with_holes: bool) -
 			draw_line(c + Vector2(-s * 0.22, s * 0.98), c + Vector2(s * 0.22, s * 0.98), col, w * 0.9, true)
 			draw_circle(bulb_c, 1.7, col)
 		"reset":
-			draw_arc(c, s * 0.76, -PI * 0.30, PI * 1.35, 24, col, w, true)
-			var tip := c + Vector2(cos(-PI * 0.30), sin(-PI * 0.30)) * (s * 0.76)
-			draw_line(tip, tip + Vector2(-s * 0.45, -s * 0.08), col, w, true)
-			draw_line(tip, tip + Vector2(s * 0.10, -s * 0.45), col, w, true)
+			# Crisp unmistakable Restart/Refresh icon: 277-deg clockwise ring ending in a bold arrowhead at 1:30!
+			var rr := s * 0.76
+			var start_a := PI * 0.22 # ~3:30 o'clock (clean open tail)
+			var end_a := PI * 1.72 # ~1:30 o'clock (arrowhead tip, sweeping clockwise through 6->9->12->1:30)
+			draw_arc(c, rr, start_a, end_a, 28, col, w * 1.05, true)
+			# Solid triangular arrowhead pointing cleanly clockwise (tangent at end_a)
+			var tip_base := c + Vector2(cos(end_a), sin(end_a)) * rr
+			var tang := Vector2(-sin(end_a), cos(end_a)) # clockwise unit tangent (+x, +y at 1:30)
+			var rad := Vector2(cos(end_a), sin(end_a)) # outward radial unit vector
+			var head_len := s * 0.56
+			var head_half_w := s * 0.38
+			var p_tip := tip_base + tang * (head_len * 0.50) + rad * (s * 0.04)
+			var p_out := tip_base - tang * (head_len * 0.45) + rad * head_half_w
+			var p_in := tip_base - tang * (head_len * 0.45) - rad * head_half_w
+			draw_colored_polygon(PackedVector2Array([p_tip, p_out, p_in]), col)
 		"undo":
 			# Classic unmistakable U-turn Undo arrow (left chevron + top stem + 180-deg curve + return tail)
 			var tip := c + Vector2(-s * 0.78, -s * 0.28)

@@ -261,6 +261,7 @@ func _test_reg_12() -> void:
 	_check(not cfg.contains("UIFileSharingEnabled"), "iOS preset must not duplicate UIFileSharingEnabled in additional_plist_content")
 	_check(cfg.contains("ITSAppUsesNonExemptEncryption"), "iOS preset must declare ITSAppUsesNonExemptEncryption=false for App Store compliance")
 	_check(cfg.contains('gradle_build/target_sdk="36"'), "Play Store AAB preset must target API 36")
+	_check(cfg.contains("user_data_backup/allow=true"), "Android presets must enable user_data_backup/allow=true for Auto Backup")
 	var tool_scripts: Array[String] = [
 		"tools/build_translations.py", "tools/generate_audio.py", "tools/generate_levels.py",
 		"tools/expand_to_128.py", "tools/append_128_translations.py", "tools/compose_store_screenshots.py",
