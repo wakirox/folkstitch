@@ -1,0 +1,22 @@
+# Godot 4 generated cache & local state
+.godot/
+*.translation
+export_credentials.cfg
+
+# Build artifacts & signing credentials (NEVER commit keystores or APKs/AABs/IPAs)
+build/
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# Python & OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

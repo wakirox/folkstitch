@@ -1,0 +1,163 @@
+class_name ProgressStore
+extends RefCounted
+
+## Persists completed folk motifs across all World Collections, Daily Star dates,
+## and audio/haptics settings.
+
+const SAVE_PATH := "user://progress.json"
+const SAVE_TMP_PATH := "user://progress.json.tmp"
+const SAVE_BAK_PATH := "user://progress.json.bak"
+
+var solved_ids: Dictionary = {}            # String(level_id) -> true
+var solved_dailies: Dictionary = {}        # "YYYY-MM-DD" -> true
+var saved_stitches: Dictionary = {}        # String(level_id) -> { "u,v": [slash_col, bslash_col] }
+var saved_daily_stitches: Dictionary = {}  # "YYYY-MM-DD" -> { "u,v": [slash_col, bslash_col] }
+var in_progress: Dictionary = {}           # progress_key -> { moves, hints_remaining, undo_available }
+var seen_tips: Dictionary = {}             # tip_key -> true
+var music_enabled: bool = true
+var sound_enabled: bool = true
+var haptics_enabled: bool = true
+var locale_override: String = ""
+
+func _try_load_file(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return false
+	var raw := f.get_as_text()
+	f.close()
+	if raw.is_empty():
+		return false
+	var parsed: Variant = JSON.parse_string(raw)
+	if not (parsed is Dictionary):
+		return false
+	var d: Dictionary = parsed
+	solved_ids = d.get("solved_ids", {}) if d.get("solved_ids") is Dictionary else {}
+	solved_dailies = d.get("solved_dailies", {}) if d.get("solved_dailies") is Dictionary else {}
+	saved_stitches = d.get("saved_stitches", {}) if d.get("saved_stitches") is Dictionary else {}
+	saved_daily_stitches = d.get("saved_daily_stitches", {}) if d.get("saved_daily_stitches") is Dictionary else {}
+	in_progress = d.get("in_progress", {}) if d.get("in_progress") is Dictionary else {}
+	seen_tips = d.get("seen_tips", {}) if d.get("seen_tips") is Dictionary else {}
+	music_enabled = bool(d.get("music_enabled", true))
+	sound_enabled = bool(d.get("sound_enabled", true))
+	haptics_enabled = bool(d.get("haptics_enabled", true))
+	var loc_v: Variant = d.get("locale_override", "")
+	locale_override = String(loc_v) if loc_v is String else ""
+	return true
+
+func load_data() -> void:
+	if _try_load_file(SAVE_PATH):
+		return
+	_try_load_file(SAVE_BAK_PATH)
+
+func save_data() -> void:
+	var payload := {
+		"solved_ids": solved_ids,
+		"solved_dailies": solved_dailies,
+		"saved_stitches": saved_stitches,
+		"saved_daily_stitches": saved_daily_stitches,
+		"in_progress": in_progress,
+		"seen_tips": seen_tips,
+		"music_enabled": music_enabled,
+		"sound_enabled": sound_enabled,
+		"haptics_enabled": haptics_enabled,
+		"locale_override": locale_override,
+	}
+	var json_str := JSON.stringify(payload, "\t")
+	var f := FileAccess.open(SAVE_TMP_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(json_str)
+	f.flush()
+	f.close()
+
+	var tmp_abs := ProjectSettings.globalize_path(SAVE_TMP_PATH)
+	var save_abs := ProjectSettings.globalize_path(SAVE_PATH)
+	var bak_abs := ProjectSettings.globalize_path(SAVE_BAK_PATH)
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.copy_absolute(save_abs, bak_abs)
+	if DirAccess.rename_absolute(tmp_abs, save_abs) != OK:
+		var direct := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		if direct != null:
+			direct.store_string(json_str)
+			direct.flush()
+			direct.close()
+
+func save_in_progress(key: String, state: Dictionary) -> void:
+	if state.is_empty():
+		in_progress.erase(key)
+	else:
+		in_progress[key] = state.duplicate(true)
+	save_data()
+
+func get_in_progress(key: String) -> Dictionary:
+	var val: Variant = in_progress.get(key, {})
+	return val if val is Dictionary else {}
+
+func clear_in_progress(key: String) -> void:
+	if in_progress.has(key):
+		in_progress.erase(key)
+		save_data()
+
+func mark_solved(level_id: int, stitches: Dictionary = {}) -> void:
+	solved_ids[str(level_id)] = true
+	if not stitches.is_empty():
+		saved_stitches[str(level_id)] = stitches.duplicate(true)
+	save_data()
+
+func get_saved_stitches(level_id: int) -> Dictionary:
+	var val: Variant = saved_stitches.get(str(level_id), {})
+	return val if val is Dictionary else {}
+
+func is_solved(level_id: int) -> bool:
+	return bool(solved_ids.get(str(level_id), false))
+
+func mark_daily_solved(date_key: String, stitches: Dictionary = {}) -> void:
+	solved_dailies[date_key] = true
+	if not stitches.is_empty():
+		saved_daily_stitches[date_key] = stitches.duplicate(true)
+	save_data()
+
+func get_saved_daily_stitches(date_key: String) -> Dictionary:
+	var val: Variant = saved_daily_stitches.get(date_key, {})
+	return val if val is Dictionary else {}
+
+func is_daily_solved(date_key: String) -> bool:
+	return bool(solved_dailies.get(date_key, false))
+
+func has_seen_tip(tip_key: String) -> bool:
+	return bool(seen_tips.get(tip_key, false))
+
+func mark_tip_seen(tip_key: String) -> void:
+	if not seen_tips.has(tip_key):
+		seen_tips[tip_key] = true
+		save_data()
+
+func solved_count() -> int:
+	var n := 0
+	for lvl in LevelCatalog.get_all():
+		if is_solved(int(lvl["id"])):
+			n += 1
+	return n
+
+func solved_count_for_collection(col_id: String) -> int:
+	var n := 0
+	for lvl in LevelCatalog.get_collection_levels(col_id):
+		if is_solved(int(lvl["id"])):
+			n += 1
+	return n
+
+func next_unsolved_index() -> int:
+	var all := LevelCatalog.get_all()
+	for i in range(all.size()):
+		if not is_solved(int(all[i]["id"])):
+			return i
+	return 0
+
+func next_unsolved_index_for_collection(col_id: String) -> int:
+	var lvls := LevelCatalog.get_collection_levels(col_id)
+	for lvl in lvls:
+		if not is_solved(int(lvl["id"])):
+			return int(lvl["global_idx"])
+	return int(lvls[0]["global_idx"]) if not lvls.is_empty() else 0

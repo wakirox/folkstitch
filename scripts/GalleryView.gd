@@ -1,0 +1,290 @@
+class_name GalleryView
+extends Control
+
+## Country Pattern Book Gallery displaying a single country's regional chapters & motifs
+## with Lora Serif headings, Nunito labels, and carved wooden Back button (to World Collections).
+
+signal back_requested()
+signal level_selected(level_idx: int)
+
+var _progress: ProgressStore
+var _collection_id: String = "romania"
+var _title_lbl: Label
+var _subtitle_lbl: Label
+var _tagline_lbl: Label
+var _header_trim: StitchTrim
+var _chapters_box: VBoxContainer
+var _progress_lbl: Label
+var _grids: Array[GridContainer] = []
+var _bottom_spacer: Control
+var _bottom_inset: int = 0
+
+func set_bottom_safe_inset(px: int) -> void:
+	_bottom_inset = maxi(0, px)
+	if _bottom_spacer != null and is_instance_valid(_bottom_spacer):
+		_bottom_spacer.custom_minimum_size = Vector2(0, 24 + _bottom_inset)
+
+func setup(progress: ProgressStore) -> void:
+	_progress = progress
+	_build_ui()
+	refresh()
+
+func set_collection(col_id: String) -> void:
+	_collection_id = col_id
+	refresh()
+
+func get_collection_id() -> String:
+	return _collection_id
+
+func _build_ui() -> void:
+	var outer := MarginContainer.new()
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	outer.add_theme_constant_override("margin_left", 20)
+	outer.add_theme_constant_override("margin_right", 20)
+	outer.add_theme_constant_override("margin_top", 16)
+	outer.add_theme_constant_override("margin_bottom", 0)
+	add_child(outer)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	outer.add_child(vbox)
+
+	# Top Header Bar
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
+	vbox.add_child(header)
+
+	var back_btn := CraftIconButton.new()
+	back_btn.configure("back", 50, "World Collections")
+	back_btn.pressed.connect(func() -> void: back_requested.emit())
+	header.add_child(back_btn)
+
+	var title_col := VBoxContainer.new()
+	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_col.add_theme_constant_override("separation", 1)
+	header.add_child(title_col)
+
+	_title_lbl = Label.new()
+	_title_lbl.text = "Romania"
+	CraftStyle.apply_serif(_title_lbl, 30, CraftStyle.COL_INK)
+	title_col.add_child(_title_lbl)
+
+	_subtitle_lbl = Label.new()
+	_subtitle_lbl.text = "Ia Românească"
+	CraftStyle.apply_ui(_subtitle_lbl, 20, CraftStyle.COL_INK_SOFT, true)
+	title_col.add_child(_subtitle_lbl)
+
+	var pill := PanelContainer.new()
+	CraftStyle.style_pill(pill)
+	header.add_child(pill)
+
+	_progress_lbl = Label.new()
+	CraftStyle.apply_ui(_progress_lbl, 20, CraftStyle.COL_INK, true)
+	pill.add_child(_progress_lbl)
+
+	# Readable full-width collection description + subtle half-stitch flourish (never truncated!)
+	var desc_row := HBoxContainer.new()
+	desc_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	desc_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(desc_row)
+
+	_header_trim = StitchTrim.new()
+	_header_trim.configure(CraftStyle.COL_CRIMSON, 3, "diamond", CraftStyle.COL_GOLD)
+	desc_row.add_child(_header_trim)
+
+	_tagline_lbl = Label.new()
+	_tagline_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tagline_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	CraftStyle.apply_ui(_tagline_lbl, 22, CraftStyle.COL_INK_SOFT, false)
+	desc_row.add_child(_tagline_lbl)
+
+	# Scrollable Chapters Container (touch/wheel scrollable, clean edge-to-edge without desktop scrollbar)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	vbox.add_child(scroll)
+
+	_chapters_box = VBoxContainer.new()
+	_chapters_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chapters_box.add_theme_constant_override("separation", 18)
+	scroll.add_child(_chapters_box)
+
+func refresh_locale() -> void:
+	refresh()
+
+const CHAPTER_KEYS := {
+	"Chapter I · Sibiu & Maramureș": "CH_Chapter_I_Sibiu_Maramures",
+	"Chapter II · Moldova & Bucovina": "CH_Chapter_II_Moldova_Bucovina",
+	"Chapter III · Oltenia & Vrancea": "CH_Chapter_III_Oltenia_Vrancea",
+	"Chapter IV · Argeș & Muscel": "CH_Chapter_IV_Arges_Muscel",
+	"Tsugaru · Indigo Modoko": "CH_Tsugaru_Indigo_Modoko",
+	"Kyoto · Imperial Crest": "CH_Kyoto_Imperial_Crest",
+	"Hardanger · Cutwork & Fjord": "CH_Hardanger_Cutwork_Fjord",
+	"Selbu · Nordic Stars": "CH_Selbu_Nordic_Stars",
+	"Sierra Madre · Ojo de Dios": "CH_Sierra_Madre_Ojo_de_Dios",
+	"Wixárika · Sacred Mandalas": "CH_Wixarika_Sacred_Mandalas",
+	"Atlas · Amazigh & Fez": "CH_Atlas_Amazigh_Fez",
+	"Medina · Zellij Stars": "CH_Medina_Zellij_Stars",
+	"Master I · Split & Color Logic": "CH_Master_I_Split_Color_Logic",
+	"Master II · Grandmaster Loom": "CH_Master_II_Grandmaster_Loom",
+}
+
+func _tr_chapter(ch: String) -> String:
+	var key := String(CHAPTER_KEYS.get(ch, ""))
+	if key.is_empty():
+		return ch
+	var val := tr(key)
+	return ch if val == key else val
+
+func _col_tr(cid: String, suffix: String, fallback: String) -> String:
+	var key := "COL_%s_%s" % [cid, suffix]
+	var val := tr(key)
+	return fallback if val == key else val
+
+func refresh() -> void:
+	if _progress == null:
+		return
+	var col := LevelCatalog.get_collection(_collection_id)
+	var lvls := LevelCatalog.get_collection_levels(_collection_id)
+	var solved_in_col := _progress.solved_count_for_collection(_collection_id)
+
+	_title_lbl.text = _col_tr(_collection_id, "NAME", String(col["name"]))
+	_subtitle_lbl.text = _col_tr(_collection_id, "CRAFT", String(col["craft"]))
+	_tagline_lbl.text = _col_tr(_collection_id, "TAG", String(col["tagline"]))
+	_header_trim.configure(col["accent"], 3, "diamond", CraftStyle.COL_GOLD)
+	_progress_lbl.text = "%d / %d" % [solved_in_col, lvls.size()]
+
+	for child in _chapters_box.get_children():
+		child.queue_free()
+	_grids.clear()
+
+	var chapter_order: Array[String] = []
+	var by_chapter: Dictionary = {}
+	for lvl in lvls:
+		var ch := String(lvl["chapter"])
+		if not by_chapter.has(ch):
+			chapter_order.append(ch)
+			by_chapter[ch] = []
+		by_chapter[ch].append(lvl)
+
+	var cols := _calc_columns()
+	for ch in chapter_order:
+		var ch_row := HBoxContainer.new()
+		ch_row.add_theme_constant_override("separation", 10)
+		_chapters_box.add_child(ch_row)
+
+		var ch_lbl := Label.new()
+		ch_lbl.text = _tr_chapter(ch)
+		ch_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ch_lbl.custom_minimum_size = Vector2(1, 0)
+		ch_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		CraftStyle.apply_serif(ch_lbl, 22, CraftStyle.COL_WALNUT_DARK)
+		ch_row.add_child(ch_lbl)
+
+		var has_beads := false
+		var has_quad := false
+		var has_mirror := false
+		for item in by_chapter[ch]:
+			var m := String(item["mechanic"])
+			if m == "beads": has_beads = true
+			elif m == "quad": has_quad = true
+			elif m == "mirror": has_mirror = true
+
+		var badge_txt := ""
+		if has_quad and has_mirror:
+			badge_txt = tr("UI_BADGE_MIRROR_BOTH")
+		elif has_quad:
+			badge_txt = tr("UI_BADGE_QUAD")
+		elif has_beads:
+			badge_txt = tr("UI_BADGE_BEADS")
+		elif has_mirror:
+			badge_txt = tr("UI_BADGE_MIRROR")
+
+		if not badge_txt.is_empty():
+			var badge_panel := PanelContainer.new()
+			CraftStyle.style_pill(badge_panel, Color(0.89, 0.62, 0.17, 0.22))
+			ch_row.add_child(badge_panel)
+			var blbl := Label.new()
+			blbl.text = badge_txt
+			CraftStyle.apply_ui(blbl, 20, CraftStyle.COL_WALNUT_DARK, true)
+			badge_panel.add_child(blbl)
+
+		var grid := GridContainer.new()
+		grid.columns = cols
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 14)
+		_chapters_box.add_child(grid)
+		_grids.append(grid)
+
+		for lvl in by_chapter[ch]:
+			grid.add_child(_make_level_card(int(lvl["global_idx"]), lvl))
+
+	# True edge-to-edge bottom safe-area spacer inside the scroll container
+	_bottom_spacer = Control.new()
+	_bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bottom_spacer.custom_minimum_size = Vector2(0, 24 + _bottom_inset)
+	_chapters_box.add_child(_bottom_spacer)
+
+func _make_level_card(global_idx: int, lvl: Dictionary) -> Button:
+	var solved := _progress.is_solved(int(lvl["id"]))
+	var btn := LinenCardButton.new()
+	btn.configure_card(solved, CraftStyle.COL_GOLD, Vector2(150, 232))
+	btn.pressed.connect(func() -> void: level_selected.emit(global_idx))
+
+	var pad := MarginContainer.new()
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_left", 12)
+	pad.add_theme_constant_override("margin_right", 12)
+	pad.add_theme_constant_override("margin_top", 10)
+	pad.add_theme_constant_override("margin_bottom", 10)
+	btn.add_child(pad)
+
+	var inner := VBoxContainer.new()
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.alignment = BoxContainer.ALIGNMENT_CENTER
+	inner.add_theme_constant_override("separation", 6)
+	pad.add_child(inner)
+
+	var prev_center := CenterContainer.new()
+	prev_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(prev_center)
+
+	var prev := MiniPreview.new()
+	prev.custom_minimum_size = Vector2(106, 106)
+	var saved_st := _progress.get_saved_stitches(int(lvl["id"])) if solved else {}
+	prev.configure(lvl, solved, true, false, saved_st)
+	prev_center.add_child(prev)
+
+	var name_lbl := Label.new()
+	name_lbl.text = "%02d · %s" % [int(lvl["num"]), lvl["title"]]
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	CraftStyle.apply_ui(name_lbl, 20, CraftStyle.COL_INK, true)
+	inner.add_child(name_lbl)
+
+	var tag_lbl := Label.new()
+	tag_lbl.text = tr("UI_WOVEN") if solved else tr("UI_N_STITCHES") % lvl["cells"].size()
+	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	CraftStyle.apply_ui(tag_lbl, 20, CraftStyle.COL_GOOD if solved else CraftStyle.COL_INK_SOFT, solved)
+	inner.add_child(tag_lbl)
+
+	return btn
+
+func _calc_columns() -> int:
+	if size.x >= 960.0:
+		return 4
+	if size.x >= 680.0:
+		return 3
+	return 2
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and not _grids.is_empty():
+		var cols := _calc_columns()
+		for g in _grids:
+			g.columns = cols

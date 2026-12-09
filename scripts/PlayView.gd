@@ -1,0 +1,719 @@
+class_name PlayView
+extends Control
+
+## Responsive Gameplay Screen for Half-Stitch with carved wooden CraftIconButtons,
+## Lora Serif + Nunito Rounded typography, stitched crimson felt Victory CTA,
+## and adaptive Portrait Phone / Landscape Tablet layout.
+
+signal gallery_requested(col_id: String)
+signal settings_requested()
+
+var _progress: ProgressStore
+var _audio: StitchAudio
+var _outer: MarginContainer
+var _current_idx: int = 0
+var _active_level: Dictionary = {}
+var _last_win_stitches: Dictionary = {}
+var _is_daily: bool = false
+
+var _title_lbl: Label
+var _prog_lbl: Label
+var _status_lbl: Label
+var _tip_banner: PanelContainer
+var _tip_lbl: Label
+var _tip_ok_btn: Button
+var _active_tip_key: String = ""
+var _hint_btn: CraftIconButton
+var _settings_btn: CraftIconButton
+var _undo_icon_btn: CraftIconButton
+var _undo_wide_btn: Button
+
+var _play_split: BoxContainer
+var _board: HoopBoard
+var _tray_card: PanelContainer
+var _bobbin_flow: HFlowContainer
+var _bobbin_btns: Dictionary = {}
+var _tray_vbox: VBoxContainer
+var _dock_row: HBoxContainer
+var _export_token: int = 0
+
+var _win_overlay: ColorRect
+var _win_kicker_lbl: Label
+var _win_preview: MiniPreview
+var _win_title: Label
+var _win_lore: Label
+var _win_metric_stitches_title: Label
+var _win_metric_stitches: Label
+var _win_metric_progress: Label
+var _win_metric_progress_title: Label
+var _win_next_btn: StitchedCtaButton
+var _win_replay_btn: Button
+var _win_save_btn: Button
+var _win_gallery_btn: Button
+
+var _is_landscape_layout: bool = false
+
+func setup(progress: ProgressStore, audio: StitchAudio) -> void:
+	_progress = progress
+	_audio = audio
+	_build_ui()
+
+func load_level(idx: int) -> void:
+	_is_daily = false
+	_current_idx = clampi(idx, 0, LevelCatalog.count() - 1)
+	_load_level_dict(LevelCatalog.get_level(_current_idx))
+
+func load_daily_level(date_key: String = "") -> void:
+	_is_daily = true
+	_load_level_dict(DailyStarGenerator.build_daily(date_key))
+
+func _progress_key() -> String:
+	if _active_level.is_empty():
+		return ""
+	if _is_daily:
+		return "daily:" + String(_active_level.get("daily_key", ""))
+	return str(int(_active_level.get("id", 0)))
+
+func _save_mid_progress() -> void:
+	if _progress == null or _active_level.is_empty():
+		return
+	var pkey := _progress_key()
+	if pkey.is_empty():
+		return
+	var st := _board.export_in_progress_state()
+	if st.is_empty():
+		_progress.clear_in_progress(pkey)
+	else:
+		_progress.save_in_progress(pkey, st)
+
+func _tr_or(key: String, fallback: String) -> String:
+	var translated := tr(key)
+	return fallback if translated == key else translated
+
+func _level_subtitle(lvl: Dictionary) -> String:
+	if _is_daily:
+		var dmode := String(lvl.get("daily_mode", "mirror")).to_upper()
+		var dkey := String(lvl.get("daily_key", ""))
+		var key := "DAILY_SUB_%s" % dmode
+		var val := tr(key)
+		if val != key:
+			return val % dkey
+		return String(lvl.get("subtitle", ""))
+	var lid := int(lvl.get("id", 0))
+	if lid > 0:
+		return _tr_or("LVL_%d_SUB" % lid, String(lvl.get("subtitle", "")))
+	return String(lvl.get("subtitle", ""))
+
+func _level_lore(lvl: Dictionary) -> String:
+	if _is_daily and lvl.has("daily_region_idx"):
+		return _tr_or("DAILY_LORE_%d" % int(lvl["daily_region_idx"]), String(lvl.get("lore", "")))
+	var lid := int(lvl.get("id", 0))
+	if lid > 0:
+		return _tr_or("LVL_%d_LORE" % lid, String(lvl.get("lore", "")))
+	return String(lvl.get("lore", ""))
+
+func _hide_victory_overlay() -> void:
+	_export_token += 1
+	if _win_overlay != null:
+		_win_overlay.visible = false
+	if _win_preview != null:
+		_win_preview.set_shimmer(false)
+
+func _load_level_dict(lvl: Dictionary, allow_resume: bool = true) -> void:
+	_active_level = lvl
+	_hide_victory_overlay()
+	_board.setup_services(_audio, _progress.haptics_enabled if _progress != null else true)
+	_board.load_level(lvl)
+
+	if _is_daily:
+		_title_lbl.text = "%s · %s" % [tr("UI_DAILY_STAR"), String(lvl["title"])]
+	else:
+		_title_lbl.text = "%02d · %s" % [int(lvl["num"]), lvl["title"]]
+
+	var resumed := false
+	if allow_resume and _progress != null:
+		var saved_prog := _progress.get_in_progress(_progress_key())
+		if not saved_prog.is_empty() and _board.restore_in_progress_state(saved_prog):
+			resumed = true
+
+	if resumed:
+		_update_progress_pill(_board.count_locked_x(), lvl["cells"].size())
+		_set_status(tr("UI_STATUS_RESUMED"), CraftStyle.COL_GOOD)
+	else:
+		_update_progress_pill(0, lvl["cells"].size())
+		_set_status(_level_subtitle(lvl), CraftStyle.COL_INK_SOFT)
+	_refresh_mechanic_tip(lvl)
+	_rebuild_bobbins(true)
+
+func set_bottom_safe_inset(px: int) -> void:
+	if _outer != null:
+		_outer.add_theme_constant_override("margin_bottom", 14 + maxi(0, px))
+
+func refresh_haptics() -> void:
+	if _board != null and _progress != null:
+		_board.setup_services(_audio, _progress.haptics_enabled if _progress != null else true)
+
+func cancel_active_drag() -> void:
+	if _board != null:
+		_board.cancel_drag()
+
+func is_victory_open() -> bool:
+	return _win_overlay != null and _win_overlay.visible
+
+func close_victory_to_gallery() -> void:
+	_hide_victory_overlay()
+	_emit_gallery()
+
+func request_back() -> void:
+	cancel_active_drag()
+	_emit_gallery()
+
+func refresh_locale() -> void:
+	if _settings_btn != null:
+		_settings_btn.configure("settings", 50, tr("UI_SETTINGS"))
+	if _tip_ok_btn != null:
+		_tip_ok_btn.text = tr("UI_GOT_IT")
+	if _win_metric_stitches_title != null:
+		_win_metric_stitches_title.text = tr("UI_LOCKED_X")
+	if _win_replay_btn != null:
+		_win_replay_btn.text = tr("UI_REPLAY")
+	if _win_save_btn != null:
+		_win_save_btn.text = tr("UI_SAVE_HOOP")
+	if _win_gallery_btn != null:
+		_win_gallery_btn.text = tr("UI_GALLERY")
+	if not _active_level.is_empty():
+		if _is_daily:
+			_title_lbl.text = "%s · %s" % [tr("UI_DAILY_STAR"), String(_active_level["title"])]
+		_update_progress_pill(_board.count_locked_x(), _active_level["cells"].size())
+		if _board.placed_moves.is_empty():
+			_set_status(_level_subtitle(_active_level), CraftStyle.COL_INK_SOFT)
+		if _tip_banner.visible and not _active_tip_key.is_empty():
+			_tip_lbl.text = tr("UI_TIP_%s" % _active_tip_key.to_upper())
+		_rebuild_bobbins()
+		if _win_overlay.visible:
+			_refresh_victory_text()
+
+func _build_ui() -> void:
+	_outer = MarginContainer.new()
+	_outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_outer.add_theme_constant_override("margin_left", 16)
+	_outer.add_theme_constant_override("margin_right", 16)
+	_outer.add_theme_constant_override("margin_top", 12)
+	_outer.add_theme_constant_override("margin_bottom", 14)
+	add_child(_outer)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 10)
+	_outer.add_child(root)
+
+	# --- TOP HUD (Carved wooden disc buttons + Lora serif title) ---
+	var hud := HBoxContainer.new()
+	hud.add_theme_constant_override("separation", 10)
+	root.add_child(hud)
+
+	var back_btn := CraftIconButton.new()
+	back_btn.configure("back", 50, "Pattern Gallery")
+	back_btn.pressed.connect(func() -> void: _emit_gallery())
+	hud.add_child(back_btn)
+
+	var title_col := VBoxContainer.new()
+	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_col.clip_contents = true
+	title_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_col.add_theme_constant_override("separation", 1)
+	hud.add_child(title_col)
+
+	_title_lbl = Label.new()
+	_title_lbl.text = "01 · Crimson Diamond"
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.custom_minimum_size = Vector2(1, 0)
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	CraftStyle.apply_serif(_title_lbl, 25, CraftStyle.COL_INK)
+	title_col.add_child(_title_lbl)
+
+	_prog_lbl = Label.new()
+	_prog_lbl.text = "0 / 9 Stitches"
+	_prog_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_prog_lbl.custom_minimum_size = Vector2(1, 0)
+	_prog_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	CraftStyle.apply_ui(_prog_lbl, 20, CraftStyle.COL_INK_SOFT, true)
+	title_col.add_child(_prog_lbl)
+
+	_hint_btn = CraftIconButton.new()
+	_hint_btn.configure("hint", 50, "Place a help thread (max 3)")
+	_hint_btn.pressed.connect(_on_hint_pressed)
+	hud.add_child(_hint_btn)
+
+	var reset_btn := CraftIconButton.new()
+	reset_btn.configure("reset", 50, "Restart pattern")
+	reset_btn.pressed.connect(func() -> void:
+		if _progress != null:
+			_progress.clear_in_progress(_progress_key())
+		_load_level_dict(_active_level, false)
+	)
+	hud.add_child(reset_btn)
+
+	_settings_btn = CraftIconButton.new()
+	_settings_btn.configure("settings", 50, tr("UI_SETTINGS"))
+	_settings_btn.pressed.connect(func() -> void: settings_requested.emit())
+	hud.add_child(_settings_btn)
+
+	# --- DIEGETIC FIRST-TIME MECHANIC TIP RIBBON (non-blocking, auto-dismisses on stitch!) ---
+	_tip_banner = PanelContainer.new()
+	_tip_banner.visible = false
+	_tip_banner.add_theme_stylebox_override("panel", CraftStyle.make_panel(Color("#FCF5E6"), CraftStyle.COL_GOLD, 16, 2, 4, 0.16, 14, 8))
+	root.add_child(_tip_banner)
+
+	var tip_row := HBoxContainer.new()
+	tip_row.add_theme_constant_override("separation", 10)
+	tip_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tip_banner.add_child(tip_row)
+
+	_tip_lbl = Label.new()
+	_tip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	CraftStyle.apply_ui(_tip_lbl, 21, CraftStyle.COL_INK, true)
+	tip_row.add_child(_tip_lbl)
+
+	_tip_ok_btn = Button.new()
+	_tip_ok_btn.text = tr("UI_GOT_IT")
+	_tip_ok_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	CraftStyle.style_secondary_btn(_tip_ok_btn, 50, 20)
+	_tip_ok_btn.custom_minimum_size = Vector2(104, 50)
+	_tip_ok_btn.pressed.connect(_dismiss_tip)
+	tip_row.add_child(_tip_ok_btn)
+
+	# --- MAIN PLAYFIELD (Single adaptive BoxContainer: Portrait vertical <-> Landscape horizontal) ---
+	_play_split = BoxContainer.new()
+	_play_split.vertical = true
+	_play_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_play_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_play_split.add_theme_constant_override("separation", 10)
+	root.add_child(_play_split)
+
+	_board = HoopBoard.new()
+	_board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_board.stroke_placed.connect(_on_stroke_placed)
+	_board.stroke_unpicked.connect(_on_stroke_unpicked)
+	_board.stroke_rejected.connect(_on_stroke_rejected)
+	_board.level_completed.connect(_on_level_completed)
+	_play_split.add_child(_board)
+
+	# Thread Tray (Open maple desk in Portrait / Framed Linen Tray Card in Landscape Tablets)
+	_tray_card = PanelContainer.new()
+	_tray_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tray_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_play_split.add_child(_tray_card)
+
+	_tray_vbox = VBoxContainer.new()
+	_tray_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tray_vbox.add_theme_constant_override("separation", 8)
+	_tray_card.add_child(_tray_vbox)
+
+	_status_lbl = Label.new()
+	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status_lbl.custom_minimum_size = Vector2(1, 0)
+	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	CraftStyle.apply_ui(_status_lbl, 23, CraftStyle.COL_INK_SOFT, true)
+	_tray_vbox.add_child(_status_lbl)
+
+	_dock_row = HBoxContainer.new()
+	_dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_dock_row.add_theme_constant_override("separation", 8)
+	_tray_vbox.add_child(_dock_row)
+
+	_bobbin_flow = HFlowContainer.new()
+	_bobbin_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bobbin_flow.alignment = FlowContainer.ALIGNMENT_CENTER
+	_bobbin_flow.add_theme_constant_override("h_separation", 8)
+	_bobbin_flow.add_theme_constant_override("v_separation", 8)
+	_dock_row.add_child(_bobbin_flow)
+
+	_undo_icon_btn = CraftIconButton.new()
+	_undo_icon_btn.configure("undo", 52, "Undo last thread")
+	_undo_icon_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_undo_icon_btn.pressed.connect(_on_undo_pressed)
+	_dock_row.add_child(_undo_icon_btn)
+
+	_undo_wide_btn = Button.new()
+	_undo_wide_btn.text = "Undo Thread"
+	_undo_wide_btn.visible = false
+	CraftStyle.style_secondary_btn(_undo_wide_btn, 50, 20)
+	_undo_wide_btn.pressed.connect(_on_undo_pressed)
+	_tray_vbox.add_child(_undo_wide_btn)
+
+	_build_victory_overlay()
+
+func _build_victory_overlay() -> void:
+	_win_overlay = ColorRect.new()
+	_win_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_win_overlay.color = CraftStyle.COL_SCRIM
+	_win_overlay.visible = false
+	add_child(_win_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_win_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(436, 0)
+	CraftStyle.style_card_surface(card, 26, 22)
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	card.add_child(vb)
+
+	_win_kicker_lbl = Label.new()
+	_win_kicker_lbl.text = tr("UI_PATTERN_COMPLETE")
+	_win_kicker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	CraftStyle.apply_ui(_win_kicker_lbl, 20, CraftStyle.COL_GOLD_TEXT, true)
+	vb.add_child(_win_kicker_lbl)
+
+	_win_title = Label.new()
+	_win_title.text = "Rombul"
+	_win_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	CraftStyle.apply_serif(_win_title, 32, CraftStyle.COL_INK)
+	vb.add_child(_win_title)
+
+	var win_trim_c := CenterContainer.new()
+	vb.add_child(win_trim_c)
+	var win_trim := StitchTrim.new()
+	win_trim.configure(CraftStyle.COL_CRIMSON, 5, "flourish", CraftStyle.COL_GOLD)
+	win_trim_c.add_child(win_trim)
+
+	_win_lore = Label.new()
+	_win_lore.text = ""
+	_win_lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_win_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	CraftStyle.apply_ui(_win_lore, 22, CraftStyle.COL_INK_SOFT, false)
+	vb.add_child(_win_lore)
+
+	var prev_center := CenterContainer.new()
+	vb.add_child(prev_center)
+
+	_win_preview = MiniPreview.new()
+	_win_preview.custom_minimum_size = Vector2(156, 156)
+	prev_center.add_child(_win_preview)
+
+	var metrics := HBoxContainer.new()
+	metrics.add_theme_constant_override("separation", 10)
+	vb.add_child(metrics)
+
+	var st_pair := _add_metric_tile_with_label(metrics, tr("UI_LOCKED_X"), "9")
+	_win_metric_stitches_title = st_pair["title"]
+	_win_metric_stitches = st_pair["val"]
+	var prog_pair := _add_metric_tile_with_label(metrics, tr("UI_GALLERY").to_upper(), "1 / 30")
+	_win_metric_progress_title = prog_pair["title"]
+	_win_metric_progress = prog_pair["val"]
+
+	_win_next_btn = StitchedCtaButton.new()
+	_win_next_btn.text = tr("UI_NEXT_PATTERN")
+	_win_next_btn.pressed.connect(func() -> void:
+		if not _is_daily:
+			var next_idx := LevelCatalog.next_index_in_collection(_current_idx)
+			if next_idx >= 0:
+				load_level(next_idx)
+				return
+		_hide_victory_overlay()
+		_emit_gallery()
+	)
+	vb.add_child(_win_next_btn)
+
+	var sec_row := HBoxContainer.new()
+	sec_row.add_theme_constant_override("separation", 10)
+	vb.add_child(sec_row)
+
+	_win_replay_btn = Button.new()
+	_win_replay_btn.text = tr("UI_REPLAY")
+	_win_replay_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	CraftStyle.style_secondary_btn(_win_replay_btn, 50, 20)
+	_win_replay_btn.pressed.connect(func() -> void:
+		if _progress != null:
+			_progress.clear_in_progress(_progress_key())
+		_load_level_dict(_active_level, false)
+	)
+	sec_row.add_child(_win_replay_btn)
+
+	_win_save_btn = Button.new()
+	_win_save_btn.text = tr("UI_SAVE_HOOP")
+	_win_save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	CraftStyle.style_secondary_btn(_win_save_btn, 50, 20)
+	_win_save_btn.pressed.connect(_on_save_hoop_pressed)
+	sec_row.add_child(_win_save_btn)
+
+	_win_gallery_btn = Button.new()
+	_win_gallery_btn.text = tr("UI_GALLERY")
+	_win_gallery_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	CraftStyle.style_secondary_btn(_win_gallery_btn, 50, 20)
+	_win_gallery_btn.pressed.connect(func() -> void:
+		_hide_victory_overlay()
+		_emit_gallery()
+	)
+	sec_row.add_child(_win_gallery_btn)
+
+func _emit_gallery() -> void:
+	if _is_daily or _active_level.is_empty():
+		gallery_requested.emit("")
+	else:
+		gallery_requested.emit(String(_active_level.get("collection", "romania")))
+
+func _add_metric_tile_with_label(parent: HBoxContainer, label_txt: String, val_txt: String) -> Dictionary:
+	var tile := PanelContainer.new()
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.add_theme_stylebox_override("panel", CraftStyle.make_panel(CraftStyle.COL_MAPLE, Color("#C8A776"), 16, 1, 0, 0.0, 12, 10))
+	parent.add_child(tile)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	tile.add_child(vb)
+
+	var lbl := Label.new()
+	lbl.text = label_txt
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	CraftStyle.apply_ui(lbl, 20, CraftStyle.COL_INK_SOFT, true)
+	vb.add_child(lbl)
+
+	var val := Label.new()
+	val.text = val_txt
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	CraftStyle.apply_serif(val, 28, CraftStyle.COL_INK)
+	vb.add_child(val)
+	return {"title": lbl, "val": val}
+
+func _rebuild_bobbins(force_recreate: bool = false) -> void:
+	if _board.level.is_empty():
+		return
+	var groups: Array = _board.level["bobbin_groups"]
+	var need_recreate := force_recreate or _bobbin_btns.size() != groups.size()
+	if not need_recreate:
+		for g in groups:
+			var bkey: String = g["key"]
+			if not _bobbin_btns.has(bkey) or not is_instance_valid(_bobbin_btns[bkey]):
+				need_recreate = true
+				break
+	if need_recreate:
+		for child in _bobbin_flow.get_children():
+			child.queue_free()
+		_bobbin_btns.clear()
+		for g in groups:
+			var bkey: String = g["key"]
+			var left: int = int(_board.remaining.get(bkey, 0))
+			var b := BobbinButton.new()
+			b.configure(bkey, String(g["color"]), int(g["len"]), left, _board.selected_key == bkey)
+			b.pressed.connect(func() -> void:
+				_board.set_selected_bobbin(bkey)
+				if _audio:
+					_audio.play_bobbin()
+				_rebuild_bobbins()
+			)
+			_bobbin_flow.add_child(b)
+			_bobbin_btns[bkey] = b
+	else:
+		for g in groups:
+			var bkey: String = g["key"]
+			var left: int = int(_board.remaining.get(bkey, 0))
+			var b: BobbinButton = _bobbin_btns[bkey]
+			b.configure(bkey, String(g["color"]), int(g["len"]), left, _board.selected_key == bkey)
+	var can_u := _board.can_undo()
+	_undo_icon_btn.disabled = not can_u
+	_undo_icon_btn.set_badge("1" if can_u else "")
+	_undo_wide_btn.disabled = not can_u
+	if can_u:
+		_undo_wide_btn.text = tr("UI_UNDO_ARMED")
+	elif _board.placed_moves.is_empty():
+		_undo_wide_btn.text = tr("UI_UNDO")
+	else:
+		_undo_wide_btn.text = tr("UI_UNDO_USED")
+	if _hint_btn != null:
+		_hint_btn.set_badge(str(_board.hints_remaining))
+		_hint_btn.disabled = _board.won or _board.hints_remaining <= 0
+
+func _update_progress_pill(locked: int, total: int) -> void:
+	var mech := String(_active_level.get("mechanic", "classic"))
+	var sym := String(_active_level.get("symmetry", "none"))
+	var suffix := ""
+	if mech == "beads":
+		suffix = " · %s" % tr("UI_BADGE_BEADS").capitalize()
+	elif sym == "quad":
+		suffix = " · 4x"
+	elif sym == "mirror" or mech == "mirror":
+		suffix = " · 2x"
+	_prog_lbl.text = tr("UI_STITCHES_HUD") % [locked, total, suffix]
+
+func _set_status(msg: String, col: Color) -> void:
+	_status_lbl.text = msg
+	_status_lbl.add_theme_color_override("font_color", col)
+
+func _on_stroke_placed(_bkey: String, lock_count: int, total_locked: int, total_cells: int) -> void:
+	_update_progress_pill(total_locked, total_cells)
+	if lock_count > 0:
+		if not _active_tip_key.is_empty():
+			_dismiss_tip()
+		var lmsg := tr("UI_STATUS_LOCKED_ONE") if lock_count == 1 else tr("UI_STATUS_LOCKED_MANY") % lock_count
+		_set_status(lmsg, CraftStyle.COL_GOOD)
+	else:
+		_set_status(tr("UI_STATUS_HALF"), CraftStyle.COL_INK_SOFT)
+	_rebuild_bobbins()
+	_save_mid_progress()
+
+func _refresh_mechanic_tip(lvl: Dictionary) -> void:
+	_active_tip_key = ""
+	_tip_banner.visible = false
+	if _progress == null:
+		return
+	var sym := String(lvl.get("symmetry", "none"))
+	var mech := String(lvl.get("mechanic", "classic"))
+	var has_fil: bool = not lvl.get("filigree", {}).is_empty() or not lvl.get("knots", {}).is_empty()
+	var key := ""
+	var text := ""
+	if sym == "quad" and not _progress.has_seen_tip("quad"):
+		key = "quad"
+		text = tr("UI_TIP_QUAD")
+	elif sym == "mirror" and not _progress.has_seen_tip("mirror"):
+		key = "mirror"
+		text = tr("UI_TIP_MIRROR")
+	elif mech == "beads" and not _progress.has_seen_tip("beads"):
+		key = "beads"
+		text = tr("UI_TIP_BEADS")
+	elif has_fil and not _progress.has_seen_tip("filigree"):
+		key = "filigree"
+		text = tr("UI_TIP_FILIGREE")
+	elif int(lvl.get("id", 0)) == 1 and not _progress.has_seen_tip("classic"):
+		key = "classic"
+		text = tr("UI_TIP_CLASSIC")
+
+	if not key.is_empty():
+		_active_tip_key = key
+		_tip_lbl.text = text
+		_tip_banner.visible = true
+
+func _dismiss_tip() -> void:
+	if not _active_tip_key.is_empty() and _progress != null:
+		_progress.mark_tip_seen(_active_tip_key)
+	_active_tip_key = ""
+	_tip_banner.visible = false
+
+func _set_victory_buttons_disabled(dis: bool) -> void:
+	if _win_next_btn != null: _win_next_btn.disabled = dis
+	if _win_replay_btn != null: _win_replay_btn.disabled = dis
+	if _win_save_btn != null: _win_save_btn.disabled = dis
+	if _win_gallery_btn != null: _win_gallery_btn.disabled = dis
+
+func _on_save_hoop_pressed() -> void:
+	if _active_level.is_empty():
+		return
+	_export_token += 1
+	var tok := _export_token
+	_set_victory_buttons_disabled(true)
+	_win_save_btn.text = tr("UI_SAVING")
+	var res: Dictionary = await HoopExporter.export_keepsake(self, _active_level, _last_win_stitches)
+	if not is_instance_valid(self) or not is_inside_tree() or _export_token != tok:
+		return
+	_set_victory_buttons_disabled(false)
+	if bool(res.get("ok", false)):
+		var loc := String(res.get("location", "app"))
+		_win_save_btn.text = tr("UI_SAVED_PICTURES") if (loc == "pictures" or loc == "web") else tr("UI_SAVED_FILES")
+	else:
+		_win_save_btn.text = tr("UI_SAVE_FAILED")
+
+func _on_stroke_unpicked(_bkey: String, total_locked: int, total_cells: int) -> void:
+	_update_progress_pill(total_locked, total_cells)
+	_set_status(tr("UI_STATUS_UNDID"), CraftStyle.COL_INK_SOFT)
+	_rebuild_bobbins()
+	_save_mid_progress()
+
+func _on_stroke_rejected(reason: String) -> void:
+	_set_status(reason, CraftStyle.COL_BAD)
+
+func _refresh_victory_text() -> void:
+	if _active_level.is_empty():
+		return
+	var lvl := _active_level
+	_win_title.text = String(lvl["title"])
+	var lore_txt := _level_lore(lvl)
+	_win_lore.text = lore_txt
+	_win_lore.visible = not lore_txt.is_empty()
+	if _is_daily:
+		_win_kicker_lbl.text = tr("UI_PATTERN_COMPLETE")
+		_win_kicker_lbl.add_theme_color_override("font_color", CraftStyle.COL_GOLD_TEXT)
+		_win_metric_progress_title.text = tr("UI_WORLD")
+		var solved_all := _progress.solved_count() if _progress != null else 0
+		_win_metric_progress.text = "%d / %d" % [solved_all, LevelCatalog.count()]
+		_win_next_btn.text = tr("UI_WORLD_COLLECTIONS_CTA")
+	else:
+		var cid := String(lvl.get("collection", "romania"))
+		var col := LevelCatalog.get_collection(cid)
+		var col_total := LevelCatalog.get_collection_levels(cid).size()
+		var col_solved := _progress.solved_count_for_collection(cid) if _progress != null else 0
+		var col_done := col_total > 0 and col_solved >= col_total
+		if col_done:
+			_win_kicker_lbl.text = tr("UI_COLLECTION_COMPLETE")
+			_win_kicker_lbl.add_theme_color_override("font_color", CraftStyle.COL_GOOD)
+		else:
+			_win_kicker_lbl.text = tr("UI_PATTERN_COMPLETE")
+			_win_kicker_lbl.add_theme_color_override("font_color", CraftStyle.COL_GOLD_TEXT)
+		var cname := _tr_or("COL_%s_NAME" % cid, String(col["name"]))
+		_win_metric_progress_title.text = cname.to_upper()
+		_win_metric_progress.text = "%d / %d" % [col_solved, col_total]
+		var has_next := LevelCatalog.next_index_in_collection(_current_idx) >= 0
+		_win_next_btn.text = tr("UI_NEXT_PATTERN") if has_next else tr("UI_VIEW_COLLECTION")
+
+func _on_level_completed(level_id: int, total_cells: int) -> void:
+	_last_win_stitches = _board.export_player_stitches()
+	if _progress != null:
+		_progress.clear_in_progress(_progress_key())
+		if _is_daily:
+			_progress.mark_daily_solved(String(_active_level.get("daily_key", "")), _last_win_stitches)
+		else:
+			_progress.mark_solved(level_id, _last_win_stitches)
+	_win_preview.configure(_active_level, true, true, true, _last_win_stitches)
+	_win_metric_stitches.text = str(total_cells)
+	_refresh_victory_text()
+	_set_victory_buttons_disabled(false)
+	_win_save_btn.text = tr("UI_SAVE_HOOP")
+	_win_overlay.visible = true
+
+func _on_undo_pressed() -> void:
+	_board.undo_last()
+
+func _on_hint_pressed() -> void:
+	var res: Dictionary = _board.apply_hint()
+	var msg := String(res.get("message", ""))
+	if not msg.is_empty():
+		var ok := bool(res.get("ok", false))
+		_set_status(msg, CraftStyle.COL_GOOD if ok else CraftStyle.COL_BAD)
+		_rebuild_bobbins()
+		if ok:
+			_save_mid_progress()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _play_split != null:
+		_update_orientation_layout()
+
+func _update_orientation_layout() -> void:
+	var want_landscape := size.x > size.y * 1.08 and size.x >= 720.0
+	if want_landscape == _is_landscape_layout:
+		return
+	_is_landscape_layout = want_landscape
+
+	_play_split.vertical = not want_landscape
+	_play_split.add_theme_constant_override("separation", 16 if want_landscape else 10)
+
+	if want_landscape:
+		_tray_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_tray_card.custom_minimum_size = Vector2(368, 0)
+		_tray_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		CraftStyle.style_card_surface(_tray_card, 22, 14)
+		_undo_icon_btn.visible = false
+		_undo_wide_btn.visible = true
+	else:
+		_tray_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tray_card.custom_minimum_size = Vector2(0, 0)
+		_tray_card.size_flags_vertical = Control.SIZE_SHRINK_END
+		_tray_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		_undo_icon_btn.visible = true
+		_undo_wide_btn.visible = false
