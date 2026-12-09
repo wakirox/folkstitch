@@ -1,4 +1,4 @@
-# Half-Stitch: Future Puzzle Mechanics Roadmap
+# Folkstitch: Future Puzzle Mechanics Roadmap
 
 Saved craft-authentic embroidery mechanics for future chapters and world collections (beyond Classic Cross-Stitch, Filigree & Knots, Gold Beads / Mărgele, 2x/4x Mirror, and Variegated Floss / Fir Înspicat):
 

@@ -259,6 +259,9 @@ func _test_reg_12() -> void:
 	_check(cfg.contains('application/additional_plist_content=""'), "iOS preset must not duplicate UIFileSharingEnabled in additional_plist_content")
 	var bad_apk_sdk := 'gradle_build/use_gradle_build=false\ngradle_build/export_format=0\ngradle_build/min_sdk="24"'
 	_check(not cfg.contains(bad_apk_sdk), "Non-Gradle APK presets must keep min_sdk empty")
+	_check(String(ProjectSettings.get_setting("application/config/name", "")) == "Folkstitch", "Project name must be Folkstitch")
+	_check(cfg.contains('package/unique_name="app.wakirox.folkstitch"'), "Android package ID must be app.wakirox.folkstitch")
+	_check(cfg.contains('application/bundle_identifier="app.wakirox.folkstitch"'), "iOS bundle ID must be app.wakirox.folkstitch")
 
 
 func _test_reg_13() -> void:

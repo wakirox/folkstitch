@@ -1,4 +1,4 @@
-# Perfetto trace configuration for Half-Stitch (com.wakirox.halfstitch)
+# Perfetto trace configuration for Folkstitch (app.wakirox.folkstitch)
 # Captures native heap allocations (heapprofd), process RSS/PSS, GPU memory,
 # and SurfaceFlinger frame timelines to verify both memory stability and
 # low_processor_mode + 60 FPS pacing on Android.
@@ -21,7 +21,7 @@ data_sources: {
         target_buffer: 0
         heapprofd_config {
             sampling_interval_bytes: 65536
-            process_cmdline: "com.wakirox.halfstitch"
+            process_cmdline: "app.wakirox.folkstitch"
             all_heaps: true
             continuous_dump_config {
                 dump_phase_ms: 2000
@@ -69,7 +69,7 @@ data_sources: {
         ftrace_config {
             atrace_categories: "gfx"
             atrace_categories: "view"
-            atrace_apps: "com.wakirox.halfstitch"
+            atrace_apps: "app.wakirox.folkstitch"
             ftrace_events: "gpu_mem/gpu_mem_total"
             ftrace_events: "mm_event/mm_event_record"
             ftrace_events: "kmem/rss_stat"

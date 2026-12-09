@@ -64,7 +64,7 @@ func _build_ui() -> void:
 	top_zone.add_child(_kicker_lbl)
 
 	var title := Label.new()
-	title.text = "Half-Stitch"
+	title.text = "Folkstitch"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	CraftStyle.apply_serif(title, 52, CraftStyle.COL_INK)
 	top_zone.add_child(title)

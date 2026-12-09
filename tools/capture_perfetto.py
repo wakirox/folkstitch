@@ -18,10 +18,10 @@ import re
 import subprocess
 import sys
 
-PKG = "com.wakirox.halfstitch"
+PKG = "app.wakirox.folkstitch"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_CFG = ROOT / "tools" / "perfetto_memory.pbtxt"
-REMOTE_TRACE = "/data/misc/perfetto-traces/half_stitch_mem.perfetto-trace"
+REMOTE_TRACE = "/data/misc/perfetto-traces/folkstitch_mem.perfetto-trace"
 
 
 def run(cmd: list[str], input_bytes: bytes | None = None, check: bool = True) -> subprocess.CompletedProcess:

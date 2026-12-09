@@ -1,4 +1,4 @@
-# Half-Stitch Engineering & Quality Rules
+# Folkstitch Engineering & Quality Rules
 
 ## Targets & Engine
 - **Engine**: Godot `4.7.2.stable` (GDScript 2.0, GL Compatibility renderer).
