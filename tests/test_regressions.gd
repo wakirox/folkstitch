@@ -61,6 +61,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_15_minipreview_shimmer_throttled", _test_reg_15)
 	await _run_test("test_reg_16_folklore_authenticity_and_no_trademarks", _test_reg_16)
 	await _run_test("test_reg_17_unique_world_pattern_geometries", _test_reg_17)
+	await _run_test("test_reg_18_variegated_floss_direction_and_mirror", _test_reg_18)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -390,4 +391,45 @@ func _test_reg_17() -> void:
 					if sym == "quad":
 						var c3 := String(cells.get(Vector2i(u_dim - 1 - u, v_dim - 1 - v), "."))
 						_check(c1 == c3, "Level #%d (quad) breaks 180 symmetry at (%d,%d)" % [int(lvl["id"]), u, v])
+	await _wait_frames(1)
+
+
+func _test_reg_18() -> void:
+	_check(LevelCatalog.is_variegated("RRYY"), "RRYY must be detected as variegated")
+	_check(not LevelCatalog.is_variegated("R"), "Single dye R must not be variegated")
+	_check(LevelCatalog.bobbin_key("YYRR", 4) == "RRYY:4", "Reversed variegated sequence must share canonical bobbin key")
+	_check(LevelCatalog.color_at("BYYR", 0) == "B" and LevelCatalog.color_at("BYYR", 3) == "R", "color_at must index sequence")
+
+	# Test directional orientation on #511 Fir Înspicat (clue is slash RRYY on col 0 -> (0,0)=R)
+	var lv511 := LevelCatalog.get_level_by_id(511)
+	_main.progress.in_progress.clear()
+	_main.show_play(int(lv511["global_idx"]))
+	await _wait_frames(2)
+	var board := _main.play_view._board
+	# Col 0 row 0 is R (from clue RRYY). Dragging RRRYYY backward from (0,5)->(0,0) puts Y at (0,0) -> MUST clash!
+	var bad_ev := board._evaluate_move(Vector2i(0, 5), 0, -1, 6, "RRRYYY")
+	_check(not bool(bad_ev["valid"]), "Reversed variegated swipe clashing with clue must be rejected")
+	# Dragging RRRYYY forward from (0,0)->(0,5) puts R at (0,0) -> MUST lock cleanly!
+	var good_ev := board._evaluate_move(Vector2i(0, 0), 0, 1, 6, "RRRYYY")
+	_check(bool(good_ev["valid"]) and int(good_ev["lock_count"]) == 1, "Correctly oriented variegated swipe must lock")
+
+	# Test mid-puzzle save/restore preserves variegated directional moves
+	board._commit_move("RRRYYY:6", good_ev, false)
+	var saved := board.export_in_progress_state()
+	board.load_level(lv511)
+	_check(board.restore_in_progress_state(saved), "Variegated mid-puzzle state must restore cleanly")
+	_check(board.count_locked_x() == 1, "Restored variegated state must preserve locked X count")
+	_main.progress.in_progress.clear()
+
+	# Verify all 5 Master III variegated levels (#511..#515, incl. beads & Twin Mirror) solve end-to-end
+	for lid: int in [511, 512, 513, 514, 515]:
+		var lvl := LevelCatalog.get_level_by_id(lid)
+		_check(bool(lvl.get("has_variegated", false)), "Level #%d must have has_variegated=true" % lid)
+		_main.show_play(int(lvl["global_idx"]))
+		await _wait_frames(1)
+		var b := _main.play_view._board
+		for _step in range(int(lvl["solution_strokes"].size())):
+			var res := b.apply_hint(true)
+			_check(bool(res["ok"]), "Variegated level #%d hint failed: %s" % [lid, String(res.get("message", ""))])
+		_check(b.won, "Variegated level #%d did not reach won=true" % lid)
 	await _wait_frames(1)

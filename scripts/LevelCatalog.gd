@@ -11,6 +11,32 @@ static var _cache: Array[Dictionary] = []
 static var _collections_cache: Array[Dictionary] = []
 static var _loaded: bool = false
 
+static func is_variegated(color_spec: String) -> bool:
+	return color_spec.length() > 1
+
+static func color_at(color_spec: String, idx: int) -> String:
+	if color_spec.length() <= 1:
+		return color_spec if color_spec.length() == 1 else "R"
+	return color_spec.substr(clampi(idx, 0, color_spec.length() - 1), 1)
+
+static func reverse_color(color_spec: String) -> String:
+	var n := color_spec.length()
+	if n <= 1:
+		return color_spec
+	var out := ""
+	for i in range(n - 1, -1, -1):
+		out += color_spec.substr(i, 1)
+	return out
+
+static func canon_bobbin_color(color_spec: String) -> String:
+	if color_spec.length() <= 1:
+		return color_spec
+	var rev := reverse_color(color_spec)
+	return color_spec if color_spec <= rev else rev
+
+static func bobbin_key(color_spec: String, length: int) -> String:
+	return "%s:%d" % [canon_bobbin_color(color_spec), length]
+
 static func _ensure_loaded() -> void:
 	if _loaded:
 		return
@@ -129,10 +155,17 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 	for s: Variant in raw.get("solution_strokes", []):
 		solution_strokes.append(_convert_stroke(s))
 
-	# Group bobbin tray counts by "color:len"
+	# Group bobbin tray counts by canonical "color:len" (supports both solid "R" and variegated "RRYY")
 	var counts: Dictionary = {}
+	var has_variegated := false
+	for c_st in clue_strokes:
+		if is_variegated(String(c_st["color"])):
+			has_variegated = true
 	for s in solution_strokes:
-		var bkey := "%s:%d" % [s["color"], s["len"]]
+		var c_str := String(s["color"])
+		if is_variegated(c_str):
+			has_variegated = true
+		var bkey := bobbin_key(c_str, int(s["len"]))
 		counts[bkey] = int(counts.get(bkey, 0)) + 1
 
 	var bobbin_groups: Array[Dictionary] = []
@@ -145,11 +178,17 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 			"total": int(counts[bkey]),
 		})
 	bobbin_groups.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ca: int = COLOR_ORDER.get(a["color"], 99)
-		var cb: int = COLOR_ORDER.get(b["color"], 99)
+		var va := is_variegated(String(a["color"]))
+		var vb := is_variegated(String(b["color"]))
+		if va != vb:
+			return not va
+		var ca: int = COLOR_ORDER.get(color_at(String(a["color"]), 0), 99)
+		var cb: int = COLOR_ORDER.get(color_at(String(b["color"]), 0), 99)
 		if ca != cb:
 			return ca < cb
-		return int(a["len"]) > int(b["len"])
+		if int(a["len"]) != int(b["len"]):
+			return int(a["len"]) > int(b["len"])
+		return String(a["color"]) < String(b["color"])
 	)
 
 	return {
@@ -173,6 +212,7 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		"clue_strokes": clue_strokes,
 		"solution_strokes": solution_strokes,
 		"bobbin_groups": bobbin_groups,
+		"has_variegated": has_variegated,
 	}
 
 static func _convert_stroke(s: Dictionary) -> Dictionary:

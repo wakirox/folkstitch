@@ -524,7 +524,13 @@ func _update_progress_pill(locked: int, total: int) -> void:
 	var mech := String(_active_level.get("mechanic", "classic"))
 	var sym := String(_active_level.get("symmetry", "none"))
 	var suffix := ""
-	if mech == "beads":
+	if mech == "variegated" or bool(_active_level.get("has_variegated", false)):
+		suffix = " · %s" % tr("UI_BADGE_VARIEGATED").capitalize()
+		if sym == "quad":
+			suffix += " · 4x"
+		elif sym == "mirror":
+			suffix += " · 2x"
+	elif mech == "beads":
 		suffix = " · %s" % tr("UI_BADGE_BEADS").capitalize()
 	elif sym == "quad":
 		suffix = " · 4x"
@@ -556,9 +562,13 @@ func _refresh_mechanic_tip(lvl: Dictionary) -> void:
 	var sym := String(lvl.get("symmetry", "none"))
 	var mech := String(lvl.get("mechanic", "classic"))
 	var has_fil: bool = not lvl.get("filigree", {}).is_empty() or not lvl.get("knots", {}).is_empty()
+	var has_variegated := bool(lvl.get("has_variegated", false)) or mech == "variegated"
 	var key := ""
 	var text := ""
-	if sym == "quad" and not _progress.has_seen_tip("quad"):
+	if has_variegated and not _progress.has_seen_tip("variegated"):
+		key = "variegated"
+		text = tr("UI_TIP_VARIEGATED")
+	elif sym == "quad" and not _progress.has_seen_tip("quad"):
 		key = "quad"
 		text = tr("UI_TIP_QUAD")
 	elif sym == "mirror" and not _progress.has_seen_tip("mirror"):

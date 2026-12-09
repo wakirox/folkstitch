@@ -22,6 +22,7 @@ const CHAPTER_KEYS := {
 	"Medina · Zellij Stars": "CH_Medina_Zellij_Stars",
 	"Master I · Split & Color Logic": "CH_Master_I_Split_Color_Logic",
 	"Master II · Grandmaster Loom": "CH_Master_II_Grandmaster_Loom",
+	"Master III · Variegated Floss": "CH_Master_III_Variegated_Floss",
 }
 
 var _progress: ProgressStore
@@ -186,14 +187,18 @@ func refresh() -> void:
 		var has_beads := false
 		var has_quad := false
 		var has_mirror := false
+		var has_variegated := false
 		for item: Variant in by_chapter[ch]:
 			var m := String(item["mechanic"])
+			if bool(item.get("has_variegated", false)) or m == "variegated": has_variegated = true
 			if m == "beads": has_beads = true
 			elif m == "quad": has_quad = true
 			elif m == "mirror": has_mirror = true
 
 		var badge_txt := ""
-		if has_quad and has_mirror:
+		if has_variegated:
+			badge_txt = tr("UI_BADGE_VARIEGATED")
+		elif has_quad and has_mirror:
 			badge_txt = tr("UI_BADGE_MIRROR_BOTH")
 		elif has_quad:
 			badge_txt = tr("UI_BADGE_QUAD")

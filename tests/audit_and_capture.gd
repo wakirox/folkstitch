@@ -35,7 +35,7 @@ func _run_all() -> void:
 	DirAccess.make_dir_recursive_absolute(_edge_dir)
 	print("=== 1. VERIFYING ALL 64 WORLD LEVELS (6 COLLECTIONS) + 14 DAILY STARS ===")
 	var all := LevelCatalog.get_all()
-	assert(all.size() == 64, "Expected 64 world levels, got %d" % all.size())
+	assert(all.size() == 69, "Expected 69 world levels, got %d" % all.size())
 	assert(LevelCatalog.get_collections().size() == 6, "Expected 6 collections")
 
 	var main_scene := load("res://scenes/Main.tscn") as PackedScene
@@ -378,6 +378,18 @@ func _run_all() -> void:
 	main.show_play(ma06_idx)
 	await _capture(Vector2i(940, 820), _edge_dir, "e18_fold_inner_landscape_play.png", main)
 
+	# E19: Variegated Floss (Master III #513 Tri-Tone Loom) - Multi-band bobbins + live variegated drag preview + tip banner
+	var ma13_idx := int(LevelCatalog.get_level_by_id(513)["global_idx"])
+	main.progress.seen_tips.erase("variegated")
+	main.progress.in_progress.clear()
+	main.show_play(ma13_idx)
+	await _wait_frames(3)
+	main.play_view._board.apply_hint(true)
+	main.play_view._board.apply_hint(true)
+	main.play_view._board.set_demo_drag(Vector2i(1, 5), 0, -1, "BBYYRR:6")
+	await _capture(Vector2i(540, 960), _edge_dir, "e19_variegated_floss_drag_540.png", main)
+	main.play_view._board.clear_demo_drag()
+
 	print("\n=== SUMMARY ===")
 	for row in _audit_rows:
 		print("  " + row)
@@ -385,7 +397,7 @@ func _run_all() -> void:
 	if _total_issues > 0:
 		quit(2)
 	else:
-		print("ALL 64 WORLD LEVELS + 14 DAILIES + 7 LANGUAGES + 24 SHOWCASE, EDGE-CASE & FOLDABLE AUDITS PASSED!")
+		print("ALL 69 WORLD LEVELS + 14 DAILIES + 7 LANGUAGES + 25 SHOWCASE, EDGE-CASE & FOLDABLE AUDITS PASSED!")
 		quit(0)
 
 func _find_scroll(node: Node) -> ScrollContainer:

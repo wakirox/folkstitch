@@ -260,11 +260,20 @@ func undo_last() -> String:
 	return bkey
 
 func _color_name(color_code: String) -> String:
-	var key := "COLOR_%s" % color_code
-	var translated := tr(key)
-	if translated != key:
-		return translated
-	return String(CraftStyle.THREAD_PALETTE.get(color_code, CraftStyle.THREAD_PALETTE["R"])["name"])
+	if not LevelCatalog.is_variegated(color_code):
+		var key := "COLOR_%s" % color_code
+		var translated := tr(key)
+		if translated != key:
+			return translated
+		return String(CraftStyle.THREAD_PALETTE.get(color_code, CraftStyle.THREAD_PALETTE["R"])["name"])
+	var parts: PackedStringArray = []
+	var prev := ""
+	for i in range(color_code.length()):
+		var ch := color_code.substr(i, 1)
+		if ch != prev:
+			prev = ch
+			parts.append(_color_name(ch))
+	return "/".join(parts)
 
 func apply_hint(ignore_limit: bool = false) -> Dictionary:
 	if won or level.is_empty():
@@ -274,23 +283,30 @@ func apply_hint(ignore_limit: bool = false) -> Dictionary:
 			_audio.play_reject()
 		return {"ok": false, "message": tr("UI_HINT_NONE") % MAX_HINTS}
 	for sol: Variant in level["solution_strokes"]:
-		var bkey := "%s:%d" % [sol["color"], sol["len"]]
+		var sol_col := String(sol["color"])
+		var sol_len := int(sol["len"])
+		var canon_col := LevelCatalog.canon_bobbin_color(sol_col)
+		var bkey := "%s:%d" % [canon_col, sol_len]
 		if int(remaining.get(bkey, 0)) <= 0:
 			continue
 		var ax := String(sol["axis"])
 		var ev: Dictionary
-		if ax == "knot" or int(sol["len"]) == 1:
-			ev = _evaluate_knot_move(sol["cells"][0], String(sol["color"]))
+		if ax == "knot" or sol_len == 1:
+			ev = _evaluate_knot_move(sol["cells"][0], canon_col)
 		else:
-			var du := 1 if ax == "slash" else 0
-			var dv := 1 if ax == "bslash" else 0
-			ev = _evaluate_move(sol["cells"][0], du, dv, int(sol["len"]), String(sol["color"]))
+			var scells: Array = sol["cells"]
+			var use_rev := (sol_col != canon_col)
+			var start_c: Vector2i = scells[scells.size() - 1] if use_rev else scells[0]
+			var next_c: Vector2i = scells[scells.size() - 2] if use_rev else scells[1]
+			var du := clampi(next_c.x - start_c.x, -1, 1)
+			var dv := clampi(next_c.y - start_c.y, -1, 1)
+			ev = _evaluate_move(start_c, du, dv, sol_len, canon_col)
 		if ev["valid"]:
 			selected_key = bkey
 			if not ignore_limit:
 				hints_remaining -= 1
 			_commit_move(bkey, ev, true)
-			return {"ok": true, "message": tr("UI_HINT_PLACED") % [_color_name(String(sol["color"])), int(sol["len"]), hints_remaining]}
+			return {"ok": true, "message": tr("UI_HINT_PLACED") % [_color_name(canon_col), sol_len, hints_remaining]}
 	if _audio:
 		_audio.play_reject()
 	return {"ok": false, "message": tr("UI_HINT_BLOCKED")}
@@ -528,16 +544,21 @@ func _expand_symmetric_strokes(primary_axis: String, primary_cells: Array[Vector
 	return out
 
 func _apply_stroke_to_occ(occ: Dictionary, axis: String, cells: Array, meta: Dictionary) -> void:
+	var color_spec := String(meta["color"])
 	if axis == "knot":
-		for c: Vector2i in cells:
-			occ[c]["slash"] = meta
-			occ[c]["bslash"] = meta
+		for i in range(cells.size()):
+			var c: Vector2i = cells[i]
+			var cell_meta := {"color": LevelCatalog.color_at(color_spec, i)}
+			occ[c]["slash"] = cell_meta
+			occ[c]["bslash"] = cell_meta
 		return
 	var other_axis := "bslash" if axis == "slash" else "slash"
-	for c: Vector2i in cells:
-		occ[c][axis] = meta
+	for i in range(cells.size()):
+		var c: Vector2i = cells[i]
+		var cell_meta := {"color": LevelCatalog.color_at(color_spec, i)}
+		occ[c][axis] = cell_meta
 		if _filigree_auto_axis(c) == other_axis and occ[c][other_axis] == null:
-			occ[c][other_axis] = meta
+			occ[c][other_axis] = cell_meta
 
 func _get_occupancy() -> Dictionary:
 	if not _occ_dirty:
@@ -637,7 +658,10 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 	for st in candidate_strokes:
 		var axis: String = st["axis"]
 		var other_axis := "bslash" if axis == "slash" else "slash"
-		for c: Variant in st["cells"]:
+		var st_cells: Array = st["cells"]
+		for idx in range(st_cells.size()):
+			var c: Vector2i = st_cells[idx]
+			var cell_col := LevelCatalog.color_at(color, idx)
 			if not level["cells"].has(c):
 				if valid:
 					valid = false
@@ -666,12 +690,12 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 				continue
 			if auto_ax == other_axis:
 				# Thin 1-stitch-wide filigree line auto-crosses cleanly into a plump X!
-				entry[axis] = {"color": color}
-				entry[other_axis] = {"color": color}
+				entry[axis] = {"color": cell_col}
+				entry[other_axis] = {"color": cell_col}
 				lock_count += 1
 				continue
 			if entry[other_axis] != null:
-				var same_col: bool = String(entry[other_axis]["color"]) == color
+				var same_col: bool = String(entry[other_axis]["color"]) == cell_col
 				if not same_col and not _is_bead(c):
 					if valid:
 						valid = false
@@ -679,7 +703,7 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 						bad_cell = c
 				else:
 					lock_count += 1
-			entry[axis] = {"color": color}
+			entry[axis] = {"color": cell_col}
 
 	return {
 		"valid": valid,
@@ -1024,8 +1048,11 @@ func _draw() -> void:
 	var drawn_under: Dictionary = {}
 	for clue: Variant in level["clue_strokes"]:
 		var cax := String(clue["axis"])
-		var ccol := String(clue["color"])
-		for c: Variant in clue["cells"]:
+		var ccol_spec := String(clue["color"])
+		var ccells: Array = clue["cells"]
+		for ci in range(ccells.size()):
+			var c: Vector2i = ccells[ci]
+			var ccol := LevelCatalog.color_at(ccol_spec, ci)
 			var cp := _cell_to_screen(c)
 			if cax == "knot":
 				_draw_floss_stitch(cp, leg_len, leg_w, "slash", ccol, 1.0, false, false)
@@ -1061,6 +1088,7 @@ func _draw() -> void:
 				if t <= 0.0:
 					continue
 				var cell: Vector2i = st["cells"][i]
+				var cell_col := LevelCatalog.color_at(mcol, i)
 				var p := _cell_to_screen(cell)
 				var pop := 1.0 if t >= 1.0 else (0.74 + 0.34 * sin(t * PI * 0.72))
 				var glow := false
@@ -1069,13 +1097,13 @@ func _draw() -> void:
 					glow = absf(_win_wave_t - dist * 1.15) < 0.24
 				var alpha := minf(1.0, t * 1.4)
 				if st_ax == "knot":
-					_draw_floss_stitch(p, leg_len * pop, leg_w * pop, "slash", mcol, alpha, glow, false)
-					_draw_floss_stitch(p, leg_len * pop, leg_w * pop, "bslash", mcol, alpha, glow, true)
+					_draw_floss_stitch(p, leg_len * pop, leg_w * pop, "slash", cell_col, alpha, glow, false)
+					_draw_floss_stitch(p, leg_len * pop, leg_w * pop, "bslash", cell_col, alpha, glow, true)
 				else:
 					var is_over_leg: bool = drawn_under.has(cell)
-					_draw_floss_stitch(p, leg_len * pop, leg_w * pop, st_ax, mcol, alpha, glow, is_over_leg)
+					_draw_floss_stitch(p, leg_len * pop, leg_w * pop, st_ax, cell_col, alpha, glow, is_over_leg)
 					if _filigree_auto_axis(cell) == other_ax:
-						_draw_floss_stitch(p, leg_len * pop, leg_w * pop, other_ax, mcol, alpha, glow, true)
+						_draw_floss_stitch(p, leg_len * pop, leg_w * pop, other_ax, cell_col, alpha, glow, true)
 				drawn_under[cell] = true
 
 	# 3b. Draw ALL Gold Beads (Mărgele) solidly ON TOP at every state (empty, half-stitched, or locked)
@@ -1100,7 +1128,9 @@ func _draw() -> void:
 				draw_line(first_pt, last_pt, ribbon_col, _step * 0.88, true)
 
 			var other_axis := "bslash" if st_ax == "slash" else "slash"
-			for c: Variant in cells:
+			for ci in range(cells.size()):
+				var c: Vector2i = cells[ci]
+				var cell_col := LevelCatalog.color_at(pcol, ci)
 				var p := _cell_to_screen(c)
 				var in_bounds: bool = level["cells"].has(c)
 				var will_lock := false
@@ -1110,17 +1140,17 @@ func _draw() -> void:
 					else:
 						var e: Dictionary = occ[c]
 						if e[other_axis] != null:
-							will_lock = (String(e[other_axis]["color"]) == pcol) or _is_bead(c)
+							will_lock = (String(e[other_axis]["color"]) == cell_col) or _is_bead(c)
 				if will_lock:
 					draw_circle(p, _step * 0.48, Color(0.98, 0.82, 0.36, 0.46))
 				if in_bounds:
 					if st_ax == "knot":
-						_draw_floss_stitch(p, leg_len, leg_w, "slash", pcol, 0.90 if valid else 0.36, will_lock, false)
-						_draw_floss_stitch(p, leg_len, leg_w, "bslash", pcol, 0.90 if valid else 0.36, will_lock, true)
+						_draw_floss_stitch(p, leg_len, leg_w, "slash", cell_col, 0.90 if valid else 0.36, will_lock, false)
+						_draw_floss_stitch(p, leg_len, leg_w, "bslash", cell_col, 0.90 if valid else 0.36, will_lock, true)
 					else:
-						_draw_floss_stitch(p, leg_len, leg_w, st_ax, pcol, 0.88 if valid else 0.36, will_lock, will_lock)
+						_draw_floss_stitch(p, leg_len, leg_w, st_ax, cell_col, 0.88 if valid else 0.36, will_lock, will_lock)
 						if valid and _filigree_auto_axis(c) == other_axis:
-							_draw_floss_stitch(p, leg_len, leg_w, other_axis, pcol, 0.88, true, true)
+							_draw_floss_stitch(p, leg_len, leg_w, other_axis, cell_col, 0.88, true, true)
 				if not valid and Vector2i(_drag_preview["bad_cell"]) == c:
 					draw_arc(p, _step * 0.44, 0.0, TAU, 24, CraftStyle.COL_BAD, 2.6)
 
@@ -1164,9 +1194,14 @@ func _draw_drag_callout(valid: bool, color_code: String, length: int, locks: int
 	_callout_sb.border_color = CraftStyle.COL_GOOD if (valid and locks > 0) else (CraftStyle.COL_GOLD if valid else CraftStyle.COL_BAD)
 	draw_style_box(_callout_sb, rect)
 
-	var pal: Dictionary = CraftStyle.THREAD_PALETTE.get(color_code, CraftStyle.THREAD_PALETTE["R"])
+	var first_col := LevelCatalog.color_at(color_code, 0)
+	var last_col := LevelCatalog.color_at(color_code, color_code.length() - 1)
+	var pal: Dictionary = CraftStyle.THREAD_PALETTE.get(first_col, CraftStyle.THREAD_PALETTE["R"])
 	var dot_c := Vector2(rect.position.x + 15.0, rect.get_center().y)
 	draw_circle(dot_c, 6.0, pal["main"] if valid else CraftStyle.COL_BAD)
+	if valid and LevelCatalog.is_variegated(color_code) and last_col != first_col:
+		var pal2: Dictionary = CraftStyle.THREAD_PALETTE.get(last_col, CraftStyle.THREAD_PALETTE["Y"])
+		draw_circle(dot_c + Vector2(3.5, 0.0), 4.2, pal2["main"])
 	draw_arc(dot_c, 6.0, 0.0, TAU, 14, CraftStyle.COL_INK, 1.2, true)
 	var text_col := CraftStyle.COL_GOOD if (valid and locks > 0) else (CraftStyle.COL_INK if valid else CraftStyle.COL_BAD)
 	draw_string(fnt, Vector2(rect.position.x + 26.0, rect.get_center().y + fsz * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, text_col)
@@ -1236,7 +1271,8 @@ func _draw_swipe_needle(first_pt: Vector2, last_pt: Vector2, color_code: String,
 	var needle_center := last_pt + dir * (n_len * 0.34 + bob) + perp * (-n_h * 0.15)
 	var eye_pos := needle_center - dir * (n_len * 0.38)
 
-	var pal: Dictionary = CraftStyle.THREAD_PALETTE[color_code]
+	var tail_col := LevelCatalog.color_at(color_code, color_code.length() - 1)
+	var pal: Dictionary = CraftStyle.THREAD_PALETTE.get(tail_col, CraftStyle.THREAD_PALETTE["R"])
 	var ctrl := (eye_pos + last_pt) * 0.5 + perp * (16.0 + sin(_time_sec * 5.0) * 2.6)
 	var tail_end := eye_pos - dir * (n_len * 0.52) + perp * 20.0
 	var tail_ctrl := eye_pos - dir * (n_len * 0.26) - perp * 9.0

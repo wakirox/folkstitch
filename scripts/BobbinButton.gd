@@ -31,11 +31,25 @@ func configure(bkey: String, color_code: String, length: int, count: int, select
 	custom_minimum_size = Vector2(78, 96)
 	flat = true
 	focus_mode = Control.FOCUS_NONE
-	var cname := tr("COLOR_%s" % color_code)
-	if cname == "COLOR_%s" % color_code:
-		cname = String(CraftStyle.THREAD_PALETTE[color_code]["name"])
+	var cname := _format_color_label(color_code)
 	tooltip_text = "%s · %d (x%d)" % [cname, length, count]
 	queue_redraw()
+
+func _format_color_label(color_code: String) -> String:
+	if not LevelCatalog.is_variegated(color_code):
+		var key := "COLOR_%s" % color_code
+		var t := tr(key)
+		return t if t != key else String(CraftStyle.THREAD_PALETTE.get(color_code, CraftStyle.THREAD_PALETTE["R"])["name"])
+	var parts: PackedStringArray = []
+	var prev := ""
+	for i in range(color_code.length()):
+		var ch := color_code.substr(i, 1)
+		if ch != prev:
+			prev = ch
+			var key := "COLOR_%s" % ch
+			var t := tr(key)
+			parts.append(t if t != key else String(CraftStyle.THREAD_PALETTE.get(ch, CraftStyle.THREAD_PALETTE["R"])["name"]))
+	return "/".join(parts)
 
 func _draw() -> void:
 	var w := size.x
@@ -43,7 +57,8 @@ func _draw() -> void:
 	var lift := -6.0 if (is_selected and remaining_count > 0) else 0.0
 	var alpha := 1.0 if remaining_count > 0 else 0.34
 
-	var bob_tex := FlossAtlas.get_bobbin_texture(thread_color)
+	var base_col := LevelCatalog.color_at(thread_color, 0)
+	var bob_tex := FlossAtlas.get_bobbin_texture(base_col)
 	var sil_tex := FlossAtlas.get_bobbin_silhouette()
 	var aspect := float(bob_tex.get_width()) / float(bob_tex.get_height())
 	var draw_h := h - 10.0
@@ -65,8 +80,11 @@ func _draw() -> void:
 		var glow_rect := Rect2(body.position - Vector2(pad_x, pad_y), body.size + Vector2(pad_x * 2.0, pad_y * 2.0))
 		draw_texture_rect(FlossAtlas.get_bobbin_glow(), glow_rect, false)
 
-	# Crisp transparent-alpha maple bobbin + wrapped 6-strand cotton floss
-	draw_texture_rect(bob_tex, body, false, Color(1, 1, 1, alpha))
+	# Crisp transparent-alpha maple bobbin + wrapped 6-strand cotton floss (solid or multi-band variegated!)
+	if not LevelCatalog.is_variegated(thread_color):
+		draw_texture_rect(bob_tex, body, false, Color(1, 1, 1, alpha))
+	else:
+		_draw_variegated_bobbin(body, alpha)
 
 	# Crisp burned/inked diagonal length numeral centered on the blank top maple flange
 	var font := CraftStyle.font_ui_bold()
@@ -101,4 +119,50 @@ func _draw() -> void:
 		-1,
 		bsize,
 		CraftStyle.COL_INK_LIGHT
+	)
+
+func _draw_variegated_bobbin(body: Rect2, alpha: float) -> void:
+	# Wound floss spans y=[0.217..0.793] on the 256x304 maple bobbin sprites.
+	# Draw top flange from start color, proportional thread waist bands in sequence, and bottom tail from end color.
+	var waist_top := 0.217
+	var waist_bot := 0.793
+	var n := thread_color.length()
+	var first_tex := FlossAtlas.get_bobbin_texture(LevelCatalog.color_at(thread_color, 0))
+	var last_tex := FlossAtlas.get_bobbin_texture(LevelCatalog.color_at(thread_color, n - 1))
+	var tw := float(first_tex.get_width())
+	var th := float(first_tex.get_height())
+	var tint := Color(1, 1, 1, alpha)
+
+	# Top maple flange
+	draw_texture_rect_region(
+		first_tex,
+		Rect2(body.position.x, body.position.y, body.size.x, body.size.y * waist_top),
+		Rect2(0.0, 0.0, tw, th * waist_top),
+		tint
+	)
+	# Multi-band wound floss waist
+	var prev_ch := ""
+	for i in range(n):
+		var ch := LevelCatalog.color_at(thread_color, i)
+		var t0 := waist_top + (waist_bot - waist_top) * (float(i) / float(n))
+		var t1 := waist_top + (waist_bot - waist_top) * (float(i + 1) / float(n))
+		var tex := FlossAtlas.get_bobbin_texture(ch)
+		draw_texture_rect_region(
+			tex,
+			Rect2(body.position.x, body.position.y + body.size.y * t0, body.size.x, body.size.y * (t1 - t0) + 0.5),
+			Rect2(0.0, th * t0, tw, th * (t1 - t0)),
+			tint
+		)
+		if i > 0 and ch != prev_ch:
+			var seam_y := body.position.y + body.size.y * t0
+			var x0 := body.position.x + body.size.x * 0.14
+			var x1 := body.position.x + body.size.x * 0.86
+			draw_line(Vector2(x0, seam_y), Vector2(x1, seam_y), Color(0.14, 0.08, 0.03, 0.48 * alpha), 1.6)
+		prev_ch = ch
+	# Bottom maple flange + matching end-color tucked thread tail
+	draw_texture_rect_region(
+		last_tex,
+		Rect2(body.position.x, body.position.y + body.size.y * waist_bot, body.size.x, body.size.y * (1.0 - waist_bot)),
+		Rect2(0.0, th * waist_bot, tw, th * (1.0 - waist_bot)),
+		tint
 	)
