@@ -62,3 +62,16 @@ Apple is strict on metadata, compliance flags, and icons. Here is everything ver
 - [ ] **Content Rating (IARC):** Complete questionnaire -> receives **Everyone / PEGI 3**.
 - [ ] **Closed Testing (Personal Accounts Created After Nov 13, 2023):** If your Play Console account is a newer personal account, Google requires **12 opted-in testers on real Android devices for 14 consecutive days** in a Closed Test track before applying for Production access. (Organization accounts skip this gate.)
 - [ ] **Localized Listings:** Paste the 7-language titles, short descriptions, and full descriptions from `store/STORE_COPY_7_LANGUAGES.md`.
+
+---
+
+## 4. Post-Launch WordPress Updates (`www.wakirox.app`)
+
+Already live:
+- [x] English post (`https://www.wakirox.app/folkstitch/`, Post `1701`, category `Apps`, WebP assets `1704..1715`)
+- [x] Privacy Policy `#folkstitch` anchors added to EN (`Page 1511`) and IT (`Page 1519`)
+
+Once App Store & Google Play links are live:
+- [ ] **Link Italian Translation (Polylang):** In WP Admin -> Posts -> Post `1701` (`Folkstitch`), click `+` under the Italian flag (`IT`) to create the linked Italian post (category `App`, slug `folkstitch-gioco`), then fill in the Italian blocks + `/it/informativa-privacy/#folkstitch` link + store badges via WP REST API.
+- [ ] **Add Store Badges to `/folkstitch/` & `/it/folkstitch-gioco/`:** Insert the App Store (`media 1496`) and Google Play (`media 1498`) badges, `store-links`, and JSON-LD `downloadUrl`.
+- [ ] **Add Folkstitch to Homepage Apps List (`Page 1509` EN & `Page 1518` IT):** Append a Folkstitch `.app-card` block inside `#apps` (icon `1704`, peek screenshot `1706`, link to `/folkstitch/` / `/it/folkstitch-gioco/`) and add Folkstitch to the homepage JSON-LD `"owns"` array on both pages.
