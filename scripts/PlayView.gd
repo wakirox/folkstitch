@@ -554,7 +554,11 @@ func _update_progress_pill(locked: int, total: int) -> void:
 		suffix = " · 4x"
 	elif sym == "mirror" or mech == "mirror":
 		suffix = " · 2x"
-	_prog_lbl.text = tr("UI_STITCHES_HUD") % [locked, total, suffix]
+	var vp_w := size.x if size.x > 0.0 else get_viewport_rect().size.x
+	if vp_w > 0.0 and vp_w < 640.0 and not suffix.is_empty():
+		_prog_lbl.text = "%d/%d%s" % [locked, total, suffix]
+	else:
+		_prog_lbl.text = tr("UI_STITCHES_HUD") % [locked, total, suffix]
 
 func _set_status(msg: String, col: Color) -> void:
 	_status_lbl.text = msg
@@ -684,6 +688,8 @@ func _on_hint_pressed() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _play_split != null:
 		_update_orientation_layout()
+		if not _active_level.is_empty() and _board != null:
+			_update_progress_pill(_board.count_locked_x(), _active_level["cells"].size())
 
 func _update_orientation_layout() -> void:
 	var want_landscape := size.x > size.y * 1.08 and size.x >= 720.0
