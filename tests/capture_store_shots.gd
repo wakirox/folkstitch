@@ -41,6 +41,7 @@ func _run() -> void:
 
 	var profiles := [
 		{"name": "iphone69", "sz": Vector2i(880, 1912)},
+		{"name": "iphone_duo", "sz": Vector2i(1338, 1902)},
 		{"name": "phone", "sz": Vector2i(1080, 1920)},
 		{"name": "ipad", "sz": Vector2i(1536, 2048)},
 	]

@@ -143,6 +143,7 @@ def main():
     targets = [
         ("phone", 1080, 1920, ROOT / "store/google_play/screenshots_phone_1080x1920", False),
         ("iphone69", 1320, 2868, ROOT / "store/app_store/screenshots_iphone_6_9_1320x2868", False),
+        ("iphone_duo", 2007, 2853, ROOT / "store/app_store/screenshots_iphone_duo_2007x2853", True),
         ("ipad", 2064, 2752, ROOT / "store/app_store/screenshots_ipad_13_2064x2752", True),
     ]
 
