@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
-Composes studio-framed, captioned App Store (iPhone 6.9" & iPad 13") and Google Play (Phone 16:9)
-screenshots from live Godot captures using Folkstitch's actual oak texture and Lora/Nunito fonts.
+Composes Apple App Store (iPhone 6.9" 1320x2868 & iPad 13" 2064x2752) and Google Play (Phone 1080x1920)
+screenshots following Apple Guideline 2.3.3 & Google Play best practices:
+  - All 6 screenshots show real in-use gameplay / UI (no splash/title lead screen).
+  - Clean frameless rounded UI presentation (no fake/custom device hardware bezels).
+  - Large, high-contrast 2-line headlines + bold kicker pills legible at tiny search thumbnail sizes.
+  - Pure opaque sRGB PNGs (zero alpha channel).
 """
 import argparse
 import os
@@ -10,13 +14,14 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# (filename, uppercase kicker pill, 2-line big bold serif headline)
 SHOTS = [
-    ("01_title.png", "Cozy World Folk Embroidery", "128 unique cross-stitch puzzles · 100% free & offline"),
-    ("02_swipe_drag.png", "Swipe Diagonals to Lock X's", "Tactile linen hoops, maple bobbins & brass needle"),
-    ("03_variegated.png", "Variegated Multi-Tone Floss", "Swipe direction flips the color gradient"),
-    ("04_beads.png", "Gold Beads & Twin Mirrors", "Cross rival dyes on beads & stitch 4-way stars"),
-    ("05_collections.png", "10 World Heritage Books", "Romania, Japan, Norway, Ukraine, Peru, Greece & more"),
-    ("06_victory.png", "Discover Authentic Folk Lore", "Daily Star challenges · Zero ads · Open source"),
+    ("01_swipe_drag.png", "COZY FOLK CROSS-STITCH", ("Swipe Diagonals", "to Lock Stitches")),
+    ("02_variegated.png", "VARIEGATED FLOSS", ("Multi-Tone Thread", "Flips Your Gradient")),
+    ("03_beads.png", "TACTILE LOGIC", ("Cross Rival Dyes", "on Golden Beads")),
+    ("04_mirror_4x.png", "4-WAY SYMMETRY", ("Stitch Grand Stars", "with Four Needles")),
+    ("05_collections.png", "128 UNIQUE PATTERNS", ("10 World Heritage", "Embroidery Books")),
+    ("06_victory.png", "100% FREE & OFFLINE", ("No Ads, No Timers", "Authentic Folk Lore")),
 ]
 
 
@@ -35,45 +40,61 @@ def make_backdrop(w: int, h: int, oak_src: Image.Image) -> Image.Image:
     bg = oak_src.resize((int(ow * sc) + 2, int(oh * sc) + 2), Image.Resampling.LANCZOS)
     cx, cy = (bg.width - w) // 2, (bg.height - h) // 2
     bg = bg.crop((cx, cy, cx + w, cy + h)).convert("RGBA")
-    # Warm pressed-linen wash for high contrast headlines
-    wash = Image.new("RGBA", (w, h), (249, 242, 228, 138))
+    # Warm pressed-linen wash for crisp high-contrast dark ink typography
+    wash = Image.new("RGBA", (w, h), (250, 244, 232, 165))
     return Image.alpha_composite(bg, wash)
 
 
-def compose_one(raw_img: Image.Image, out_w: int, out_h: int, headline: str, sub: str, oak_src: Image.Image, is_ipad: bool) -> Image.Image:
+def compose_one(
+    raw_img: Image.Image,
+    out_w: int,
+    out_h: int,
+    kicker: str,
+    headline_lines: tuple[str, str],
+    oak_src: Image.Image,
+    is_ipad: bool,
+) -> Image.Image:
     canvas = make_backdrop(out_w, out_h, oak_src)
     d = ImageDraw.Draw(canvas)
 
-    # Scale typography proportionally to output width
-    h_sz = int(out_w * (0.056 if is_ipad else 0.068))
-    s_sz = int(out_w * (0.028 if is_ipad else 0.034))
+    # Large thumbnail-legible typography
+    k_sz = int(out_w * (0.032 if is_ipad else 0.039))
+    h_sz = int(out_w * (0.068 if is_ipad else 0.088))
+    f_kicker = load_bold(ROOT / "assets/fonts/Nunito-Bold.ttf", k_sz, 800)
     f_head = load_bold(ROOT / "assets/fonts/Lora-Bold.ttf", h_sz, 700)
-    f_sub = load_bold(ROOT / "assets/fonts/Nunito-Bold.ttf", s_sz, 700)
 
-    # Top header block
-    top_y = int(out_h * (0.065 if is_ipad else 0.062))
-    d.text((out_w // 2, top_y), headline, font=f_head, fill=(44, 30, 22, 255), anchor="mm")
+    # 1. Crimson-stitched kicker pill at top
+    k_y = int(out_h * (0.046 if is_ipad else 0.044))
+    k_bbox = d.textbbox((0, 0), kicker, font=f_kicker)
+    kw = k_bbox[2] - k_bbox[0]
+    kh = k_bbox[3] - k_bbox[1]
+    pad_x = int(k_sz * 0.85)
+    pad_y = int(k_sz * 0.42)
+    pill_box = [
+        out_w // 2 - kw // 2 - pad_x,
+        k_y - kh // 2 - pad_y,
+        out_w // 2 + kw // 2 + pad_x,
+        k_y + kh // 2 + pad_y,
+    ]
+    d.rounded_rectangle(
+        pill_box,
+        radius=(pill_box[3] - pill_box[1]) // 2,
+        fill=(164, 34, 29, 255),
+    )
+    d.text((out_w // 2, k_y), kicker, font=f_kicker, fill=(255, 250, 240, 255), anchor="mm")
 
-    # Subtle crimson/gold / / X \ \ flourish between headline & subtitle
-    fy = top_y + int(h_sz * 0.88)
-    step = int(out_w * 0.026)
-    arm = max(6, int(out_w * 0.008))
-    lw = max(3, int(out_w * 0.0042))
-    for mult, kind, col in [(-2, "/", (168, 35, 30)), (-1, "/", (168, 35, 30)), (0, "X", (201, 143, 35)), (1, "\\", (168, 35, 30)), (2, "\\", (168, 35, 30))]:
-        x0 = out_w // 2 + mult * step
-        if kind in ("/", "X"):
-            d.line([(x0 - arm, fy + arm), (x0 + arm, fy - arm)], fill=col, width=lw)
-        if kind in ("\\", "X"):
-            d.line([(x0 - arm, fy - arm), (x0 + arm, fy + arm)], fill=col, width=lw)
+    # 2. Large 2-line Lora Bold headline
+    line_gap = int(h_sz * 1.14)
+    h1_y = pill_box[3] + int(h_sz * 0.92)
+    h2_y = h1_y + line_gap
+    d.text((out_w // 2, h1_y), headline_lines[0], font=f_head, fill=(38, 25, 18, 255), anchor="mm")
+    d.text((out_w // 2, h2_y), headline_lines[1], font=f_head, fill=(38, 25, 18, 255), anchor="mm")
 
-    sub_y = fy + int(s_sz * 1.35)
-    d.text((out_w // 2, sub_y), sub, font=f_sub, fill=(84, 62, 46, 255), anchor="mm")
-
-    # Fit raw game capture cleanly inside walnut-trimmed rounded device frame below header
-    avail_top = sub_y + int(out_h * 0.036)
-    avail_bottom = out_h - int(out_h * 0.038)
+    # 3. Clean frameless rounded UI showcase (zero fake hardware bezel, large readable game canvas)
+    avail_top = h2_y + int(h_sz * 0.88)
+    avail_bottom = out_h - int(out_h * (0.024 if is_ipad else 0.022))
     avail_h = avail_bottom - avail_top
-    avail_w = int(out_w * (0.84 if is_ipad else 0.82))
+    avail_w = int(out_w * (0.88 if is_ipad else 0.89))
 
     rw, rh = raw_img.size
     fit_scale = min(avail_w / rw, avail_h / rh)
@@ -81,56 +102,60 @@ def compose_one(raw_img: Image.Image, out_w: int, out_h: int, headline: str, sub
     fx = (out_w - fw) // 2
     fy_box = avail_top + (avail_h - fh) // 2
 
-    bezel = max(12, int(out_w * 0.015))
-    rad = max(34, int(out_w * 0.046))
+    rad = max(36, int(out_w * (0.030 if is_ipad else 0.048)))
 
-    # Soft grounded shadow behind device frame
+    # Soft grounded ambient shadow (no heavy bezel)
     sh = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sh)
+    sh_off = max(14, int(out_w * 0.014))
     sd.rounded_rectangle(
-        [fx - bezel, fy_box - bezel + int(bezel * 0.9), fx + fw + bezel, fy_box + fh + bezel + int(bezel * 0.9)],
-        radius=rad + bezel // 2,
-        fill=(38, 24, 14, 95),
+        [fx, fy_box + sh_off, fx + fw, fy_box + fh + sh_off],
+        radius=rad,
+        fill=(38, 24, 14, 78),
     )
-    sh = sh.filter(ImageFilter.GaussianBlur(max(16, int(out_w * 0.022))))
+    sh = sh.filter(ImageFilter.GaussianBlur(max(20, int(out_w * 0.024))))
     canvas = Image.alpha_composite(canvas, sh)
 
-    # Dark walnut frame + subtle gold rim
-    d = ImageDraw.Draw(canvas)
-    d.rounded_rectangle(
-        [fx - bezel, fy_box - bezel, fx + fw + bezel, fy_box + fh + bezel],
-        radius=rad + bezel // 2,
-        fill=(56, 38, 28, 255),
-        outline=(201, 152, 66, 230),
-        width=max(3, int(out_w * 0.003)),
-    )
-
-    # Clip raw capture to rounded screen corners
+    # Paste rounded game UI cleanly
     resized = raw_img.resize((fw, fh), Image.Resampling.LANCZOS).convert("RGBA")
     mask = Image.new("L", (fw, fh), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, fw, fh], radius=rad, fill=255)
     canvas.paste(resized, (fx, fy_box), mask)
+
+    # Subtle 3px warm hairline edge so the UI separates cleanly from the linen backdrop
+    d = ImageDraw.Draw(canvas)
+    d.rounded_rectangle(
+        [fx, fy_box, fx + fw, fy_box + fh],
+        radius=rad,
+        outline=(128, 98, 70, 115),
+        width=max(2, int(out_w * 0.0025)),
+    )
     return canvas.convert("RGB")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--raw-dir", required=True, help="Directory containing phone/ and ipad/ raw captures")
+    ap.add_argument("--raw-dir", required=True, help="Directory containing iphone69/, phone/, and ipad/ raw captures")
     args = ap.parse_args()
     raw_root = Path(args.raw_dir)
     oak_src = Image.open(ROOT / "assets/textures/oak_table.jpg").convert("RGBA")
 
     targets = [
         ("phone", 1080, 1920, ROOT / "store/google_play/screenshots_phone_1080x1920", False),
-        ("phone", 1320, 2868, ROOT / "store/app_store/screenshots_iphone_6_9_1320x2868", False),
+        ("iphone69", 1320, 2868, ROOT / "store/app_store/screenshots_iphone_6_9_1320x2868", False),
         ("ipad", 2064, 2752, ROOT / "store/app_store/screenshots_ipad_13_2064x2752", True),
     ]
 
     for src_sub, w, h, out_dir, is_ipad in targets:
         os.makedirs(out_dir, exist_ok=True)
-        for fname, head, sub in SHOTS:
+        # Remove obsolete filenames (e.g. old 01_title.png)
+        expected = {fname for fname, _, _ in SHOTS}
+        for old in out_dir.glob("*.png"):
+            if old.name not in expected:
+                old.unlink()
+        for fname, kicker, headline in SHOTS:
             raw_img = Image.open(raw_root / src_sub / fname)
-            out_img = compose_one(raw_img, w, h, head, sub, oak_src, is_ipad)
+            out_img = compose_one(raw_img, w, h, kicker, headline, oak_src, is_ipad)
             out_path = out_dir / fname
             out_img.save(out_path, "PNG", optimize=True)
         print(f"Composed 6 store screenshots ({w}x{h}) -> {out_dir}")
