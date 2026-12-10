@@ -27,8 +27,11 @@ Apple is strict on metadata, compliance flags, and icons. Here is everything ver
   - iPad 13" (`2064x2752`): `store/app_store/screenshots_ipad_13_2064x2752/01..06.png`
 
 ### Steps to Complete on macOS / App Store Connect
-- [ ] **Apple Developer Account & Team ID:** Fill `application/app_store_team_id` in Godot's iOS export preset (or set Signing Team inside the generated Xcode project).
-- [ ] **Verify `PrivacyInfo.xcprivacy` in Xcode:** Godot 4.7 bundles a default `PrivacyInfo.xcprivacy`. After archiving in Xcode (`Product -> Archive`), right-click the archive -> `Generate Privacy Report` and verify no missing Required Reason API warnings (`ITMS-91053`).
+- [ ] **Run the 1-Command Mac Build Script:**
+  - `bash tools/build_ios_mac.sh` (auto-detects your Apple Team ID from Keychain, exports the Godot 4.7 Xcode project, removes unused empty `NS*UsageDescription` keys to prevent `ITMS-90683`, validates `Info.plist` & `PrivacyInfo.xcprivacy` with `plutil -lint`, and opens Xcode)
+  - Or `bash tools/build_ios_mac.sh --archive` to archive & export a signed TestFlight `.ipa` directly via `xcodebuild`!
+  - *(Pass `--team-id YOUR_TEAM_ID` if you have multiple signing teams in Keychain.)*
+- [ ] **Verify `PrivacyInfo.xcprivacy` in Xcode:** Already verified valid (declares FileTimestamp, SystemBootTime, DiskSpace, `NSPrivacyTracking = false`). In Xcode Organizer you can still click `Generate Privacy Report` on your archive to double-check.
 - [ ] **App Privacy Label:** Select **"No, we do not collect data from this app"** -> displays Apple's clean **"Data Not Collected"** badge!
 - [ ] **Age Rating Questionnaire:** Answer **None** to all violence/gambling/user-content/web-access prompts -> receives **`4+`** rating.
 - [ ] **URLs:** Enter `https://wakirox.app/folkstitch/support` (Support URL) and `https://wakirox.app/folkstitch/privacy` (Privacy Policy URL).
