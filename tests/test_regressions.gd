@@ -70,6 +70,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_24_knots_preplaced_decorative_no_len1_bobbins", _test_reg_24)
 	await _run_test("test_reg_25_puzzle_difficulty_tiers_and_i18n", _test_reg_25)
 	await _run_test("test_reg_26_ios_audio_session_playback_and_focus_recovery", _test_reg_26)
+	await _run_test("test_reg_27_plain_language_hints_and_no_jargon", _test_reg_27)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -678,4 +679,33 @@ func _test_reg_26() -> void:
 	tap.position = Vector2(100, 100)
 	_main._input(tap)
 	_check(not _main.audio._app_paused, "Active touch press must recover audio if FOCUS_OUT was stuck")
+	await _wait_frames(1)
+
+
+func _test_reg_27() -> void:
+	# Verify plain-language under-hoop hints across all 7 locales and zero technical jargon in UI tips/badges
+	var hint_keys: Array[String] = [
+		"UI_HINT_TUTORIAL_1", "UI_HINT_TUTORIAL_2", "UI_HINT_FILIGREE", "UI_HINT_BEADS",
+		"UI_HINT_MIRROR", "UI_HINT_QUAD", "UI_HINT_VARIEGATED", "UI_HINT_VAR_BEADS",
+		"UI_HINT_VAR_MIRROR", "UI_HINT_VAR_QUAD", "UI_HINT_NO_CLUES",
+	]
+	for loc: String in ["en", "ro", "de", "fr", "es", "it", "pt"]:
+		TranslationServer.set_locale(loc)
+		for k: String in hint_keys:
+			var val := TranslationServer.translate(k)
+			_check(not val.is_empty() and val != k, "Missing %s for locale %s" % [k, loc])
+	TranslationServer.set_locale("en")
+	_check(not TranslationServer.translate("UI_BADGE_VARIEGATED").to_lower().contains("variegated"), "UI_BADGE_VARIEGATED must use plain language")
+	_check(not TranslationServer.translate("UI_TIP_FILIGREE").to_lower().contains("filigree"), "UI_TIP_FILIGREE must use plain language")
+	_check(not TranslationServer.translate("UI_ERR_FILIGREE_DIR").to_lower().contains("filigree"), "UI_ERR_FILIGREE_DIR must use plain language")
+	# Ordinary classic puzzle (Romania #4) stays blank/calm until stitching; special mechanics get a plain hint
+	var lv4 := LevelCatalog.get_level_by_id(4)
+	_main.show_play(int(lv4["global_idx"]))
+	await _wait_frames(1)
+	_check(_main.play_view._status_lbl.text.is_empty(), "Ordinary classic puzzle (#4) should keep status text blank at start")
+	var lv910 := LevelCatalog.get_level_by_id(910)
+	_main.show_play(int(lv910["global_idx"]))
+	await _wait_frames(1)
+	var h910 := _main.play_view._status_lbl.text.to_lower()
+	_check(not h910.is_empty() and not h910.contains("variegated") and not h910.contains("11x11"), "Grand Phulkari hint must be plain language: %s" % h910)
 	await _wait_frames(1)

@@ -24,6 +24,7 @@ var _tip_lbl: Label
 var _tip_ok_btn: Button
 var _active_tip_key: String = ""
 var _hint_btn: CraftIconButton
+var _reset_btn: CraftIconButton
 var _settings_btn: CraftIconButton
 var _undo_icon_btn: CraftIconButton
 var _undo_wide_btn: Button
@@ -89,18 +90,43 @@ func _tr_or(key: String, fallback: String) -> String:
 	return fallback if translated == key else translated
 
 func _level_subtitle(lvl: Dictionary) -> String:
-	if _is_daily:
-		var dmode := String(lvl.get("daily_mode", "mirror")).to_upper()
-		var dkey := String(lvl.get("daily_key", ""))
-		var key := "DAILY_SUB_%s" % dmode
-		var val := tr(key)
-		if val != key:
-			return val % dkey
-		return String(lvl.get("subtitle", ""))
+	# Show a short plain-language rule hint only when a puzzle needs one (tutorials or special mechanics);
+	# leave ordinary classic puzzles calm and blank until the player places a stitch.
 	var lid := int(lvl.get("id", 0))
-	if lid > 0:
-		return _tr_or("LVL_%d_SUB" % lid, String(lvl.get("subtitle", "")))
-	return String(lvl.get("subtitle", ""))
+	if not _is_daily:
+		if lid == 1:
+			return tr("UI_HINT_TUTORIAL_1")
+		if lid == 2:
+			return tr("UI_HINT_TUTORIAL_2")
+	var has_var: bool = bool(lvl.get("has_variegated", false)) or String(lvl.get("mechanic", "")) == "variegated"
+	var has_beads: bool = not lvl.get("beads", {}).is_empty()
+	var sym := String(lvl.get("symmetry", "none"))
+	var has_fil: bool = not lvl.get("filigree", {}).is_empty()
+
+	if has_var and has_beads:
+		return tr("UI_HINT_VAR_BEADS")
+	if has_var and sym == "quad":
+		return tr("UI_HINT_VAR_QUAD")
+	if has_var and sym == "mirror":
+		return tr("UI_HINT_VAR_MIRROR")
+	if has_var:
+		return tr("UI_HINT_VARIEGATED")
+	if has_beads:
+		return tr("UI_HINT_BEADS")
+	if sym == "quad":
+		return tr("UI_HINT_QUAD")
+	if sym == "mirror":
+		return tr("UI_HINT_MIRROR")
+	if has_fil and (lid == 3 or int(lvl.get("num", 99)) == 1):
+		return tr("UI_HINT_FILIGREE")
+
+	var real_clues := 0
+	for cl: Variant in lvl.get("clue_strokes", []):
+		if String(cl.get("axis", "")) != "knot":
+			real_clues += 1
+	if real_clues == 0 and int(lvl.get("difficulty", 1)) >= 3:
+		return tr("UI_HINT_NO_CLUES")
+	return ""
 
 func _level_lore(lvl: Dictionary) -> String:
 	if _is_daily and lvl.has("daily_region_idx"):
@@ -239,19 +265,39 @@ func _build_ui() -> void:
 	_hint_btn.pressed.connect(_on_hint_pressed)
 	hud.add_child(_hint_btn)
 
-	var reset_btn := CraftIconButton.new()
-	reset_btn.configure("reset", 50, "Restart pattern")
-	reset_btn.pressed.connect(func() -> void:
+	_reset_btn = CraftIconButton.new()
+	_reset_btn.configure("reset", 50, "Restart pattern")
+	_reset_btn.pressed.connect(func() -> void:
+		if _audio:
+			_audio.play_ui_tap()
 		if _progress != null:
 			_progress.clear_in_progress(_progress_key())
 		_load_level_dict(_active_level, false)
 	)
-	hud.add_child(reset_btn)
+	hud.add_child(_reset_btn)
 
 	_settings_btn = CraftIconButton.new()
 	_settings_btn.configure("settings", 50, tr("UI_SETTINGS"))
 	_settings_btn.pressed.connect(func() -> void: settings_requested.emit())
 	hud.add_child(_settings_btn)
+
+	# Fixed-height top hint/status slot (below HUD, above hoop so hands never cover feedback and hoop never shifts!)
+	var status_slot := Control.new()
+	status_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	status_slot.custom_minimum_size = Vector2(1, 68)
+	status_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(status_slot)
+
+	_status_lbl = Label.new()
+	_status_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_lbl.clip_text = true
+	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	CraftStyle.apply_ui(_status_lbl, 21, CraftStyle.COL_INK_SOFT, true)
+	status_slot.add_child(_status_lbl)
 
 	# --- MAIN PLAYFIELD (Single adaptive BoxContainer: Portrait vertical <-> Landscape horizontal) ---
 	_play_split = BoxContainer.new()
@@ -280,24 +326,6 @@ func _build_ui() -> void:
 	_tray_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tray_vbox.add_theme_constant_override("separation", 8)
 	_tray_card.add_child(_tray_vbox)
-
-	# Fixed-height status slot prevents 1-line vs 2-line status/hint messages from shifting the hoop!
-	var status_slot := Control.new()
-	status_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	status_slot.custom_minimum_size = Vector2(1, 66)
-	status_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tray_vbox.add_child(status_slot)
-
-	_status_lbl = Label.new()
-	_status_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_lbl.clip_text = true
-	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	CraftStyle.apply_ui(_status_lbl, 21, CraftStyle.COL_INK_SOFT, true)
-	status_slot.add_child(_status_lbl)
 
 	_dock_row = HBoxContainer.new()
 	_dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -627,6 +655,8 @@ func _on_stroke_unpicked(_bkey: String, total_locked: int, total_cells: int) -> 
 
 func _on_stroke_rejected(reason: String) -> void:
 	_set_status(reason, CraftStyle.COL_BAD)
+	if reason == tr("UI_ERR_UNDO_LIMIT") and _reset_btn != null:
+		_reset_btn.pulse_attention()
 
 func _refresh_victory_text() -> void:
 	if _active_level.is_empty():

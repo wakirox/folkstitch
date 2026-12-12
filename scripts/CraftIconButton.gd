@@ -8,6 +8,26 @@ var icon_kind: String = "back"
 var badge_text: String = ""
 var _hovered: bool = false
 var _pressed_down: bool = false
+var _attention_glow: float = 0.0
+var _attention_tween: Tween = null
+
+func pulse_attention() -> void:
+	if _attention_tween != null and _attention_tween.is_valid():
+		_attention_tween.kill()
+	_attention_glow = 0.0
+	_attention_tween = create_tween()
+	for _i in range(2):
+		_attention_tween.tween_method(_set_attention_glow, 0.0, 1.0, 0.22).set_trans(Tween.TRANS_SINE)
+		_attention_tween.tween_method(_set_attention_glow, 1.0, 0.0, 0.30).set_trans(Tween.TRANS_SINE)
+
+func _set_attention_glow(val: float) -> void:
+	_attention_glow = val
+	queue_redraw()
+
+func _exit_tree() -> void:
+	if _attention_tween != null and _attention_tween.is_valid():
+		_attention_tween.kill()
+	_attention_tween = null
 
 func set_badge(txt: String) -> void:
 	if badge_text != txt:
@@ -58,6 +78,9 @@ func _draw() -> void:
 
 	# Outer carved maple bevel rim
 	var rim_col := CraftStyle.COL_GOLD if (_hovered and not disabled) else Color("#C3A170")
+	if _attention_glow > 0.01 and not disabled:
+		draw_circle(center, r + 3.5 * _attention_glow, Color(CraftStyle.COL_GOLD_LIGHT, 0.52 * _attention_glow))
+		rim_col = rim_col.lerp(CraftStyle.COL_GOLD, _attention_glow)
 	draw_circle(center, r, Color(rim_col, alpha))
 
 	# Warm ivory-maple face
@@ -126,21 +149,21 @@ func _draw_glyph(c: Vector2, s: float, col: Color, w: float, with_holes: bool) -
 			draw_line(c + Vector2(-s * 0.22, s * 0.98), c + Vector2(s * 0.22, s * 0.98), col, w * 0.9, true)
 			draw_circle(bulb_c, 1.7, col)
 		"reset":
-			# Crisp unmistakable Restart/Refresh icon: 277-deg clockwise ring ending in a bold arrowhead at 1:30!
-			var rr := s * 0.76
-			var start_a := PI * 0.22 # ~3:30 o'clock (clean open tail)
-			var end_a := PI * 1.72 # ~1:30 o'clock (arrowhead tip, sweeping clockwise through 6->9->12->1:30)
-			draw_arc(c, rr, start_a, end_a, 28, col, w * 1.05, true)
-			# Solid triangular arrowhead pointing cleanly clockwise (tangent at end_a)
-			var tip_base := c + Vector2(cos(end_a), sin(end_a)) * rr
-			var tang := Vector2(-sin(end_a), cos(end_a)) # clockwise unit tangent (+x, +y at 1:30)
-			var rad := Vector2(cos(end_a), sin(end_a)) # outward radial unit vector
-			var head_len := s * 0.56
-			var head_half_w := s * 0.38
-			var p_tip := tip_base + tang * (head_len * 0.50) + rad * (s * 0.04)
-			var p_out := tip_base - tang * (head_len * 0.45) + rad * head_half_w
-			var p_in := tip_base - tang * (head_len * 0.45) - rad * head_half_w
-			draw_colored_polygon(PackedVector2Array([p_tip, p_out, p_in]), col)
+			# Bold, larger double chasing circular arrows (unmistakable Restart/Reset icon!)
+			var rr := s * 1.06
+			var sw := w * 1.08
+			for k in range(2):
+				var offset := float(k) * PI
+				var a0 := offset + PI * 0.17
+				var a1 := offset + PI * 0.83
+				draw_arc(c, rr, a0, a1, 20, col, sw, true)
+				var tip_b := c + Vector2(cos(a1), sin(a1)) * rr
+				var tang := Vector2(-sin(a1), cos(a1))
+				var rad := Vector2(cos(a1), sin(a1))
+				var p_tip := tip_b + tang * (s * 0.56) + rad * (s * 0.05)
+				var p_out := tip_b - tang * (s * 0.22) + rad * (s * 0.54)
+				var p_in := tip_b - tang * (s * 0.22) - rad * (s * 0.54)
+				draw_colored_polygon(PackedVector2Array([p_tip, p_out, p_in]), col)
 		"undo":
 			# Classic unmistakable U-turn Undo arrow (left chevron + top stem + 180-deg curve + return tail)
 			var tip := c + Vector2(-s * 0.78, -s * 0.28)
