@@ -66,6 +66,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_20_hoop_position_locked_on_tips_and_status", _test_reg_20)
 	await _run_test("test_reg_21_scroll_lists_pass_touch_through_cards", _test_reg_21)
 	await _run_test("test_reg_22_android_back_button_does_not_auto_quit", _test_reg_22)
+	await _run_test("test_reg_23_gallery_resets_scroll_between_categories", _test_reg_23)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -582,4 +583,24 @@ func _test_reg_22() -> void:
 	_check(_main.handle_back_action(false) == "gallery_to_collections", "Back from Gallery should go to Collections")
 	_check(_main.handle_back_action(false) == "collections_to_title", "Back from Collections should go to Title")
 	_check(_main.handle_back_action(false) == "quit", "Back from Title should request quit")
+	await _wait_frames(1)
+
+
+func _test_reg_23() -> void:
+	_main.size = Vector2(540, 960)
+	_main.show_gallery("romania")
+	await _wait_frames(4)
+	var sc := _main.gallery_view._scroll
+	_check(sc != null, "GalleryView must expose its ScrollContainer")
+	sc.scroll_vertical = 400
+	await _wait_frames(2)
+	_check(sc.scroll_vertical > 0, "Romania gallery should scroll down before switching category")
+	# Returning to the same category preserves scroll position
+	_main.show_gallery("romania")
+	await _wait_frames(2)
+	_check(sc.scroll_vertical > 0, "Returning to the same category should preserve scroll position")
+	# Switching to a different category resets scroll to top
+	_main.show_gallery("japan")
+	await _wait_frames(2)
+	_check(sc.scroll_vertical == 0, "Switching to another category must reset scroll_vertical to 0, got %d" % sc.scroll_vertical)
 	await _wait_frames(1)

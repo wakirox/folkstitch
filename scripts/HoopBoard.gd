@@ -981,18 +981,18 @@ func _draw() -> void:
 	# 0b. Dashed golden symmetry axes for Twin Mirror (2x) and Roata Soarelui (4x)
 	var sym := _symmetry_mode()
 	var center_pt := _cloth_box.get_center()
-	var mirror_col := Color("#9E620C", 0.76)
+	var mirror_col := Color("#B85E04", 0.94)
 	if sym == "mirror" or sym == "quad":
 		var top_y := _cloth_box.position.y + 14.0
 		var bot_y := _cloth_box.end.y - 14.0
-		draw_dashed_line(Vector2(center_pt.x, top_y), Vector2(center_pt.x, bot_y), mirror_col, 2.2, 6.0)
+		draw_dashed_line(Vector2(center_pt.x, top_y), Vector2(center_pt.x, bot_y), mirror_col, 2.6, 6.5)
 		var crest := Vector2(center_pt.x, top_y + 4.0)
 		draw_circle(crest, 6.2, CraftStyle.COL_GOLD_LIGHT)
 		draw_arc(crest, 6.2, 0.0, TAU, 18, CraftStyle.COL_WALNUT_DARK, 1.5)
 	if sym == "quad":
 		var left_x := _cloth_box.position.x + 14.0
 		var right_x := _cloth_box.end.x - 14.0
-		draw_dashed_line(Vector2(left_x, center_pt.y), Vector2(right_x, center_pt.y), mirror_col, 2.2, 6.0)
+		draw_dashed_line(Vector2(left_x, center_pt.y), Vector2(right_x, center_pt.y), mirror_col, 2.6, 6.5)
 		var crest_l := Vector2(left_x + 4.0, center_pt.y)
 		draw_circle(crest_l, 5.8, CraftStyle.COL_GOLD_LIGHT)
 		draw_arc(crest_l, 5.8, 0.0, TAU, 18, CraftStyle.COL_WALNUT_DARK, 1.5)
@@ -1006,10 +1006,10 @@ func _draw() -> void:
 	var fil_w := maxf(2.7, _step * 0.102)
 	var tick_w := maxf(2.0, _step * 0.072)
 	var dot_r := maxf(2.0, _step * 0.076)
-	var guide_col := Color("#2D3F59", 0.78)
-	var fil_guide_col := Color("#23344D", 0.86)
-	var fil_tick_col := Color("#9E620C", 0.86)
-	var dot_col := Color("#223044", 0.84)
+	var guide_col := Color("#3A4D66", 0.56)
+	var fil_guide_col := Color("#2F415B", 0.64)
+	var fil_tick_col := Color("#9E620C", 0.76)
+	var dot_col := Color("#2F415B", 0.62)
 
 	for cell: Variant in level["cells"].keys():
 		var entry: Dictionary = occ[cell]

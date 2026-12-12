@@ -39,6 +39,7 @@ var _title_lbl: Label
 var _subtitle_lbl: Label
 var _tagline_lbl: Label
 var _header_trim: StitchTrim
+var _scroll: ScrollContainer
 var _chapters_box: VBoxContainer
 var _progress_lbl: Label
 var _grids: Array[GridContainer] = []
@@ -56,8 +57,11 @@ func setup(progress: ProgressStore) -> void:
 	refresh()
 
 func set_collection(col_id: String) -> void:
+	var changed := col_id != _collection_id
 	_collection_id = col_id
 	refresh()
+	if changed and _scroll != null:
+		_scroll.scroll_vertical = 0
 
 func get_collection_id() -> String:
 	return _collection_id
@@ -126,18 +130,18 @@ func _build_ui() -> void:
 	desc_row.add_child(_tagline_lbl)
 
 	# Scrollable Chapters Container (touch/wheel scrollable, clean edge-to-edge without desktop scrollbar)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.scroll_deadzone = 12
-	scroll.follow_focus = false
-	vbox.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.scroll_deadzone = 12
+	_scroll.follow_focus = false
+	vbox.add_child(_scroll)
 
 	_chapters_box = VBoxContainer.new()
 	_chapters_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chapters_box.add_theme_constant_override("separation", 18)
-	scroll.add_child(_chapters_box)
+	_scroll.add_child(_chapters_box)
 
 func refresh_locale() -> void:
 	refresh()
