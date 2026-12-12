@@ -28,11 +28,28 @@ const SFX_REJECT := preload("res://assets/audio/sfx_reject.wav")
 const SFX_WIN := preload("res://assets/audio/sfx_win.wav")
 const BGM_COZY := preload("res://assets/audio/bgm_cozy_loom.ogg")
 
+const BGM_VOL_DB := -17.0
+const BGM_TRACKS := {
+	"home": "res://assets/audio/bgm_cozy_loom.ogg",
+	"romania": "res://assets/audio/bgm_romania.ogg",
+	"japan": "res://assets/audio/bgm_japan.ogg",
+	"norway": "res://assets/audio/bgm_norway.ogg",
+	"mexico": "res://assets/audio/bgm_mexico.ogg",
+	"morocco": "res://assets/audio/bgm_morocco.ogg",
+	"ukraine": "res://assets/audio/bgm_ukraine.ogg",
+	"peru": "res://assets/audio/bgm_peru.ogg",
+	"greece": "res://assets/audio/bgm_greece.ogg",
+	"india": "res://assets/audio/bgm_india.ogg",
+	"master": "res://assets/audio/bgm_master.ogg",
+}
+
 var enabled: bool = true
 var music_enabled: bool = true
+var current_theme: String = "home"
 var _app_paused: bool = false
 var _players: Array[AudioStreamPlayer] = []
 var _bgm_player: AudioStreamPlayer = null
+var _bgm_alt: AudioStreamPlayer = null
 var _bgm_tween: Tween = null
 var _pool_idx: int = 0
 
@@ -47,8 +64,11 @@ func _ready() -> void:
 		_players.append(p)
 	_bgm_player = AudioStreamPlayer.new()
 	_bgm_player.stream = BGM_COZY
-	_bgm_player.volume_db = -17.0
+	_bgm_player.volume_db = BGM_VOL_DB
 	add_child(_bgm_player)
+	_bgm_alt = AudioStreamPlayer.new()
+	_bgm_alt.volume_db = -46.0
+	add_child(_bgm_alt)
 	if music_enabled and not _app_paused and not _is_dummy_audio():
 		_bgm_player.play()
 
@@ -56,13 +76,70 @@ func _exit_tree() -> void:
 	if _bgm_tween != null and _bgm_tween.is_valid():
 		_bgm_tween.kill()
 	_bgm_tween = null
-	if _bgm_player != null:
-		_bgm_player.stop()
-		_bgm_player.stream = null
+	for bp: AudioStreamPlayer in [_bgm_player, _bgm_alt]:
+		if bp != null:
+			bp.stop()
+			bp.stream = null
 	for p in _players:
 		if p != null:
 			p.stop()
 			p.stream = null
+
+func _load_theme_stream(theme_id: String) -> AudioStream:
+	if theme_id == "home":
+		return BGM_COZY
+	var path := String(BGM_TRACKS.get(theme_id, BGM_TRACKS["home"]))
+	var res := load(path) as AudioStream
+	return res if res != null else BGM_COZY
+
+func set_bgm_theme(theme_id: String, crossfade_sec: float = 1.1) -> void:
+	var target := theme_id if BGM_TRACKS.has(theme_id) else "home"
+	if target == current_theme:
+		return
+	current_theme = target
+	if _bgm_player == null:
+		return
+	if _bgm_tween != null and _bgm_tween.is_valid():
+		_bgm_tween.kill()
+	_bgm_tween = null
+	if _bgm_alt != null:
+		_bgm_alt.stop()
+		_bgm_alt.stream = null
+
+	var next_stream := _load_theme_stream(target)
+	if not music_enabled or _app_paused or _is_dummy_audio():
+		_bgm_player.stop()
+		_bgm_player.stream = next_stream
+		_bgm_player.volume_db = BGM_VOL_DB
+		return
+
+	if not _bgm_player.playing or _bgm_alt == null or crossfade_sec <= 0.05:
+		_bgm_player.stream = next_stream
+		_bgm_player.volume_db = BGM_VOL_DB
+		_bgm_player.stream_paused = false
+		_bgm_player.play()
+		return
+
+	# Swap decks so the outgoing track fades smoothly while the incoming country theme rises!
+	var outgoing := _bgm_player
+	var incoming := _bgm_alt
+	_bgm_player = incoming
+	_bgm_alt = outgoing
+
+	incoming.stop()
+	incoming.stream = next_stream
+	incoming.volume_db = -42.0
+	incoming.stream_paused = false
+	incoming.play()
+
+	_bgm_tween = create_tween().set_parallel(true)
+	_bgm_tween.tween_property(incoming, "volume_db", BGM_VOL_DB, crossfade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_bgm_tween.tween_property(outgoing, "volume_db", -46.0, crossfade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_bgm_tween.chain().tween_callback(func() -> void:
+		if outgoing != null and is_instance_valid(outgoing) and outgoing != _bgm_player:
+			outgoing.stop()
+			outgoing.stream = null
+	)
 
 func set_app_paused(paused: bool) -> void:
 	if _app_paused == paused:
@@ -72,13 +149,16 @@ func set_app_paused(paused: bool) -> void:
 		return
 	if paused:
 		_bgm_player.stream_paused = true
+		if _bgm_alt != null and _bgm_alt.playing:
+			_bgm_alt.stop()
+			_bgm_alt.stream = null
 		for p in _players:
 			if p.playing:
 				p.stop()
 	else:
 		_bgm_player.stream_paused = false
 		if music_enabled and not _bgm_player.playing and not _is_dummy_audio():
-			_bgm_player.volume_db = -17.0
+			_bgm_player.volume_db = BGM_VOL_DB
 			_bgm_player.play()
 
 func set_music_enabled(on: bool) -> void:
@@ -88,6 +168,9 @@ func set_music_enabled(on: bool) -> void:
 	if _bgm_tween != null and _bgm_tween.is_valid():
 		_bgm_tween.kill()
 	_bgm_tween = null
+	if _bgm_alt != null:
+		_bgm_alt.stop()
+		_bgm_alt.stream = null
 	if on:
 		if _app_paused or _is_dummy_audio():
 			return
@@ -96,7 +179,7 @@ func set_music_enabled(on: bool) -> void:
 			_bgm_player.play()
 		_bgm_player.stream_paused = false
 		_bgm_tween = create_tween()
-		_bgm_tween.tween_property(_bgm_player, "volume_db", -17.0, 0.55)
+		_bgm_tween.tween_property(_bgm_player, "volume_db", BGM_VOL_DB, 0.55)
 	else:
 		if _bgm_player.playing:
 			_bgm_tween = create_tween()

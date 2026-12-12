@@ -147,6 +147,9 @@ func _load_level_dict(lvl: Dictionary, allow_resume: bool = true) -> void:
 	_hide_victory_overlay()
 	_board.setup_services(_audio, _progress.haptics_enabled if _progress != null else true)
 	_board.load_level(lvl)
+	if _audio != null:
+		var theme := "romania" if _is_daily else String(lvl.get("collection", "home"))
+		_audio.set_bgm_theme(theme)
 
 	if _is_daily:
 		_title_lbl.text = "%s · %s" % [tr("UI_DAILY_STAR"), String(lvl["title"])]

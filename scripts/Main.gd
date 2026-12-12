@@ -131,11 +131,14 @@ func _reveal_view(target: Control) -> void:
 func show_title() -> void:
 	_reveal_view(title_view)
 	title_view.refresh()
+	if audio != null:
+		audio.set_bgm_theme("home")
 
 func show_collections() -> void:
 	audio.play_ui_tap()
 	_reveal_view(collections_view)
 	collections_view.refresh()
+	audio.set_bgm_theme("home")
 
 func show_gallery(col_id: String = "") -> void:
 	audio.play_ui_tap()
@@ -144,6 +147,7 @@ func show_gallery(col_id: String = "") -> void:
 		gallery_view.set_collection(col_id)
 	else:
 		gallery_view.refresh()
+	audio.set_bgm_theme(gallery_view.get_collection_id())
 
 func show_play(level_idx: int) -> void:
 	audio.play_ui_tap()

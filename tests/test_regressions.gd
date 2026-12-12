@@ -71,6 +71,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_25_puzzle_difficulty_tiers_and_i18n", _test_reg_25)
 	await _run_test("test_reg_26_ios_audio_session_playback_and_focus_recovery", _test_reg_26)
 	await _run_test("test_reg_27_plain_language_hints_and_no_jargon", _test_reg_27)
+	await _run_test("test_reg_28_regional_bgm_tracks_loop_and_switch", _test_reg_28)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -708,4 +709,29 @@ func _test_reg_27() -> void:
 	await _wait_frames(1)
 	var h910 := _main.play_view._status_lbl.text.to_lower()
 	_check(not h910.is_empty() and not h910.contains("variegated") and not h910.contains("11x11"), "Grand Phulkari hint must be plain language: %s" % h910)
+	await _wait_frames(1)
+
+
+func _test_reg_28() -> void:
+	# Every collection must have a looping regional BGM track that switches cleanly with navigation
+	for col: Dictionary in LevelCatalog.get_collections():
+		var cid := String(col["id"])
+		_check(StitchAudio.BGM_TRACKS.has(cid), "Missing BGM_TRACKS entry for collection %s" % cid)
+		var path := String(StitchAudio.BGM_TRACKS.get(cid, ""))
+		var imp := FileAccess.get_file_as_string(path + ".import")
+		_check(imp.contains("loop=true"), "%s.import must have loop=true" % path)
+		var st := load(path) as AudioStream
+		_check(st != null, "Failed to load AudioStream %s" % path)
+
+	_main.show_title()
+	_check(_main.audio.current_theme == "home", "Title must play 'home' theme")
+	_main.show_gallery("japan")
+	_check(_main.audio.current_theme == "japan", "Japan gallery must switch to 'japan' theme")
+	var lv401 := LevelCatalog.get_level_by_id(401)
+	_main.show_play(int(lv401["global_idx"]))
+	_check(_main.audio.current_theme == "morocco", "Morocco level must switch to 'morocco' theme")
+	_main.show_daily()
+	_check(_main.audio.current_theme == "romania", "Daily Star must switch to 'romania' theme")
+	_main.show_collections()
+	_check(_main.audio.current_theme == "home", "Collections must return to 'home' theme")
 	await _wait_frames(1)
