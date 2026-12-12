@@ -121,6 +121,29 @@ static func next_index_in_collection(global_idx: int) -> int:
 static func count() -> int:
 	return get_all().size()
 
+static func difficulty_key(tier: int) -> String:
+	match clampi(tier, 1, 4):
+		1: return "UI_DIFF_1"
+		2: return "UI_DIFF_2"
+		3: return "UI_DIFF_3"
+		_: return "UI_DIFF_4"
+
+static func _estimate_difficulty(moves: int, bobbin_types: int, clues: int, has_beads: bool, has_variegated: bool) -> int:
+	var score := float(moves) * 1.4 + float(bobbin_types) * 2.0
+	if clues == 0:
+		score += 4.5
+	if has_beads:
+		score += 3.5
+	if has_variegated:
+		score += 4.0
+	if score < 17.0:
+		return 1
+	if score < 27.0:
+		return 2
+	if score < 39.0:
+		return 3
+	return 4
+
 static func compile_entry(raw: Dictionary) -> Dictionary:
 	var uv: Array = raw["uv"]
 	var u_size: int = int(raw["U"])
@@ -148,12 +171,31 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 	var sym: String = String(raw.get("symmetry", "mirror" if bool(raw.get("mirror", false)) else "none"))
 
 	var clue_strokes: Array[Dictionary] = []
+	var existing_knot_clues: Dictionary = {}
 	for s: Variant in raw.get("clue_strokes", []):
-		clue_strokes.append(_convert_stroke(s))
+		var conv := _convert_stroke(s)
+		clue_strokes.append(conv)
+		if String(conv["axis"]) == "knot" and not conv["cells"].is_empty():
+			existing_knot_clues[conv["cells"][0]] = true
+
+	# Pre-place 1-stitch accent knots automatically as fixed decorative stitches (no trivial len-1 tap moves!)
+	for kn: Vector2i in knots.keys():
+		if not existing_knot_clues.has(kn) and cells.has(kn):
+			var kn_cells: Array[Vector2i] = [kn]
+			clue_strokes.append({
+				"axis": "knot",
+				"color": String(cells[kn]),
+				"len": 1,
+				"cells": kn_cells,
+			})
+			existing_knot_clues[kn] = true
 
 	var solution_strokes: Array[Dictionary] = []
 	for s: Variant in raw.get("solution_strokes", []):
-		solution_strokes.append(_convert_stroke(s))
+		var conv := _convert_stroke(s)
+		if String(conv["axis"]) == "knot" or int(conv["len"]) <= 1:
+			continue
+		solution_strokes.append(conv)
 
 	# Group bobbin tray counts by canonical "color:len" (supports both solid "R" and variegated "RRYY")
 	var counts: Dictionary = {}
@@ -191,6 +233,15 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		return String(a["color"]) < String(b["color"])
 	)
 
+	var raw_diff := int(raw.get("difficulty", 0))
+	var difficulty := raw_diff if (raw_diff >= 1 and raw_diff <= 4) else _estimate_difficulty(
+		solution_strokes.size(),
+		bobbin_groups.size(),
+		int(raw.get("clue_strokes", []).size()),
+		not beads.is_empty(),
+		has_variegated
+	)
+
 	return {
 		"id": int(raw["id"]),
 		"num": int(raw.get("num", raw["id"])),
@@ -198,6 +249,7 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		"daily_key": String(raw.get("daily_key", "")),
 		"chapter": String(raw["chapter"]),
 		"mechanic": String(raw.get("mechanic", "classic")),
+		"difficulty": difficulty,
 		"title": String(raw["title"]),
 		"subtitle": String(raw["subtitle"]),
 		"lore": String(raw.get("lore", "")),

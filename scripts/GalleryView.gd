@@ -251,7 +251,7 @@ func refresh() -> void:
 func _make_level_card(global_idx: int, lvl: Dictionary) -> Button:
 	var solved := _progress.is_solved(int(lvl["id"]))
 	var btn := LinenCardButton.new()
-	btn.configure_card(solved, CraftStyle.COL_GOLD, Vector2(150, 232))
+	btn.configure_card(solved, CraftStyle.COL_GOLD, Vector2(150, 266))
 	btn.pressed.connect(func() -> void: level_selected.emit(global_idx))
 
 	var pad := MarginContainer.new()
@@ -286,6 +286,27 @@ func _make_level_card(global_idx: int, lvl: Dictionary) -> Button:
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	CraftStyle.apply_ui(name_lbl, 20, CraftStyle.COL_INK, true)
 	inner.add_child(name_lbl)
+
+	var diff_tier := int(lvl.get("difficulty", 1))
+	var dstyle := CraftStyle.difficulty_style(diff_tier)
+	var diff_center := CenterContainer.new()
+	diff_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(diff_center)
+
+	var diff_pill := PanelContainer.new()
+	diff_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	diff_pill.add_theme_stylebox_override(
+		"panel",
+		CraftStyle.make_panel(dstyle["bg"], dstyle["border"], 99, 1, 0, 0.0, 14, 2)
+	)
+	diff_center.add_child(diff_pill)
+
+	var diff_lbl := Label.new()
+	diff_lbl.text = tr(String(dstyle["key"]))
+	diff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	diff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	CraftStyle.apply_ui(diff_lbl, 20, dstyle["fg"], true)
+	diff_pill.add_child(diff_lbl)
 
 	var tag_lbl := Label.new()
 	tag_lbl.text = tr("UI_WOVEN") if solved else tr("UI_N_STITCHES") % lvl["cells"].size()

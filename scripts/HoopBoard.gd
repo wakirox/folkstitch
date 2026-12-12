@@ -668,12 +668,6 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 					reason = tr("UI_ERR_OUTSIDE")
 					bad_cell = c
 				continue
-			if _is_knot_cell(c):
-				if valid:
-					valid = false
-					reason = tr("UI_ERR_USE_KNOT")
-					bad_cell = c
-				continue
 			var auto_ax := _filigree_auto_axis(c)
 			if auto_ax == axis:
 				if valid:
@@ -1063,6 +1057,9 @@ func _draw() -> void:
 				if _filigree_auto_axis(c) == other_cax:
 					_draw_floss_stitch(cp, leg_len, leg_w, other_cax, ccol, 1.0, false, true)
 			drawn_under[c] = true
+		if cax == "knot":
+			# Decorative pre-placed accent knots render cleanly as plush embroidered jewels without clue tack pins
+			continue
 		var first_p := _cell_to_screen(clue["cells"][0])
 		var last_p := _cell_to_screen(clue["cells"][clue["cells"].size() - 1])
 		var pin_pts := [first_p] if clue["cells"].size() == 1 else [first_p, last_p]

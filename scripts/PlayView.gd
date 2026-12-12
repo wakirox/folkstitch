@@ -137,7 +137,7 @@ func _load_level_dict(lvl: Dictionary, allow_resume: bool = true) -> void:
 		_update_progress_pill(_board.count_locked_x(), lvl["cells"].size())
 		_set_status(tr("UI_STATUS_RESUMED"), CraftStyle.COL_GOOD)
 	else:
-		_update_progress_pill(0, lvl["cells"].size())
+		_update_progress_pill(_board.count_locked_x(), lvl["cells"].size())
 		_set_status(_level_subtitle(lvl), CraftStyle.COL_INK_SOFT)
 	_refresh_mechanic_tip(lvl)
 	_rebuild_bobbins(true)
@@ -541,21 +541,23 @@ func _rebuild_bobbins(force_recreate: bool = false) -> void:
 func _update_progress_pill(locked: int, total: int) -> void:
 	var mech := String(_active_level.get("mechanic", "classic"))
 	var sym := String(_active_level.get("symmetry", "none"))
-	var suffix := ""
+	var diff_tier := int(_active_level.get("difficulty", 1))
+	var diff_txt := tr(LevelCatalog.difficulty_key(diff_tier))
+	var suffix := " · %s" % diff_txt
 	if mech == "variegated" or bool(_active_level.get("has_variegated", false)):
-		suffix = " · %s" % tr("UI_BADGE_VARIEGATED").capitalize()
+		suffix += " · %s" % tr("UI_BADGE_VARIEGATED").capitalize()
 		if sym == "quad":
 			suffix += " · 4x"
 		elif sym == "mirror":
 			suffix += " · 2x"
 	elif mech == "beads":
-		suffix = " · %s" % tr("UI_BADGE_BEADS").capitalize()
+		suffix += " · %s" % tr("UI_BADGE_BEADS").capitalize()
 	elif sym == "quad":
-		suffix = " · 4x"
+		suffix += " · 4x"
 	elif sym == "mirror" or mech == "mirror":
-		suffix = " · 2x"
+		suffix += " · 2x"
 	var vp_w := size.x if size.x > 0.0 else get_viewport_rect().size.x
-	if vp_w > 0.0 and vp_w < 640.0 and not suffix.is_empty():
+	if vp_w > 0.0 and vp_w < 640.0:
 		_prog_lbl.text = "%d/%d%s" % [locked, total, suffix]
 	else:
 		_prog_lbl.text = tr("UI_STITCHES_HUD") % [locked, total, suffix]
@@ -583,7 +585,7 @@ func _refresh_mechanic_tip(lvl: Dictionary) -> void:
 		return
 	var sym := String(lvl.get("symmetry", "none"))
 	var mech := String(lvl.get("mechanic", "classic"))
-	var has_fil: bool = not lvl.get("filigree", {}).is_empty() or not lvl.get("knots", {}).is_empty()
+	var has_fil: bool = not lvl.get("filigree", {}).is_empty()
 	var has_variegated := bool(lvl.get("has_variegated", false)) or mech == "variegated"
 	var key := ""
 	var text := ""

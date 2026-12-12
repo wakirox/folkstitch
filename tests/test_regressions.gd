@@ -67,6 +67,8 @@ func _run_suite() -> void:
 	await _run_test("test_reg_21_scroll_lists_pass_touch_through_cards", _test_reg_21)
 	await _run_test("test_reg_22_android_back_button_does_not_auto_quit", _test_reg_22)
 	await _run_test("test_reg_23_gallery_resets_scroll_between_categories", _test_reg_23)
+	await _run_test("test_reg_24_knots_preplaced_decorative_no_len1_bobbins", _test_reg_24)
+	await _run_test("test_reg_25_puzzle_difficulty_tiers_and_i18n", _test_reg_25)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -272,6 +274,7 @@ func _test_reg_12() -> void:
 	var tool_scripts: Array[String] = [
 		"tools/build_translations.py", "tools/generate_audio.py", "tools/generate_levels.py",
 		"tools/expand_to_128.py", "tools/append_128_translations.py", "tools/compose_store_screenshots.py",
+		"tools/compute_difficulty.py",
 	]
 	for tool_script: String in tool_scripts:
 		var raw_tool := FileAccess.get_file_as_string("res://" + tool_script)
@@ -603,4 +606,56 @@ func _test_reg_23() -> void:
 	_main.show_gallery("japan")
 	await _wait_frames(2)
 	_check(sc.scroll_vertical == 0, "Switching to another category must reset scroll_vertical to 0, got %d" % sc.scroll_vertical)
+	await _wait_frames(1)
+
+
+func _test_reg_24() -> void:
+	# Verify 1-stitch accent knots are pre-placed automatically as decoration (zero len-1 bobbins anywhere!)
+	for lvl: Dictionary in LevelCatalog.get_all():
+		for g: Dictionary in lvl["bobbin_groups"]:
+			_check(int(g["len"]) >= 2, "Level #%d must not expose trivial len-1 bobbin %s" % [int(lvl["id"]), String(g["key"])])
+		for st: Dictionary in lvl["solution_strokes"]:
+			_check(String(st["axis"]) != "knot" and int(st["len"]) >= 2, "Level #%d must not require knot solution move" % int(lvl["id"]))
+	# Check Floarea Soarelui (#13, 5 knots) starts with all 5 knots already locked as decoration
+	var lv13 := LevelCatalog.get_level_by_id(13)
+	_main.progress.in_progress.clear()
+	_main.show_play(int(lv13["global_idx"]))
+	await _wait_frames(2)
+	var b := _main.play_view._board
+	_check(b.count_locked_x() >= 5, "Floarea Soarelui should start with >=5 locked (5 knots + filigree clues), got %d" % b.count_locked_x())
+	var occ := b._get_occupancy()
+	for kn: Vector2i in lv13["knots"].keys():
+		_check(occ[kn]["slash"] != null and occ[kn]["bslash"] != null, "Decorative knot at %s must start locked" % str(kn))
+	# Daily Stars must also have zero len-1 bobbins
+	for day in range(1, 15):
+		var daily := DailyStarGenerator.build_daily("2026-12-%02d" % day)
+		for g: Dictionary in daily["bobbin_groups"]:
+			_check(int(g["len"]) >= 2, "Daily 2026-12-%02d must not expose len-1 bobbin" % day)
+	await _wait_frames(1)
+
+
+func _test_reg_25() -> void:
+	# Verify every level + Daily Star has a valid difficulty tier (1..4) and all 7 locales translate UI_DIFF_1..4
+	var tier_counts := {1: 0, 2: 0, 3: 0, 4: 0}
+	for lvl: Dictionary in LevelCatalog.get_all():
+		var d := int(lvl.get("difficulty", 0))
+		_check(d >= 1 and d <= 4, "Level #%d has invalid difficulty %d" % [int(lvl["id"]), d])
+		if tier_counts.has(d):
+			tier_counts[d] = int(tier_counts[d]) + 1
+	for t: int in [1, 2, 3, 4]:
+		_check(int(tier_counts[t]) > 0, "Expected at least one level in difficulty tier %d" % t)
+	# Sanity check known extremes: Rombul (#1) is Easy (1), Golden Axis (#505) & Telemark Band (#205) are Expert (4)
+	_check(int(LevelCatalog.get_level_by_id(1)["difficulty"]) == 1, "Rombul (#1) should be Easy (1)")
+	_check(int(LevelCatalog.get_level_by_id(505)["difficulty"]) == 4, "Golden Axis (#505) should be Expert (4)")
+	_check(int(LevelCatalog.get_level_by_id(208)["difficulty"]) == 4, "Telemark Band (#208) should be Expert (4)")
+	for loc: String in ["en", "ro", "de", "fr", "es", "it", "pt"]:
+		TranslationServer.set_locale(loc)
+		for t: int in [1, 2, 3, 4]:
+			var key := LevelCatalog.difficulty_key(t)
+			var val := TranslationServer.translate(key)
+			_check(not val.is_empty() and val != key, "Missing %s translation for locale %s" % [key, loc])
+	TranslationServer.set_locale("en")
+	var daily := DailyStarGenerator.build_daily("2026-12-12")
+	var dd := int(daily.get("difficulty", 0))
+	_check(dd >= 1 and dd <= 4, "Daily Star must have valid difficulty tier 1..4, got %d" % dd)
 	await _wait_frames(1)

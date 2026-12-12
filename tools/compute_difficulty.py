@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Compute solver-based puzzle difficulty (1=Easy, 2=Medium, 3=Hard, 4=Expert) for all levels in assets/data/levels.json.
+
+Uses a constraint-propagation + MRV backtracking solver on the exact Half-Stitch rules
+(including pre-placed decorative knots, filigree auto-cross, Gold Beads, variegated orientation,
+and 2-way / 4-way mirror symmetries) so puzzle ratings reflect true logical solve effort rather
+than raw stitch count.
+"""
+
+from collections import Counter
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LEVELS_PATH = ROOT / "assets" / "data" / "levels.json"
+
+
+def expand_sym(ax, cells, sym, n_dim):
+    seen = set()
+    out = []
+
+    def add(a, cs):
+        key = (a, tuple(sorted(cs)))
+        if key not in seen:
+            seen.add(key)
+            out.append((a, cs))
+
+    add(ax, cells)
+    if sym in ("mirror", "quad"):
+        fa = "bslash" if ax == "slash" else "slash"
+        add(fa, [(v, u) for (u, v) in cells])
+    if sym == "quad":
+        fa = "bslash" if ax == "slash" else "slash"
+        add(fa, [(n_dim - 1 - v, n_dim - 1 - u) for (u, v) in cells])
+        add(ax, [(n_dim - 1 - u, n_dim - 1 - v) for (u, v) in cells])
+    return out
+
+
+def compute_level_difficulty(lv):
+    u_dim, v_dim = lv["U"], lv["V"]
+    cells = {(u, v) for u in range(u_dim) for v in range(v_dim) if lv["uv"][u][v] != "."}
+    beads = {tuple(b) for b in lv.get("beads", [])}
+    filigree = {(f[0], f[1]): f[2] for f in lv.get("filigree", [])}
+    knots = {tuple(k) for k in lv.get("knots", [])}
+    sym = lv.get("symmetry", "mirror" if lv.get("mirror") else "none")
+
+    occ_s, occ_b = {}, {}
+    for kn in knots:
+        c = lv["uv"][kn[0]][kn[1]]
+        occ_s[kn] = c
+        occ_b[kn] = c
+
+    for cl in lv.get("clue_strokes", []):
+        ax, col = cl["axis"], cl["color"]
+        for i, pt in enumerate(cl["cells"]):
+            p = (pt[0], pt[1])
+            ch = col if len(col) == 1 else col[i]
+            if ax == "knot":
+                occ_s[p] = ch
+                occ_b[p] = ch
+            elif ax == "slash":
+                occ_s[p] = ch
+                if filigree.get(p) == "bslash":
+                    occ_b[p] = ch
+            else:
+                occ_b[p] = ch
+                if filigree.get(p) == "slash":
+                    occ_s[p] = ch
+
+    sols = [s for s in lv["solution_strokes"] if s["axis"] != "knot" and s["len"] > 1]
+    bobbins = Counter()
+    for s in sols:
+        c = s["color"]
+        canon = min(c, c[::-1]) if len(c) > 1 else c
+        bobbins[(canon, s["len"])] += 1
+
+    def gen_candidates(bkey):
+        canon, length = bkey
+        colors = [canon] if (len(canon) == 1 or canon == canon[::-1]) else [canon, canon[::-1]]
+        cands, seen_sig = [], set()
+        for u, v in cells:
+            for du, dv, ax in [(1, 0, "slash"), (-1, 0, "slash"), (0, 1, "bslash"), (0, -1, "bslash")]:
+                if len(canon) == 1 and (du < 0 or dv < 0):
+                    continue
+                path = [(u + i * du, v + i * dv) for i in range(length)]
+                if not all(p in cells and p not in knots for p in path):
+                    continue
+                for col in colors:
+                    exp = expand_sym(ax, path, sym, u_dim)
+                    ok = True
+                    ws, wb = {}, {}
+                    for eax, ecs in exp:
+                        for idx, p in enumerate(ecs):
+                            ch = col if len(col) == 1 else col[idx]
+                            if filigree.get(p) == eax:
+                                ok = False
+                                break
+                            if eax == "slash":
+                                if p in occ_s or p in ws:
+                                    ok = False
+                                    break
+                                if p in occ_b and p not in beads and occ_b[p] != ch:
+                                    ok = False
+                                    break
+                                if p in wb and p not in beads and wb[p] != ch:
+                                    ok = False
+                                    break
+                                ws[p] = ch
+                                if filigree.get(p) == "bslash":
+                                    if p in occ_b or p in wb:
+                                        ok = False
+                                        break
+                                    wb[p] = ch
+                            else:
+                                if p in occ_b or p in wb:
+                                    ok = False
+                                    break
+                                if p in occ_s and p not in beads and occ_s[p] != ch:
+                                    ok = False
+                                    break
+                                if p in ws and p not in beads and ws[p] != ch:
+                                    ok = False
+                                    break
+                                wb[p] = ch
+                                if filigree.get(p) == "slash":
+                                    if p in occ_s or p in ws:
+                                        ok = False
+                                        break
+                                    ws[p] = ch
+                        if not ok:
+                            break
+                    if ok:
+                        sig = (tuple(sorted(ws.items())), tuple(sorted(wb.items())))
+                        if sig not in seen_sig:
+                            seen_sig.add(sig)
+                            cands.append((ws, wb))
+        return cands
+
+    all_cands = {bk: gen_candidates(bk) for bk in bobbins}
+    avg_cands = sum(len(v) for v in all_cands.values()) / max(1, len(all_cands))
+    need_s = {p for p in cells if p not in occ_s}
+    need_b = {p for p in cells if p not in occ_b}
+    nodes = [0]
+    rem = dict(bobbins)
+
+    def compat(ws, wb, cs, cb):
+        for p, ch in ws.items():
+            if p in cs:
+                return False
+            if p in cb and p not in beads and cb[p] != ch:
+                return False
+        for p, ch in wb.items():
+            if p in cb:
+                return False
+            if p in cs and p not in beads and cs[p] != ch:
+                return False
+        return True
+
+    def solve(cs, cb, ls, lb):
+        if not ls and not lb:
+            return True
+        if nodes[0] >= 4000:
+            return False
+        best = None
+        for tag, slots in (("s", ls), ("b", lb)):
+            for p in slots:
+                opts = []
+                for bk, cnt in rem.items():
+                    if cnt <= 0:
+                        continue
+                    for ws, wb in all_cands[bk]:
+                        if (tag == "s" and p in ws) or (tag == "b" and p in wb):
+                            if compat(ws, wb, cs, cb):
+                                opts.append((bk, ws, wb))
+                if not opts:
+                    return False
+                if best is None or len(opts) < len(best):
+                    best = opts
+                    if len(best) == 1:
+                        break
+            if best is not None and len(best) == 1:
+                break
+        if best is None:
+            return False
+        if len(best) > 1:
+            nodes[0] += 1
+        for bk, ws, wb in best:
+            rem[bk] -= 1
+            for p, ch in ws.items():
+                cs[p] = ch
+            for p, ch in wb.items():
+                cb[p] = ch
+            if solve(cs, cb, ls - ws.keys(), lb - wb.keys()):
+                return True
+            for p in ws:
+                del cs[p]
+            for p in wb:
+                del cb[p]
+            rem[bk] += 1
+            if nodes[0] >= 4000:
+                return False
+        return False
+
+    solve(dict(occ_s), dict(occ_b), need_s, need_b)
+    has_var = any(len(bk[0]) > 1 for bk in bobbins)
+    has_beads = len(beads) > 0
+    clue_cnt = len(lv.get("clue_strokes", []))
+    score = (
+        len(sols) * 1.15
+        + len(bobbins) * 1.6
+        + avg_cands * 0.45
+        + (0.0 if nodes[0] == 0 else (3.5 + min(nodes[0], 500) ** 0.55 * 1.4))
+        + (4.0 if clue_cnt == 0 else 0.0)
+        + (3.0 if has_beads else 0.0)
+        + (3.5 if has_var else 0.0)
+    )
+    tier = 1 if score < 21.0 else (2 if score < 33.0 else (3 if score < 50.0 else 4))
+    return tier, round(score, 1)
+
+
+def main():
+    data = json.loads(LEVELS_PATH.read_text(encoding="utf-8"))
+    counts = Counter()
+    for lv in data["levels"]:
+        tier, _score = compute_level_difficulty(lv)
+        lv["difficulty"] = tier
+        counts[tier] += 1
+    LEVELS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("Stamped difficulty tiers across", len(data["levels"]), "levels:", sorted(counts.items()))
+
+
+if __name__ == "__main__":
+    main()

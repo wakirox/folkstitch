@@ -279,22 +279,15 @@ func _run_all() -> void:
 	await _capture(Vector2i(540, 960), _edge_dir, "e06_active_drag_undo_armed.png", main)
 	b10.clear_demo_drag()
 
-	# E07: Rejection error banner + 0 Hints exhausted (disabled hint disc) + 1-stitch Knot pulsing eyelet!
-	var ro13_idx := int(LevelCatalog.get_level_by_id(13)["global_idx"]) # Floarea Soarelui (5 knots!)
+	# E07: Rejection error banner + 0 Hints exhausted (disabled hint disc) + pre-placed decorative knots!
+	var ro13_idx := int(LevelCatalog.get_level_by_id(13)["global_idx"]) # Floarea Soarelui (5 decorative knots!)
 	main.progress.mark_tip_seen("filigree")
 	main.show_play(ro13_idx)
-	var b13 := main.play_view._board
 	# Exhaust all 3 hints + trigger 4th blocked hint message
 	main.play_view._on_hint_pressed()
 	main.play_view._on_hint_pressed()
 	main.play_view._on_hint_pressed()
 	main.play_view._on_hint_pressed()
-	# Select the 1-stitch knot bobbin so pulsing golden eyelets show!
-	for g: Variant in b13.level["bobbin_groups"]:
-		if int(g["len"]) == 1 and int(b13.remaining.get(g["key"], 0)) > 0:
-			b13.set_selected_bobbin(String(g["key"]))
-			main.play_view._rebuild_bobbins()
-			break
 	await _capture(Vector2i(540, 960), _edge_dir, "e07_zero_hints_error_knots.png", main)
 
 	# E08: Tablet Landscape Gameplay (1024x768) - Side linen tray card + wide Undo button + 7 bobbins!

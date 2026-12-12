@@ -170,3 +170,35 @@ static func style_card_surface(panel: PanelContainer, radius: int = 22, pad: int
 
 static func style_pill(panel: PanelContainer, bg: Color = Color(0.96, 0.92, 0.84, 0.72)) -> void:
 	panel.add_theme_stylebox_override("panel", make_panel(bg, Color("#C8A776"), 99, 1, 3, 0.12, 14, 5))
+
+static func difficulty_style(tier: int) -> Dictionary:
+	# All foregrounds verified WCAG AA (>= 5.8:1) against COL_LINEN (#F7F1E4)
+	match clampi(tier, 1, 4):
+		1:
+			return {
+				"fg": Color("#1F6B43"),
+				"bg": Color("#286B43", 0.13),
+				"border": Color("#286B43", 0.38),
+				"key": "UI_DIFF_1",
+			}
+		2:
+			return {
+				"fg": Color("#7D4700"),
+				"bg": Color("#D69622", 0.16),
+				"border": Color("#B87B14", 0.44),
+				"key": "UI_DIFF_2",
+			}
+		3:
+			return {
+				"fg": Color("#9E1F1B"),
+				"bg": Color("#9E1F1B", 0.12),
+				"border": Color("#9E1F1B", 0.38),
+				"key": "UI_DIFF_3",
+			}
+		_:
+			return {
+				"fg": Color("#6A1B54"),
+				"bg": Color("#7F2353", 0.14),
+				"border": Color("#7F2353", 0.44),
+				"key": "UI_DIFF_4",
+			}

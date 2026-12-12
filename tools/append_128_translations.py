@@ -15,6 +15,16 @@ LEVELS_PATH = str(ROOT / "assets" / "data" / "levels.json")
 GALLERY_PATH = str(ROOT / "scripts" / "GalleryView.gd")
 
 NEW_ROWS = [
+    # Difficulty tiers (1=Easy .. 4=Expert)
+    ["UI_DIFF_1", "Easy", "Ușor", "Leicht", "Facile", "Fácil", "Facile", "Fácil"],
+    ["UI_DIFF_2", "Medium", "Mediu", "Mittel", "Moyen", "Medio", "Medio", "Médio"],
+    ["UI_DIFF_3", "Hard", "Greu", "Schwer", "Difficile", "Difícil", "Difficile", "Difícil"],
+    ["UI_DIFF_4", "Expert", "Expert", "Experte", "Expert", "Experto", "Esperto", "Mestre"],
+
+    # Updated Filigree copy (1-stitch knots are pre-placed automatically as decoration)
+    ["UI_TIP_FILIGREE", "Filigree: Thin border lines lock cleanly into cross-stitches in a single swipe.", "Filigran: Contururile fine se închid curat într-o singură mișcare.", "Filigran: Feine Linien schließen sich in einem Zug zu Kreuzstichen.", "Filigrane: Les bordures fines se ferment en point de croix en un geste.", "Filigrana: Los bordes finos se cierran en punto de cruz de un trazo.", "Filigrana: I bordi sottili si chiudono a punto croce in un solo gesto.", "Filigrana: Bordas finas fecham em ponto cruz em um único traço."],
+    ["LVL_3_SUB", "Thin filigree borders lock into cross-stitches in a single swipe!", "Contururile fine de filigran se închid dintr-o singură mișcare!", "Feine Filigranränder schließen in einem einzigen Zug!", "Les fines bordures filigranes se ferment en un seul geste!", "Los bordes finos de filigrana se cierran de un solo trazo!", "I bordi sottili in filigrana si chiudono in un solo gesto!", "Bordas finas em filigrana fecham em um único traço!"],
+
     # Settings About / Open-Source Privacy Footer
     ["UI_SETTINGS_ABOUT", "Folkstitch v%s · 100%% Offline · No Data Collected", "Folkstitch v%s · 100%% Offline · Fără date colectate", "Folkstitch v%s · 100%% Offline · Keine Datenerfassung", "Folkstitch v%s · 100%% Hors ligne · Aucune donnée", "Folkstitch v%s · 100%% Sin conexión · Sin datos", "Folkstitch v%s · 100%% Offline · Nessun dato raccolto", "Folkstitch v%s · 100%% Offline · Sem coleta de dados"],
 
