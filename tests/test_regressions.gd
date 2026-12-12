@@ -69,6 +69,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_23_gallery_resets_scroll_between_categories", _test_reg_23)
 	await _run_test("test_reg_24_knots_preplaced_decorative_no_len1_bobbins", _test_reg_24)
 	await _run_test("test_reg_25_puzzle_difficulty_tiers_and_i18n", _test_reg_25)
+	await _run_test("test_reg_26_ios_audio_session_playback_and_focus_recovery", _test_reg_26)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -658,4 +659,23 @@ func _test_reg_25() -> void:
 	var daily := DailyStarGenerator.build_daily("2026-12-12")
 	var dd := int(daily.get("difficulty", 0))
 	_check(dd >= 1 and dd <= 4, "Daily Star must have valid difficulty tier 1..4, got %d" % dd)
+	await _wait_frames(1)
+
+
+func _test_reg_26() -> void:
+	# iOS audio session must use Playback (3) so iPhone Silent Mode does not mute game audio,
+	# with mix_with_others=true so background music/podcasts are not forcibly killed.
+	var cat := int(ProjectSettings.get_setting("audio/general/ios/session_category", 0))
+	var mix := bool(ProjectSettings.get_setting("audio/general/ios/mix_with_others", false))
+	_check(cat == 3, "audio/general/ios/session_category must be 3 (Playback), got %d" % cat)
+	_check(mix, "audio/general/ios/mix_with_others should be true")
+	# Also verify active touch recovers audio if FOCUS_OUT ever got stuck without FOCUS_IN on iOS
+	_main._notification(Main.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(_main.audio._app_paused, "Audio should pause on FOCUS_OUT")
+	var tap := InputEventScreenTouch.new()
+	tap.index = 0
+	tap.pressed = true
+	tap.position = Vector2(100, 100)
+	_main._input(tap)
+	_check(not _main.audio._app_paused, "Active touch press must recover audio if FOCUS_OUT was stuck")
 	await _wait_frames(1)

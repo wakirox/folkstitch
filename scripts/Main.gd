@@ -198,6 +198,18 @@ func handle_back_action(allow_quit: bool = true) -> String:
 		get_tree().quit()
 	return "quit"
 
+func _input(event: InputEvent) -> void:
+	# Safety net for iOS system overlays / TestFlight sheets: if an active touch/click arrives
+	# while _app_paused was left true by a mismatched FOCUS_OUT, immediately restore audio & state.
+	if _app_paused:
+		var is_press := (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
+		is_press = is_press or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed)
+		if is_press:
+			_app_paused = false
+			if audio != null:
+				audio.set_app_paused(false)
+			_update_warmth_state()
+
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_RESIZED:
