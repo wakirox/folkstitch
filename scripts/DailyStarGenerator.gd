@@ -3,7 +3,8 @@ extends RefCounted
 
 ## Deterministic procedural Romanian Folk Embroidery generator keyed by calendar date (YYYY-MM-DD).
 ## Generates fresh, 100% mathematically verified Medium & Hard Romanian cross-stitch rosettes every day,
-## rotating across 4-Way Roata Soarelui (quad), 2-Way Mirror, and Gold Beads (Mărgele).
+## rotating across 4-Way Roata Soarelui (quad), 2-Way Mirror, Gold Beads (Mărgele),
+## Openwork Bridges (cutwork), and Brass Tack Pins (pins).
 
 const REGIONS := [
 	{"name": "Maramureș", "pal": ["K", "R", "Y", "G"], "lore": "Daily Maramureș motif: bold charcoal, crimson, and gold threadwork."},
@@ -217,6 +218,54 @@ const BEAD_TEMPLATES := [
 	},
 ]
 
+## Curated Openwork Bridge (Cutwork) daily rosettes (Medium/Hard verified, <= 4 bobbins)
+const CUTWORK_TEMPLATES := [
+	{
+		"grid": ["AAAAAAA", "A.B.B.A", "ABBB.BA", "A.B.B.A", "AB.BBBA", "A.B.B.A", "AAAAAAA"],
+		"cutwork": [[1, 3], [2, 4], [3, 1], [3, 3]],
+		"allow_clue": true,
+	},
+	{
+		"grid": [".AAAAA.", "AA.B.AA", "A.B.B.A", "AB.C.BA", "A.B.B.A", "AA.B.AA", ".AAAAA."],
+		"cutwork": [[2, 3], [3, 2], [3, 4], [4, 3]],
+		"allow_clue": true,
+	},
+	{
+		"grid": ["AAAAAAA", "A..B..A", "A.BBB.A", "ABB.BBA", "A.BBB.A", "A..B..A", "AAAAAAA"],
+		"cutwork": [[3, 3]],
+		"allow_clue": true,
+	},
+]
+
+## Curated Brass Tack Pin daily rosettes (Medium/Hard verified, <= 6 bobbins)
+const PIN_TEMPLATES := [
+	{
+		"grid": ["AAAAA", "ABBBA", "ABCBA", "ABBBA", "AAAAA"],
+		"pins": [[0, 1], [1, 0], [1, 4], [4, 1]],
+		"clues": [1, 0],
+	},
+	{
+		"grid": ["AAAAAA", "AB..BA", "A.BB.A", "A.BB.A", "AB..BA", "AAAAAA"],
+		"pins": [[0, 1], [1, 0], [1, 5], [5, 1]],
+		"clues": [1, 0],
+	},
+	{
+		"grid": ["AAAAAA", "ABBBBA", "AB..BA", "AB..BA", "ABBBBA", "AAAAAA"],
+		"pins": [[0, 1], [1, 0], [1, 2], [1, 5]],
+		"clues": [1, 0],
+	},
+	{
+		"grid": ["AAAAAAA", "A.....A", "A.BBB.A", "A.BCB.A", "A.BBB.A", "A.....A", "AAAAAAA"],
+		"pins": [[0, 1], [1, 0], [1, 6], [6, 1]],
+		"clues": [1, 0],
+	},
+	{
+		"grid": ["AAAAAAA", "ABBBBBA", "AB.C.BA", "ABCCCBA", "AB.C.BA", "ABBBBBA", "AAAAAAA"],
+		"pins": [[0, 1], [1, 0], [1, 2], [1, 6]],
+		"clues": [1],
+	},
+]
+
 static func today_date_key() -> String:
 	var dt := Time.get_date_dict_from_system()
 	return "%04d-%02d-%02d" % [int(dt["year"]), int(dt["month"]), int(dt["day"])]
@@ -254,7 +303,7 @@ static func build_daily(date_key: String = "") -> Dictionary:
 	var region_idx := rng.randi() % REGIONS.size()
 	var region: Dictionary = REGIONS[region_idx]
 	var pal: Array = region["pal"]
-	var mode_roll := rng.randi() % 3 # 0=quad 4-way filigree, 1=2-way mirror filigree, 2=beads
+	var mode_roll := rng.randi() % 5 # 0=quad, 1=mirror, 2=beads, 3=cutwork, 4=pins
 	var motif: String = MOTIFS[rng.randi() % MOTIFS.size()]
 	var title := "%s · %s" % [motif, String(region["name"])]
 	var lore := String(region["lore"])
@@ -262,6 +311,10 @@ static func build_daily(date_key: String = "") -> Dictionary:
 	var out: Dictionary
 	if mode_roll == 2:
 		out = _build_daily_beads(date_key, title, lore, region_idx, pal, rng)
+	elif mode_roll == 3:
+		out = _build_daily_cutwork(date_key, title, lore, region_idx, pal, rng)
+	elif mode_roll == 4:
+		out = _build_daily_pins(date_key, title, lore, region_idx, pal, rng)
 	elif mode_roll == 0:
 		var tpl: Array = QUAD_TEMPLATES[rng.randi() % QUAD_TEMPLATES.size()]
 		var uv := _map_palette_grid(tpl, pal)
@@ -456,6 +509,236 @@ static func _build_daily_beads(
 	out["daily_region_idx"] = region_idx
 	out["daily_mode"] = "beads"
 	return out
+
+static func _build_daily_cutwork(
+	date_key: String, title: String, lore: String, region_idx: int,
+	pal: Array, rng: RandomNumberGenerator
+) -> Dictionary:
+	var spec: Dictionary = CUTWORK_TEMPLATES[rng.randi() % CUTWORK_TEMPLATES.size()]
+	var uv := _map_palette_grid(spec["grid"] as Array, pal)
+	var u_dim := uv.size()
+	var v_dim := uv[0].length()
+	var cells := {}
+	for u in range(u_dim):
+		for v in range(v_dim):
+			var ch := uv[u].substr(v, 1)
+			if ch != ".":
+				cells[Vector2i(u, v)] = ch
+	var cw_set := {}
+	var cw_raw: Array = spec["cutwork"]
+	for pt: Variant in cw_raw:
+		cw_set[Vector2i(int(pt[0]), int(pt[1]))] = true
+
+	var cls := _classify_cells_bridged(cells, cw_set, u_dim, v_dim)
+	var non_knots := []
+	for r: Dictionary in cls["active"]:
+		if String(r["axis"]) != "knot" and int(r["len"]) >= 2:
+			non_knots.append(r)
+
+	var clue_cnt := rng.randi() % 2 # 0 (Hard) or 1 (Medium/Hard)
+	var clues := []
+	var sol := []
+	for i in range(non_knots.size()):
+		if clues.size() < clue_cnt and not _stroke_has_bridge(non_knots[i]["cells"] as Array):
+			clues.append(non_knots[i])
+		else:
+			sol.append(non_knots[i])
+
+	var out := LevelCatalog.compile_entry({
+		"id": 9000,
+		"daily_key": date_key,
+		"chapter": "Daily Star",
+		"mechanic": "cutwork",
+		"title": title,
+		"subtitle": "Cutwork bridges daily · %s" % date_key,
+		"lore": lore,
+		"U": u_dim,
+		"V": v_dim,
+		"uv": uv,
+		"beads": [],
+		"filigree": cls["filigree"],
+		"knots": cls["knots"],
+		"cutwork": cw_raw,
+		"pins": [],
+		"mirror": false,
+		"symmetry": "none",
+		"clue_strokes": clues,
+		"solution_strokes": sol,
+	})
+	out["daily_region_idx"] = region_idx
+	out["daily_mode"] = "cutwork"
+	return out
+
+static func _build_daily_pins(
+	date_key: String, title: String, lore: String, region_idx: int,
+	pal: Array, rng: RandomNumberGenerator
+) -> Dictionary:
+	var spec: Dictionary = PIN_TEMPLATES[rng.randi() % PIN_TEMPLATES.size()]
+	var uv := _map_palette_grid(spec["grid"] as Array, pal)
+	var u_dim := uv.size()
+	var v_dim := uv[0].length()
+	var cells := {}
+	for u in range(u_dim):
+		for v in range(v_dim):
+			var ch := uv[u].substr(v, 1)
+			if ch != ".":
+				cells[Vector2i(u, v)] = ch
+	var pin_set := {}
+	var pins_raw: Array = spec["pins"]
+	for pt: Variant in pins_raw:
+		pin_set[Vector2i(int(pt[0]), int(pt[1]))] = true
+
+	var cls := _classify_cells(cells)
+	var non_knots := []
+	for r: Dictionary in cls["active"]:
+		if String(r["axis"]) == "knot" or int(r["len"]) < 2:
+			continue
+		for piece: Dictionary in _split_run_at_pins(r, pin_set):
+			non_knots.append(piece)
+
+	var clue_opts: Array = spec["clues"]
+	var clue_cnt: int = int(clue_opts[rng.randi() % clue_opts.size()])
+	var clues := []
+	var sol := []
+	for i in range(non_knots.size()):
+		if i < clue_cnt:
+			clues.append(non_knots[i])
+		else:
+			sol.append(non_knots[i])
+
+	var out := LevelCatalog.compile_entry({
+		"id": 9000,
+		"daily_key": date_key,
+		"chapter": "Daily Star",
+		"mechanic": "pins",
+		"title": title,
+		"subtitle": "Brass pins daily · %s" % date_key,
+		"lore": lore,
+		"U": u_dim,
+		"V": v_dim,
+		"uv": uv,
+		"beads": [],
+		"filigree": cls["filigree"],
+		"knots": cls["knots"],
+		"cutwork": [],
+		"pins": pins_raw,
+		"mirror": false,
+		"symmetry": "none",
+		"clue_strokes": clues,
+		"solution_strokes": sol,
+	})
+	out["daily_region_idx"] = region_idx
+	out["daily_mode"] = "pins"
+	return out
+
+static func _stroke_has_bridge(cells: Array) -> bool:
+	for i in range(cells.size() - 1):
+		var a: Array = cells[i]
+		var b: Array = cells[i + 1]
+		if maxi(absi(int(b[0]) - int(a[0])), absi(int(b[1]) - int(a[1]))) > 1:
+			return true
+	return false
+
+static func _split_run_at_pins(run: Dictionary, pin_set: Dictionary) -> Array:
+	var cs: Array = run["cells"]
+	var length := cs.size()
+	if length <= 2:
+		return [run]
+	var split_idx := -1
+	for i in range(1, length - 1):
+		var pt: Array = cs[i]
+		if pin_set.has(Vector2i(int(pt[0]), int(pt[1]))):
+			split_idx = i
+			break
+	if split_idx < 0:
+		return [run]
+	var left_c: Array
+	var right_c: Array
+	if split_idx + 1 >= 2 and length - (split_idx + 1) >= 2:
+		left_c = cs.slice(0, split_idx + 1)
+		right_c = cs.slice(split_idx + 1)
+	else:
+		left_c = cs.slice(0, split_idx)
+		right_c = cs.slice(split_idx)
+	var r_left := {"axis": run["axis"], "color": run["color"], "len": left_c.size(), "cells": left_c}
+	var r_right := {"axis": run["axis"], "color": run["color"], "len": right_c.size(), "cells": right_c}
+	var out := _split_run_at_pins(r_left, pin_set)
+	out.append_array(_split_run_at_pins(r_right, pin_set))
+	return out
+
+static func _extract_runs_bridged(cells: Dictionary, axis: String, cw_set: Dictionary, u_dim: int, v_dim: int) -> Array:
+	var step := Vector2i(1, 0) if axis == "slash" else Vector2i(0, 1)
+	var vis := {}
+	var keys := cells.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return a.x < b.x if a.x != b.x else a.y < b.y
+	)
+	var step_dir := func(p: Vector2i, d: Vector2i) -> Vector2i:
+		var cur := p + d
+		while cur.x >= 0 and cur.x < u_dim and cur.y >= 0 and cur.y < v_dim and cw_set.has(cur):
+			cur += d
+		return cur if cells.has(cur) else Vector2i(-99, -99)
+	var runs := []
+	for p: Variant in keys:
+		if vis.has(p):
+			continue
+		var col: String = cells[p]
+		var sp: Vector2i = p
+		while true:
+			var prv: Vector2i = step_dir.call(sp, -step)
+			if prv.x == -99 or String(cells[prv]) != col:
+				break
+			sp = prv
+		var seg := []
+		var cp: Vector2i = sp
+		while cp.x != -99 and not vis.has(cp) and String(cells[cp]) == col:
+			vis[cp] = true
+			seg.append([cp.x, cp.y])
+			cp = step_dir.call(cp, step)
+		runs.append({"axis": axis, "color": col, "len": seg.size(), "cells": seg})
+	return runs
+
+static func _classify_cells_bridged(cells: Dictionary, cw_set: Dictionary, u_dim: int, v_dim: int) -> Dictionary:
+	var raw_s := _extract_runs_bridged(cells, "slash", cw_set, u_dim, v_dim)
+	var raw_b := _extract_runs_bridged(cells, "bslash", cw_set, u_dim, v_dim)
+	var len_s := {}
+	for r: Variant in raw_s:
+		for c: Variant in r["cells"]:
+			len_s[Vector2i(int(c[0]), int(c[1]))] = int(r["len"])
+	var len_b := {}
+	for r: Variant in raw_b:
+		for c: Variant in r["cells"]:
+			len_b[Vector2i(int(c[0]), int(c[1]))] = int(r["len"])
+	var filigree := []
+	var knots := []
+	var knot_runs := []
+	var keys := cells.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return a.x < b.x if a.x != b.x else a.y < b.y
+	)
+	for p: Variant in keys:
+		var ls: int = int(len_s[p])
+		var lb: int = int(len_b[p])
+		if ls == 1 and lb == 1:
+			knots.append([p.x, p.y])
+			knot_runs.append({"axis": "knot", "color": cells[p], "len": 1, "cells": [[p.x, p.y]]})
+		elif ls == 1 and lb >= 2:
+			filigree.append([p.x, p.y, "slash"])
+		elif lb == 1 and ls >= 2:
+			filigree.append([p.x, p.y, "bslash"])
+	var s_keep := []
+	for r: Variant in raw_s:
+		if int(r["len"]) >= 2: s_keep.append(r)
+	var b_keep := []
+	for r: Variant in raw_b:
+		if int(r["len"]) >= 2: b_keep.append(r)
+	var active := []
+	for i in range(maxi(s_keep.size(), b_keep.size())):
+		if i < s_keep.size(): active.append(s_keep[i])
+		if i < b_keep.size(): active.append(b_keep[i])
+	for kr: Variant in knot_runs:
+		active.append(kr)
+	return {"active": active, "filigree": filigree, "knots": knots}
 
 static func _classify_cells(cells: Dictionary) -> Dictionary:
 	return _classify_cells_pair(cells, cells)

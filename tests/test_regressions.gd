@@ -62,7 +62,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_16_folklore_authenticity_and_no_trademarks", _test_reg_16)
 	await _run_test("test_reg_17_unique_world_pattern_geometries", _test_reg_17)
 	await _run_test("test_reg_18_variegated_floss_direction_and_mirror", _test_reg_18)
-	await _run_test("test_reg_19_220_patterns_10_collections_and_solvability", _test_reg_19)
+	await _run_test("test_reg_19_264_patterns_12_collections_and_solvability", _test_reg_19)
 	await _run_test("test_reg_20_hoop_position_locked_on_tips_and_status", _test_reg_20)
 	await _run_test("test_reg_21_scroll_lists_pass_touch_through_cards", _test_reg_21)
 	await _run_test("test_reg_22_android_back_button_does_not_auto_quit", _test_reg_22)
@@ -77,6 +77,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_31_all_solved_suggests_daily_star_on_title", _test_reg_31)
 	await _run_test("test_reg_32_220_patterns_monotonic_difficulty_and_i18n", _test_reg_32)
 	await _run_test("test_reg_33_daily_star_always_medium_or_hard", _test_reg_33)
+	await _run_test("test_reg_34_cutwork_bridges_and_brass_pins_mechanics", _test_reg_34)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -283,6 +284,8 @@ func _test_reg_12() -> void:
 		"tools/build_translations.py", "tools/generate_audio.py", "tools/generate_levels.py",
 		"tools/expand_to_128.py", "tools/append_128_translations.py",
 		"tools/expand_to_220.py", "tools/append_220_translations.py",
+		"tools/expand_to_264_mechanics.py", "tools/append_264_translations.py",
+		"tools/generate_regional_bgm_phase1.py",
 		"tools/compose_store_screenshots.py", "tools/compute_difficulty.py",
 	]
 	for tool_script: String in tool_scripts:
@@ -472,12 +475,13 @@ func _test_reg_18() -> void:
 
 func _test_reg_19() -> void:
 	var cols := LevelCatalog.get_collections()
-	_check(cols.size() == 10, "Expected 10 collections, got %d" % cols.size())
-	_check(LevelCatalog.count() == 220, "Expected 220 total patterns, got %d" % LevelCatalog.count())
+	_check(cols.size() == 12, "Expected 12 collections, got %d" % cols.size())
+	_check(LevelCatalog.count() == 264, "Expected 264 total patterns, got %d" % LevelCatalog.count())
 
 	var expected_counts := {
 		"romania": 36, "japan": 20, "norway": 20, "mexico": 20, "morocco": 20,
-		"ukraine": 20, "peru": 20, "greece": 20, "india": 20, "master": 24,
+		"ukraine": 20, "peru": 20, "greece": 20, "india": 20,
+		"italy": 20, "hungary": 20, "master": 28,
 	}
 	var var_total := 0
 	for col: Dictionary in cols:
@@ -859,10 +863,10 @@ func _test_reg_31() -> void:
 
 
 func _test_reg_32() -> void:
-	# Verify 220-puzzle roster preserves all 128 legacy IDs, sorts every collection strictly
-	# monotonically by difficulty (zero Easy-after-Hard drops), solves all 92 new levels end-to-end,
+	# Verify 264-puzzle roster preserves all 128 legacy IDs, sorts every collection strictly
+	# monotonically by difficulty (zero Easy-after-Hard drops), solves all 92 expansion levels end-to-end,
 	# and covers all 7 locales + font glyphs cleanly.
-	_check(LevelCatalog.count() == 220, "Expected 220 total levels, got %d" % LevelCatalog.count())
+	_check(LevelCatalog.count() == 264, "Expected 264 total levels, got %d" % LevelCatalog.count())
 
 	# 1. Verify all 128 original IDs still exist (save compatibility)
 	var legacy_ids: Array[int] = []
@@ -958,7 +962,7 @@ func _test_reg_33() -> void:
 			for g: Dictionary in bg:
 				_check(int(g["len"]) >= 2, "Daily %s must not expose len-1 bobbin" % dkey)
 	_check(int(diff_counts[2]) > 0 and int(diff_counts[3]) > 0, "60-day Daily Stars must include both Medium and Hard")
-	for mode_name: String in ["quad", "mirror", "beads"]:
+	for mode_name: String in ["quad", "mirror", "beads", "cutwork", "pins"]:
 		_check(modes_seen.has(mode_name), "60-day Daily Stars must include mode '%s'" % mode_name)
 
 	# Solve 21 consecutive Daily Stars end-to-end through HoopBoard
@@ -972,4 +976,90 @@ func _test_reg_33() -> void:
 			var res := b.apply_hint(true)
 			_check(bool(res["ok"]), "Daily %s hint failed: %s" % [dkey, String(res.get("message", ""))])
 		_check(b.won, "Daily %s did not reach won=true" % dkey)
+	await _wait_frames(1)
+
+
+func _test_reg_34() -> void:
+	# Verify Openwork Bridges (Italy 1001..1020), Brass Tack Pins (Hungary 1101..1120),
+	# and Master Loom Cutwork+Pins Grandmasters (525..528): rules, rejection, solvability, and 7-locale i18n.
+	_main.progress.in_progress.clear()
+
+	# 1. Verify Italy Cutwork Bridges: >= 2 bridged solution strokes each + direct bridge walk + solve all 20
+	for lid in range(1001, 1021):
+		var lvl := LevelCatalog.get_level_by_id(lid)
+		_check(not lvl.is_empty() and String(lvl["collection"]) == "italy", "Missing Italy cutwork level #%d" % lid)
+		_check(not (lvl.get("cutwork", {}) as Dictionary).is_empty(), "Italy #%d must have cutwork holes" % lid)
+		var bridged_cnt := 0
+		for st: Dictionary in lvl["solution_strokes"]:
+			var cs: Array = st["cells"]
+			for i in range(cs.size() - 1):
+				var a: Vector2i = cs[i]
+				var b: Vector2i = cs[i + 1]
+				if maxi(absi(b.x - a.x), absi(b.y - a.y)) > 1:
+					bridged_cnt += 1
+					break
+		_check(bridged_cnt >= 2, "Italy #%d must have >=2 bridged strokes, got %d" % [lid, bridged_cnt])
+		_main.show_play(int(lvl["global_idx"]))
+		var board := _main.play_view._board
+		for _s in range(int(lvl["solution_strokes"].size())):
+			var res := board.apply_hint(true)
+			_check(bool(res["ok"]), "Italy #%d hint failed: %s" % [lid, String(res.get("message", ""))])
+		_check(board.won, "Italy #%d did not reach won=true" % lid)
+
+	# 2. Verify Hungary Brass Tack Pins: >= 2 pins each + interior-pass rejection test + solve all 20
+	var tested_pin_reject := false
+	for lid in range(1101, 1121):
+		var lvl := LevelCatalog.get_level_by_id(lid)
+		_check(not lvl.is_empty() and String(lvl["collection"]) == "hungary", "Missing Hungary pin level #%d" % lid)
+		var pins: Dictionary = lvl.get("pins", {})
+		_check(pins.size() >= 2, "Hungary #%d must have >=2 brass pins" % lid)
+		_main.show_play(int(lvl["global_idx"]))
+		var board := _main.play_view._board
+		if not tested_pin_reject:
+			# Pick a pin cell that has valid neighbors on both sides along slash or bslash and verify interior pass is blocked
+			for pcell: Variant in pins.keys():
+				var pc: Vector2i = pcell
+				for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+					if lvl["cells"].has(pc - step) and lvl["cells"].has(pc + step):
+						var col := String(lvl["cells"][pc])
+						var ev := board._evaluate_move(pc - step, step.x, step.y, 3, col)
+						_check(not bool(ev["valid"]), "Swiping straight through brass pin %s must be rejected" % str(pc))
+						_check(String(ev["reason"]) == tr("UI_ERR_PIN_BLOCK"), "Expected UI_ERR_PIN_BLOCK, got '%s'" % String(ev["reason"]))
+						tested_pin_reject = true
+						break
+				if tested_pin_reject:
+					break
+		for _s in range(int(lvl["solution_strokes"].size())):
+			var res := board.apply_hint(true)
+			_check(bool(res["ok"]), "Hungary #%d hint failed: %s" % [lid, String(res.get("message", ""))])
+		_check(board.won, "Hungary #%d did not reach won=true" % lid)
+	_check(tested_pin_reject, "Expected to verify brass pin interior-pass rejection on Hungary")
+
+	# 3. Verify Master Loom Cutwork+Pins Grandmasters (525..528)
+	for lid in range(525, 529):
+		var lvl := LevelCatalog.get_level_by_id(lid)
+		_check(not lvl.is_empty() and String(lvl["collection"]) == "master", "Missing Master Loom combo #%d" % lid)
+		_check(not (lvl.get("cutwork", {}) as Dictionary).is_empty(), "Master #%d must include cutwork" % lid)
+		_check(not (lvl.get("pins", {}) as Dictionary).is_empty(), "Master #%d must include brass pins" % lid)
+		_main.show_play(int(lvl["global_idx"]))
+		var board := _main.play_view._board
+		for _s in range(int(lvl["solution_strokes"].size())):
+			var res := board.apply_hint(true)
+			_check(bool(res["ok"]), "Master #%d hint failed: %s" % [lid, String(res.get("message", ""))])
+		_check(board.won, "Master #%d did not reach won=true" % lid)
+
+	# 4. Verify new mechanic UI & collection keys across all 7 locales
+	var req_keys: Array[String] = [
+		"UI_BADGE_CUTWORK", "UI_BADGE_PINS", "UI_TIP_CUTWORK", "UI_TIP_PINS",
+		"UI_HINT_CUTWORK", "UI_HINT_PINS", "UI_HINT_CUTWORK_PINS", "UI_ERR_PIN_BLOCK",
+		"DAILY_SUB_CUTWORK", "DAILY_SUB_PINS",
+		"COL_italy_NAME", "COL_italy_CRAFT", "COL_italy_TAG",
+		"COL_hungary_NAME", "COL_hungary_CRAFT", "COL_hungary_TAG",
+	]
+	for loc: String in ["en", "ro", "de", "fr", "es", "it", "pt"]:
+		TranslationServer.set_locale(loc)
+		for k: String in req_keys:
+			var val := TranslationServer.translate(k)
+			_check(not val.is_empty() and val != k, "Missing %s for locale %s" % [k, loc])
+	TranslationServer.set_locale("en")
 	await _wait_frames(1)

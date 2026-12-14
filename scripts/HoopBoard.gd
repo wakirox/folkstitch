@@ -406,6 +406,13 @@ func _update_layout_metrics() -> void:
 			max_x = maxf(max_x, dx)
 			min_y = minf(min_y, dy)
 			max_y = maxf(max_y, dy)
+		for cw: Variant in level.get("cutwork", {}).keys():
+			var dx := float(cw.y - cw.x)
+			var dy := float(cw.x + cw.y)
+			min_x = minf(min_x, dx)
+			max_x = maxf(max_x, dx)
+			min_y = minf(min_y, dy)
+			max_y = maxf(max_y, dy)
 		var span_x := maxf(max_x - min_x + 1.8, 4.2)
 		var span_y := maxf(max_y - min_y + 1.8, 4.2)
 		_step = minf((_cloth_box.size.x * 0.91) / span_x, (_cloth_box.size.y * 0.91) / span_y)
@@ -479,6 +486,12 @@ func _filigree_auto_axis(cell: Vector2i) -> String:
 
 func _is_knot_cell(cell: Vector2i) -> bool:
 	return level.get("knots", {}).has(cell)
+
+func _is_cutwork(cell: Vector2i) -> bool:
+	return level.get("cutwork", {}).has(cell)
+
+func _is_pin(cell: Vector2i) -> bool:
+	return level.get("pins", {}).has(cell)
 
 func _symmetry_mode() -> String:
 	return String(level.get("symmetry", "mirror" if bool(level.get("mirror", false)) else "none"))
@@ -640,8 +653,20 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 
 	var primary_axis := "slash" if du != 0 else "bslash"
 	var primary_cells: Array[Vector2i] = []
-	for i in range(length):
-		primary_cells.append(Vector2i(start_cell.x + du * i, start_cell.y + dv * i))
+	var cur := start_cell
+	var max_walk := int(level.get("U", 12)) + int(level.get("V", 12)) + length + 4
+	var walked := 0
+	while primary_cells.size() < length and walked < max_walk:
+		if walked > 0 and _is_cutwork(cur):
+			cur = Vector2i(cur.x + du, cur.y + dv)
+			walked += 1
+			continue
+		primary_cells.append(cur)
+		cur = Vector2i(cur.x + du, cur.y + dv)
+		walked += 1
+	while primary_cells.size() < length:
+		primary_cells.append(cur)
+		cur = Vector2i(cur.x + du, cur.y + dv)
 
 	var candidate_strokes := _expand_symmetric_strokes(primary_axis, primary_cells)
 	var occ := _get_occupancy()
@@ -673,6 +698,12 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 				if valid:
 					valid = false
 					reason = tr("UI_ERR_FILIGREE_DIR")
+					bad_cell = c
+				continue
+			if idx > 0 and idx < st_cells.size() - 1 and _is_pin(c):
+				if valid:
+					valid = false
+					reason = tr("UI_ERR_PIN_BLOCK")
 					bad_cell = c
 				continue
 			var entry: Dictionary = temp_occ[c]
@@ -1038,12 +1069,17 @@ func _draw() -> void:
 		# NOTE: Gold Beads are always rendered in Step 3b ON TOP of both half-stitches and locked X's
 		# so they NEVER vanish under a single thread or appear to jump/reappear!
 
+	# 1b. Openwork Cutwork Eyelets (Ajur / drawn-thread holes showing warm wood underneath)
+	for cw: Variant in level.get("cutwork", {}).keys():
+		_draw_cutwork_eyelet(_cell_to_screen(cw))
+
 	# 2. Pre-stitched clue half-stitches + subtle dark-bronze tack pins (distinct from Gold Beads!)
 	var drawn_under: Dictionary = {}
 	for clue: Variant in level["clue_strokes"]:
 		var cax := String(clue["axis"])
 		var ccol_spec := String(clue["color"])
 		var ccells: Array = clue["cells"]
+		_draw_stroke_bridges(ccells, ccol_spec, 1.0)
 		for ci in range(ccells.size()):
 			var c: Vector2i = ccells[ci]
 			var ccol := LevelCatalog.color_at(ccol_spec, ci)
@@ -1068,6 +1104,10 @@ func _draw() -> void:
 				continue
 			if _is_bead(clue["cells"][clue["cells"].size() - 1]) and ep == last_p:
 				continue
+			if _is_pin(clue["cells"][0]) and ep == first_p:
+				continue
+			if _is_pin(clue["cells"][clue["cells"].size() - 1]) and ep == last_p:
+				continue
 			var pr := maxf(2.8, _step * 0.11)
 			draw_circle(ep + Vector2(0.6, 1.0), pr, Color(0.12, 0.07, 0.03, 0.34))
 			draw_circle(ep, pr, Color("#5A4330"))
@@ -1080,7 +1120,11 @@ func _draw() -> void:
 		for st: Variant in m["strokes"]:
 			var st_ax := String(st["axis"])
 			var other_ax := "bslash" if st_ax == "slash" else "slash"
-			for i in range(st["cells"].size()):
+			var st_cells: Array = st["cells"]
+			var bridge_alpha := clampf(anim_t * 3.2, 0.0, 1.0)
+			if bridge_alpha > 0.05:
+				_draw_stroke_bridges(st_cells, mcol, bridge_alpha)
+			for i in range(st_cells.size()):
 				var t := clampf((anim_t - float(i) * 0.038) / 0.11, 0.0, 1.0)
 				if t <= 0.0:
 					continue
@@ -1110,6 +1154,12 @@ func _draw() -> void:
 		var locked: bool = entry["slash"] != null and entry["bslash"] != null
 		_draw_gold_bead(_cell_to_screen(cell), locked)
 
+	# 3c. Draw ALL Brass Tack Pins (Bolduri) solidly ON TOP so forced split points stay unmistakably clear!
+	for cell: Variant in level.get("pins", {}).keys():
+		var entry: Dictionary = occ[cell]
+		var locked: bool = entry["slash"] != null and entry["bslash"] != null
+		_draw_brass_pin(_cell_to_screen(cell), locked)
+
 	# 4. Live Drag Preview (supports 1-needle, 2-needle Twin Mirror, and 4-needle Quad Mirror!)
 	if _drag_active and not _drag_preview.is_empty():
 		var valid: bool = _drag_preview["valid"]
@@ -1123,6 +1173,7 @@ func _draw() -> void:
 			var ribbon_col := Color(0.95, 0.72, 0.24, 0.32) if valid else Color(0.84, 0.22, 0.18, 0.28)
 			if cells.size() >= 2:
 				draw_line(first_pt, last_pt, ribbon_col, _step * 0.88, true)
+				_draw_stroke_bridges(cells, pcol, 0.92 if valid else 0.42)
 
 			var other_axis := "bslash" if st_ax == "slash" else "slash"
 			for ci in range(cells.size()):
@@ -1204,32 +1255,35 @@ func _draw_drag_callout(valid: bool, color_code: String, length: int, locks: int
 	draw_string(fnt, Vector2(rect.position.x + 26.0, rect.get_center().y + fsz * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, text_col)
 
 func _draw_gold_bead(center: Vector2, locked: bool) -> void:
-	# Faceted octagonal golden sequin ("Paietă") with crisp dark rim & pinhole: unmistakably a Gold Bead!
 	_ensure_draw_caches()
-	var r := maxf(6.2, _step * (0.28 if locked else 0.25))
-	var ir := r * 0.80
-	var pts := PackedVector2Array()
-	var sh_pts := PackedVector2Array()
-	var inner_pts := PackedVector2Array()
-	var ring_pts := PackedVector2Array()
-	pts.resize(8)
-	sh_pts.resize(8)
-	inner_pts.resize(8)
-	ring_pts.resize(9)
-	for i in range(8):
-		var u := _oct_unit[i]
-		var p := center + u * r
-		pts[i] = p
-		ring_pts[i] = p
-		sh_pts[i] = p + Vector2(1.0, 2.2)
-		inner_pts[i] = center + u * ir
-	ring_pts[8] = pts[0]
-	draw_colored_polygon(sh_pts, Color(0.16, 0.09, 0.03, 0.32))
-	draw_colored_polygon(pts, Color("#B57B14"))
-	draw_colored_polygon(inner_pts, Color("#F4C44E") if locked else Color("#E8B43C"))
-	draw_polyline(ring_pts, Color("#6B4608"), 1.3, true)
-	draw_circle(center + Vector2(-r * 0.28, -r * 0.28), r * 0.26, Color("#FFF9DE"))
-	draw_circle(center, r * 0.22, Color("#5A3B08") if not locked else Color("#7A520D"))
+	HoopCraftArt.draw_gold_bead(self, center, _step, _oct_unit, locked)
+
+func _draw_cutwork_eyelet(center: Vector2) -> void:
+	HoopCraftArt.draw_cutwork_eyelet(self, center, _step)
+
+func _draw_stroke_bridges(cells: Array, color_spec: String, alpha: float) -> void:
+	if cells.size() < 2:
+		return
+	for i in range(cells.size() - 1):
+		var c0: Vector2i = cells[i]
+		var c1: Vector2i = cells[i + 1]
+		if maxi(absi(c1.x - c0.x), absi(c1.y - c0.y)) <= 1:
+			continue
+		var p0 := _cell_to_screen(c0)
+		var p1 := _cell_to_screen(c1)
+		var dir := (p1 - p0).normalized()
+		var inset := _step * 0.48
+		var a := p0 + dir * inset
+		var b := p1 - dir * inset
+		if a.distance_to(b) < 2.0:
+			continue
+		var col_code := LevelCatalog.color_at(color_spec, i)
+		var pal: Dictionary = CraftStyle.THREAD_PALETTE.get(col_code, CraftStyle.THREAD_PALETTE["R"])
+		var lw := maxf(2.6, _step * 0.11)
+		draw_dashed_line(a, b, Color(pal["dark"], 0.86 * alpha), lw, maxf(4.5, _step * 0.18))
+
+func _draw_brass_pin(center: Vector2, locked: bool) -> void:
+	HoopCraftArt.draw_brass_pin(self, center, _step, locked)
 
 func _draw_floss_stitch(center: Vector2, length: float, width: float, axis: String, color_code: String, alpha: float, glow: bool, is_over_leg: bool) -> void:
 	var angle := -PI * 0.25 if axis == "slash" else PI * 0.25

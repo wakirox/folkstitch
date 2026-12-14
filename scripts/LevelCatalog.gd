@@ -128,7 +128,15 @@ static func difficulty_key(tier: int) -> String:
 		3: return "UI_DIFF_3"
 		_: return "UI_DIFF_4"
 
-static func _estimate_difficulty(moves: int, bobbin_types: int, clues: int, has_beads: bool, has_variegated: bool) -> int:
+static func _estimate_difficulty(
+	moves: int,
+	bobbin_types: int,
+	clues: int,
+	has_beads: bool,
+	has_variegated: bool,
+	has_cutwork: bool = false,
+	has_pins: bool = false
+) -> int:
 	var score := float(moves) * 1.4 + float(bobbin_types) * 2.0
 	if clues == 0:
 		score += 4.5
@@ -136,6 +144,10 @@ static func _estimate_difficulty(moves: int, bobbin_types: int, clues: int, has_
 		score += 3.5
 	if has_variegated:
 		score += 4.0
+	if has_cutwork:
+		score += 3.5
+	if has_pins:
+		score += 3.0
 	if score < 17.0:
 		return 1
 	if score < 27.0:
@@ -167,6 +179,14 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 	var knots: Dictionary = {}
 	for kn: Variant in raw.get("knots", []):
 		knots[Vector2i(int(kn[0]), int(kn[1]))] = true
+
+	var cutwork: Dictionary = {}
+	for cw: Variant in raw.get("cutwork", []):
+		cutwork[Vector2i(int(cw[0]), int(cw[1]))] = true
+
+	var pins: Dictionary = {}
+	for pn: Variant in raw.get("pins", []):
+		pins[Vector2i(int(pn[0]), int(pn[1]))] = true
 
 	var sym: String = String(raw.get("symmetry", "mirror" if bool(raw.get("mirror", false)) else "none"))
 
@@ -239,7 +259,9 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		bobbin_groups.size(),
 		int(raw.get("clue_strokes", []).size()),
 		not beads.is_empty(),
-		has_variegated
+		has_variegated,
+		not cutwork.is_empty(),
+		not pins.is_empty()
 	)
 
 	return {
@@ -259,6 +281,8 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		"beads": beads,
 		"filigree": filigree,
 		"knots": knots,
+		"cutwork": cutwork,
+		"pins": pins,
 		"mirror": sym != "none",
 		"symmetry": sym,
 		"clue_strokes": clue_strokes,

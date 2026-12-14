@@ -93,32 +93,40 @@ func _level_subtitle(lvl: Dictionary) -> String:
 	# Show a short plain-language rule hint only when a puzzle needs one (tutorials or special mechanics);
 	# leave ordinary classic puzzles calm and blank until the player places a stitch.
 	var lid := int(lvl.get("id", 0))
-	if not _is_daily:
-		if lid == 1:
-			return tr("UI_HINT_TUTORIAL_1")
-		if lid == 2:
-			return tr("UI_HINT_TUTORIAL_2")
+	if not _is_daily and (lid == 1 or lid == 2):
+		return tr("UI_HINT_TUTORIAL_1") if lid == 1 else tr("UI_HINT_TUTORIAL_2")
 	var has_var: bool = bool(lvl.get("has_variegated", false)) or String(lvl.get("mechanic", "")) == "variegated"
 	var has_beads: bool = not lvl.get("beads", {}).is_empty()
+	var has_cutwork: bool = not lvl.get("cutwork", {}).is_empty()
+	var has_pins: bool = not lvl.get("pins", {}).is_empty()
 	var sym := String(lvl.get("symmetry", "none"))
 	var has_fil: bool = not lvl.get("filigree", {}).is_empty()
 
-	if has_var and has_beads:
-		return tr("UI_HINT_VAR_BEADS")
-	if has_var and sym == "quad":
-		return tr("UI_HINT_VAR_QUAD")
-	if has_var and sym == "mirror":
-		return tr("UI_HINT_VAR_MIRROR")
-	if has_var:
-		return tr("UI_HINT_VARIEGATED")
-	if has_beads:
-		return tr("UI_HINT_BEADS")
-	if sym == "quad":
-		return tr("UI_HINT_QUAD")
-	if sym == "mirror":
-		return tr("UI_HINT_MIRROR")
-	if has_fil and (lid == 3 or int(lvl.get("num", 99)) == 1):
-		return tr("UI_HINT_FILIGREE")
+	var hint_key := ""
+	if has_cutwork and has_pins:
+		hint_key = "UI_HINT_CUTWORK_PINS"
+	elif has_cutwork:
+		hint_key = "UI_HINT_CUTWORK"
+	elif has_pins:
+		hint_key = "UI_HINT_PINS"
+	elif has_var and has_beads:
+		hint_key = "UI_HINT_VAR_BEADS"
+	elif has_var and sym == "quad":
+		hint_key = "UI_HINT_VAR_QUAD"
+	elif has_var and sym == "mirror":
+		hint_key = "UI_HINT_VAR_MIRROR"
+	elif has_var:
+		hint_key = "UI_HINT_VARIEGATED"
+	elif has_beads:
+		hint_key = "UI_HINT_BEADS"
+	elif sym == "quad":
+		hint_key = "UI_HINT_QUAD"
+	elif sym == "mirror":
+		hint_key = "UI_HINT_MIRROR"
+	elif has_fil and (lid == 3 or int(lvl.get("num", 99)) == 1):
+		hint_key = "UI_HINT_FILIGREE"
+	if not hint_key.is_empty():
+		return tr(hint_key)
 
 	var real_clues := 0
 	for cl: Variant in lvl.get("clue_strokes", []):
@@ -575,7 +583,15 @@ func _update_progress_pill(locked: int, total: int) -> void:
 	var diff_tier := int(_active_level.get("difficulty", 1))
 	var diff_txt := tr(LevelCatalog.difficulty_key(diff_tier))
 	var suffix := " · %s" % diff_txt
-	if mech == "variegated" or bool(_active_level.get("has_variegated", false)):
+	var has_cutwork: bool = not _active_level.get("cutwork", {}).is_empty()
+	var has_pins: bool = not _active_level.get("pins", {}).is_empty()
+	if has_cutwork and has_pins:
+		suffix += " · %s" % tr("UI_BADGE_CUTWORK").capitalize()
+	elif has_cutwork:
+		suffix += " · %s" % tr("UI_BADGE_CUTWORK").capitalize()
+	elif has_pins:
+		suffix += " · %s" % tr("UI_BADGE_PINS").capitalize()
+	elif mech == "variegated" or bool(_active_level.get("has_variegated", false)):
 		suffix += " · %s" % tr("UI_BADGE_VARIEGATED").capitalize()
 		if sym == "quad":
 			suffix += " · 4x"
@@ -618,9 +634,17 @@ func _refresh_mechanic_tip(lvl: Dictionary) -> void:
 	var mech := String(lvl.get("mechanic", "classic"))
 	var has_fil: bool = not lvl.get("filigree", {}).is_empty()
 	var has_variegated := bool(lvl.get("has_variegated", false)) or mech == "variegated"
+	var has_cutwork: bool = not lvl.get("cutwork", {}).is_empty()
+	var has_pins: bool = not lvl.get("pins", {}).is_empty()
 	var key := ""
 	var text := ""
-	if has_variegated and not _progress.has_seen_tip("variegated"):
+	if has_cutwork and not _progress.has_seen_tip("cutwork"):
+		key = "cutwork"
+		text = tr("UI_TIP_CUTWORK")
+	elif has_pins and not _progress.has_seen_tip("pins"):
+		key = "pins"
+		text = tr("UI_TIP_PINS")
+	elif has_variegated and not _progress.has_seen_tip("variegated"):
 		key = "variegated"
 		text = tr("UI_TIP_VARIEGATED")
 	elif sym == "quad" and not _progress.has_seen_tip("quad"):

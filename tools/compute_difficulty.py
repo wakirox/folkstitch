@@ -42,6 +42,8 @@ def compute_level_difficulty(lv):
     beads = {tuple(b) for b in lv.get("beads", [])}
     filigree = {(f[0], f[1]): f[2] for f in lv.get("filigree", [])}
     knots = {tuple(k) for k in lv.get("knots", [])}
+    cutwork = {tuple(c) for c in lv.get("cutwork", [])}
+    pins = {tuple(p) for p in lv.get("pins", [])}
     sym = lv.get("symmetry", "mirror" if lv.get("mirror") else "none")
 
     occ_s, occ_b = {}, {}
@@ -82,8 +84,28 @@ def compute_level_difficulty(lv):
             for du, dv, ax in [(1, 0, "slash"), (-1, 0, "slash"), (0, 1, "bslash"), (0, -1, "bslash")]:
                 if len(canon) == 1 and (du < 0 or dv < 0):
                     continue
-                path = [(u + i * du, v + i * dv) for i in range(length)]
+                if cutwork:
+                    path = []
+                    cu, cv = u, v
+                    steps = 0
+                    max_walk = u_dim + v_dim + length + 2
+                    while len(path) < length and steps < max_walk:
+                        if steps > 0 and (cu, cv) in cutwork:
+                            cu += du
+                            cv += dv
+                            steps += 1
+                            continue
+                        path.append((cu, cv))
+                        cu += du
+                        cv += dv
+                        steps += 1
+                    if len(path) < length:
+                        continue
+                else:
+                    path = [(u + i * du, v + i * dv) for i in range(length)]
                 if not all(p in cells and p not in knots for p in path):
+                    continue
+                if pins and any(p in pins for p in path[1:-1]):
                     continue
                 for col in colors:
                     exp = expand_sym(ax, path, sym, u_dim)
@@ -208,6 +230,8 @@ def compute_level_difficulty(lv):
     solve(dict(occ_s), dict(occ_b), need_s, need_b)
     has_var = any(len(bk[0]) > 1 for bk in bobbins)
     has_beads = len(beads) > 0
+    has_cutwork = len(cutwork) > 0
+    has_pins = len(pins) > 0
     clue_cnt = len(lv.get("clue_strokes", []))
     score = (
         len(sols) * 1.15
@@ -217,6 +241,8 @@ def compute_level_difficulty(lv):
         + (4.0 if clue_cnt == 0 else 0.0)
         + (3.0 if has_beads else 0.0)
         + (3.5 if has_var else 0.0)
+        + (3.5 if has_cutwork else 0.0)
+        + (3.0 if has_pins else 0.0)
     )
     tier = 1 if score < 21.0 else (2 if score < 33.0 else (3 if score < 50.0 else 4))
     return tier, round(score, 1)

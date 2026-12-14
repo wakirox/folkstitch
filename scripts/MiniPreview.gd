@@ -242,6 +242,13 @@ func _draw() -> void:
 		max_x = maxf(max_x, dx)
 		min_y = minf(min_y, dy)
 		max_y = maxf(max_y, dy)
+	for cw: Variant in level.get("cutwork", {}).keys():
+		var dx := float(cw.y - cw.x)
+		var dy := float(cw.x + cw.y)
+		min_x = minf(min_x, dx)
+		max_x = maxf(max_x, dx)
+		min_y = minf(min_y, dy)
+		max_y = maxf(max_y, dy)
 
 	var span_x := maxf(max_x - min_x + 1.8, 4.2)
 	var span_y := maxf(max_y - min_y + 1.8, 4.2)
@@ -294,6 +301,16 @@ func _draw() -> void:
 				draw_texture_rect(FlossAtlas.get_floss_texture(sc), dest, false, mod)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var cutwork: Dictionary = level.get("cutwork", {})
+	if not cutwork.is_empty():
+		var cwr := maxf(2.6, step * 0.36)
+		for cwcell: Variant in cutwork.keys():
+			var cwp := Vector2(
+				c.x + (float(cwcell.y - cwcell.x) - mid_x) * step,
+				c.y + (float(cwcell.x + cwcell.y) - mid_y) * step
+			)
+			draw_circle(cwp, cwr * 0.72, Color("#E3C89F"))
+			draw_arc(cwp, cwr * 0.86, 0.0, TAU, 16, Color("#B88E5E"), maxf(1.2, cwr * 0.28), true)
 	var beads: Dictionary = level.get("beads", {})
 	if not beads.is_empty():
 		var br := maxf(2.0, step * 0.22)
@@ -304,3 +321,14 @@ func _draw() -> void:
 			)
 			draw_circle(bp, br, Color("#EAB844"))
 			draw_circle(bp + Vector2(-br * 0.25, -br * 0.25), br * 0.35, Color("#FFF7D6"))
+	var pins: Dictionary = level.get("pins", {})
+	if not pins.is_empty() and not solved:
+		var pr := maxf(2.1, step * 0.22)
+		for pcell: Variant in pins.keys():
+			var pp := Vector2(
+				c.x + (float(pcell.y - pcell.x) - mid_x) * step,
+				c.y + (float(pcell.x + pcell.y) - mid_y) * step
+			)
+			draw_circle(pp, pr, Color("#C98E24"))
+			draw_arc(pp, pr, 0.0, TAU, 12, Color("#563606"), 1.0, true)
+			draw_circle(pp + Vector2(-pr * 0.25, -pr * 0.25), pr * 0.32, Color("#FFF7D6"))
