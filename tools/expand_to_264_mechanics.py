@@ -44,7 +44,7 @@ NEW_COLLECTIONS = [
     {
         "id": "italy",
         "name": "Italy",
-        "craft": "Reticella & Punto Antico",
+        "craft": "Reticella Lace",
         "tagline": "Venetian cutwork eyelets, drawn-thread bridges & lace stars",
         "accent": "#9E2A22",
         "showcase_level_id": 1012,

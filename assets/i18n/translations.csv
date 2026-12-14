@@ -604,7 +604,7 @@ UI_ERR_PIN_BLOCK,Threads cannot pass through a brass pin (start or end on it).,F
 DAILY_SUB_CUTWORK,Cutwork bridges daily · %s,Ajur zilnic · %s,Tägliche Lochstickerei · %s,Ajouré du jour · %s,Calado diario · %s,Traforo del giorno · %s,Crivo do dia · %s
 DAILY_SUB_PINS,Brass pins daily · %s,Bolduri zilnice · %s,Tägliche Stecknadeln · %s,Épingles du jour · %s,Alfileres diarios · %s,Spilli del giorno · %s,Alfinetes do dia · %s
 COL_italy_NAME,Italy,Italia,Italien,Italie,Italia,Italia,Itália
-COL_italy_CRAFT,Reticella & Punto Antico,Reticella & Punto Antico,Reticella & Punto Antico,Reticella & Punto Antico,Reticella y Punto Antico,Reticella e Punto Antico,Reticella e Punto Antico
+COL_italy_CRAFT,Reticella Lace,Dantelă Reticella,Reticella-Spitze,Dentelle Reticella,Encaje Reticella,Merletto Reticella,Renda Reticella
 COL_italy_TAG,"Venetian cutwork eyelets, drawn-thread bridges & lace stars","Găuri ajur venețiene, punți pe sub pânză și stele de dantelă","Venezianische Lochstickerei, Fadenbrücken & Spitzensterne","Œillets ajourés vénitiens, ponts sous toile et étoiles de dentelle","Calados venecianos, puentes bajo tela y estrellas de encaje","Trafori veneziani, ponti sotto tela e stelle di merletto","Crivos venezianos, pontes sob o linho e estrelas de renda"
 COL_hungary_NAME,Hungary,Ungaria,Ungarn,Hongrie,Hungría,Ungheria,Hungria
 COL_hungary_CRAFT,Matyó & Kalocsa,Matyó & Kalocsa,Matyó & Kalocsa,Matyó & Kalocsa,Matyó y Kalocsa,Matyó e Kalocsa,Matyó e Kalocsa

@@ -303,14 +303,19 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var cutwork: Dictionary = level.get("cutwork", {})
 	if not cutwork.is_empty():
-		var cwr := maxf(2.6, step * 0.36)
+		var cwr := maxf(3.0, step * 0.42)
 		for cwcell: Variant in cutwork.keys():
 			var cwp := Vector2(
 				c.x + (float(cwcell.y - cwcell.x) - mid_x) * step,
 				c.y + (float(cwcell.x + cwcell.y) - mid_y) * step
 			)
-			draw_circle(cwp, cwr * 0.72, Color("#E3C89F"))
-			draw_arc(cwp, cwr * 0.86, 0.0, TAU, 16, Color("#B88E5E"), maxf(1.2, cwr * 0.28), true)
+			var pts := PackedVector2Array([
+				cwp + Vector2(0.0, -cwr), cwp + Vector2(cwr, 0.0),
+				cwp + Vector2(0.0, cwr), cwp + Vector2(-cwr, 0.0),
+			])
+			var ring := PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]])
+			draw_colored_polygon(pts, Color("#C2A47D"))
+			draw_polyline(ring, Color("#7F6242"), maxf(1.0, cwr * 0.22), true)
 	var beads: Dictionary = level.get("beads", {})
 	if not beads.is_empty():
 		var br := maxf(2.0, step * 0.22)

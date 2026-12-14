@@ -33,30 +33,66 @@ static func draw_gold_bead(canvas: CanvasItem, center: Vector2, step: float, oct
 	canvas.draw_circle(center, r * 0.22, Color("#5A3B08") if not locked else Color("#7A520D"))
 
 static func draw_cutwork_eyelet(canvas: CanvasItem, center: Vector2, step: float) -> void:
-	var r := maxf(8.5, step * 0.41)
-	var inner_r := r * 0.72
-	canvas.draw_circle(center, r + 1.5, Color(0.24, 0.16, 0.08, 0.20))
-	canvas.draw_circle(center, inner_r, Color("#E3C89F"))
-	canvas.draw_line(
-		center + Vector2(-inner_r * 0.70, -inner_r * 0.22),
-		center + Vector2(inner_r * 0.70, -inner_r * 0.22),
-		Color("#CFA97A", 0.45), 1.4, true
-	)
-	canvas.draw_line(
-		center + Vector2(-inner_r * 0.62, inner_r * 0.28),
-		center + Vector2(inner_r * 0.62, inner_r * 0.28),
-		Color("#CFA97A", 0.35), 1.2, true
-	)
-	canvas.draw_arc(center + Vector2(0.0, 1.0), inner_r - 0.6, PI * 1.12, PI * 1.88, 14, Color(0.26, 0.16, 0.07, 0.34), 2.0, true)
-	var ring_w := maxf(3.2, r - inner_r)
-	canvas.draw_arc(center, (r + inner_r) * 0.5, 0.0, TAU, 28, Color("#CCA677"), ring_w, true)
-	canvas.draw_arc(center, r, 0.0, TAU, 28, Color("#8A6238", 0.85), 1.4, true)
-	canvas.draw_arc(center, inner_r, 0.0, TAU, 24, Color("#7A532C", 0.85), 1.3, true)
-	var ticks := 16
-	for i in range(ticks):
-		var a := TAU * float(i) / float(ticks)
-		var dir := Vector2(cos(a), sin(a))
-		canvas.draw_line(center + dir * inner_r, center + dir * r, Color("#996F43", 0.55), 1.0, true)
+	# Authentic Reticella / Hardanger drawn-thread diamond cutwork window:
+	# recessed open linen cutout with fine hemstitch border and delicate drawn-thread lace cross-bars!
+	var r := maxf(10.5, step * 0.48)
+	var ir := r * 0.78
+	var outer_pts := PackedVector2Array([
+		center + Vector2(0.0, -r),
+		center + Vector2(r, 0.0),
+		center + Vector2(0.0, r),
+		center + Vector2(-r, 0.0),
+	])
+	var inner_pts := PackedVector2Array([
+		center + Vector2(0.0, -ir),
+		center + Vector2(ir, 0.0),
+		center + Vector2(0.0, ir),
+		center + Vector2(-ir, 0.0),
+	])
+	var outer_ring := PackedVector2Array([outer_pts[0], outer_pts[1], outer_pts[2], outer_pts[3], outer_pts[0]])
+	var inner_ring := PackedVector2Array([inner_pts[0], inner_pts[1], inner_pts[2], inner_pts[3], inner_pts[0]])
+
+	# Crisp ivory-linen stitched outer hem border
+	canvas.draw_colored_polygon(outer_pts, Color("#E7D9C1"))
+	# Recessed warm shadowed opening showing the table surface below the linen
+	canvas.draw_colored_polygon(inner_pts, Color("#B99B74"))
+	# Top-edge cast shadow inside the cut linen opening for genuine depth
+	var top_sh := PackedVector2Array([
+		inner_pts[0],
+		inner_pts[1],
+		inner_pts[1] + Vector2(-ir * 0.22, ir * 0.22),
+		inner_pts[0] + Vector2(0.0, ir * 0.30),
+		inner_pts[3] + Vector2(ir * 0.22, ir * 0.22),
+		inner_pts[3],
+	])
+	canvas.draw_colored_polygon(top_sh, Color(0.24, 0.15, 0.07, 0.28))
+
+	# Delicate drawn-thread Reticella lace bars spanning the open window (cardinal + woven lattice)
+	var bar_col := Color("#F4EBD9", 0.78)
+	var bar_w := maxf(1.2, step * 0.042)
+	canvas.draw_line(inner_pts[0], inner_pts[2], bar_col, bar_w, true)
+	canvas.draw_line(inner_pts[3], inner_pts[1], bar_col, bar_w, true)
+	# Fine secondary woven lace bars at mid-edges
+	var m_tl := (inner_pts[0] + inner_pts[3]) * 0.5
+	var m_tr := (inner_pts[0] + inner_pts[1]) * 0.5
+	var m_br := (inner_pts[1] + inner_pts[2]) * 0.5
+	var m_bl := (inner_pts[2] + inner_pts[3]) * 0.5
+	canvas.draw_line(m_tl, m_br, Color("#EFE4CE", 0.52), maxf(0.9, bar_w * 0.72), true)
+	canvas.draw_line(m_tr, m_bl, Color("#EFE4CE", 0.52), maxf(0.9, bar_w * 0.72), true)
+	# Tiny needle-lace center picot knot
+	canvas.draw_circle(center, maxf(1.6, step * 0.055), Color("#F8F1E3", 0.90))
+
+	# Crisp hemstitch border outlines & fine perpendicular stitch ticks along all 4 edges
+	canvas.draw_polyline(outer_ring, Color("#8C6F4E", 0.90), 1.5, true)
+	canvas.draw_polyline(inner_ring, Color("#6F5336", 0.92), 1.4, true)
+	for edge_i in range(4):
+		var a := inner_pts[edge_i]
+		var b := inner_pts[(edge_i + 1) % 4]
+		var oa := outer_pts[edge_i]
+		var ob := outer_pts[(edge_i + 1) % 4]
+		for k in range(1, 4):
+			var t := float(k) / 4.0
+			canvas.draw_line(a.lerp(b, t), oa.lerp(ob, t), Color("#7D5F3F", 0.62), 1.1, true)
 
 static func draw_brass_pin(canvas: CanvasItem, center: Vector2, step: float, locked: bool) -> void:
 	var r := maxf(6.2, step * (0.25 if locked else 0.23))
@@ -73,9 +109,9 @@ static func draw_brass_pin(canvas: CanvasItem, center: Vector2, step: float, loc
 	canvas.draw_arc(head, r, 0.0, TAU, 20, Color("#563606"), 1.35, true)
 
 static func draw_contrast_bead(canvas: CanvasItem, center: Vector2, step: float, locked: bool) -> void:
-	# Silver-rimmed faceted obsidian diamond bead (unmistakably distinct from round/octagonal Gold Beads)
-	var r := maxf(6.8, step * (0.30 if locked else 0.27))
-	var ir := r * 0.72
+	# Bold silver-rimmed faceted obsidian diamond bead (prominent & unmistakable on phones!)
+	var r := maxf(9.2, step * (0.38 if locked else 0.35))
+	var ir := r * 0.76
 	var d_pts := PackedVector2Array([
 		center + Vector2(0.0, -r),
 		center + Vector2(r, 0.0),
@@ -83,10 +119,10 @@ static func draw_contrast_bead(canvas: CanvasItem, center: Vector2, step: float,
 		center + Vector2(-r, 0.0),
 	])
 	var sh_pts := PackedVector2Array([
-		d_pts[0] + Vector2(1.0, 2.2),
-		d_pts[1] + Vector2(1.0, 2.2),
-		d_pts[2] + Vector2(1.0, 2.2),
-		d_pts[3] + Vector2(1.0, 2.2),
+		d_pts[0] + Vector2(1.4, 2.6),
+		d_pts[1] + Vector2(1.4, 2.6),
+		d_pts[2] + Vector2(1.4, 2.6),
+		d_pts[3] + Vector2(1.4, 2.6),
 	])
 	var inner_pts := PackedVector2Array([
 		center + Vector2(0.0, -ir),
@@ -94,19 +130,23 @@ static func draw_contrast_bead(canvas: CanvasItem, center: Vector2, step: float,
 		center + Vector2(0.0, ir),
 		center + Vector2(-ir, 0.0),
 	])
+	var upper_facet := PackedVector2Array([inner_pts[0], inner_pts[1], inner_pts[3]])
 	var ring_pts := PackedVector2Array([d_pts[0], d_pts[1], d_pts[2], d_pts[3], d_pts[0]])
-	canvas.draw_colored_polygon(sh_pts, Color(0.10, 0.07, 0.04, 0.36))
-	canvas.draw_colored_polygon(d_pts, Color("#C6CDD6"))
-	canvas.draw_colored_polygon(inner_pts, Color("#1D2430") if not locked else Color("#283242"))
-	canvas.draw_polyline(ring_pts, Color("#4D5663"), 1.35, true)
-	# Crisp diagonal facet sheen across top-left bevel
+	canvas.draw_colored_polygon(sh_pts, Color(0.10, 0.07, 0.04, 0.38))
+	canvas.draw_colored_polygon(d_pts, Color("#D5DCE4"))
+	canvas.draw_colored_polygon(inner_pts, Color("#171D28") if not locked else Color("#202938"))
+	canvas.draw_colored_polygon(upper_facet, Color("#2E3A4E") if not locked else Color("#3A4860"))
+	canvas.draw_polyline(ring_pts, Color("#3E4754"), 1.6, true)
+	# Crisp specular bevel highlight along upper-left facet edge
 	canvas.draw_line(
-		center + Vector2(-ir * 0.55, -ir * 0.12),
-		center + Vector2(-ir * 0.08, -ir * 0.58),
-		Color("#E9F0F8", 0.78), 1.6, true
+		center + Vector2(-ir * 0.62, -ir * 0.10),
+		center + Vector2(-ir * 0.08, -ir * 0.64),
+		Color("#F2F7FC", 0.88), 2.0, true
 	)
-	# Subtle split-diamond center mark symbolizing "two different colors"
-	canvas.draw_circle(center, maxf(1.5, r * 0.16), Color("#DDE4EE", 0.85))
+	# Bright silver center diamond jewel dot
+	var cr := maxf(2.0, r * 0.19)
+	canvas.draw_circle(center, cr, Color("#E4ECF5", 0.92))
+	canvas.draw_circle(center, cr * 0.45, Color("#1B222E"))
 
 static func draw_chalk_dot(canvas: CanvasItem, center: Vector2, step: float, color_code: String) -> void:
 	# Soft, matte, powdery tailor's chalk pounce dot on neutral linen (flat, distinct from 3D beads)
