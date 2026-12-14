@@ -33,9 +33,9 @@ func _initialize() -> void:
 func _run_all() -> void:
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	DirAccess.make_dir_recursive_absolute(_edge_dir)
-	print("=== 1. VERIFYING ALL 128 WORLD LEVELS (10 COLLECTIONS) + 14 DAILY STARS ===")
+	print("=== 1. VERIFYING ALL 220 WORLD LEVELS (10 COLLECTIONS) + 14 DAILY STARS ===")
 	var all := LevelCatalog.get_all()
-	assert(all.size() == 128, "Expected 128 world levels, got %d" % all.size())
+	assert(all.size() == 220, "Expected 220 world levels, got %d" % all.size())
 	assert(LevelCatalog.get_collections().size() == 10, "Expected 10 collections")
 
 	var main_scene := load("res://scenes/Main.tscn") as PackedScene
@@ -53,7 +53,7 @@ func _run_all() -> void:
 			var hres: Dictionary = main.play_view._board.apply_hint(true)
 			assert(bool(hres["ok"]), "Hint failed on %s #%02d (%s): %s" % [lvl["collection"], lvl["num"], lvl["title"], hres["message"]])
 		assert(main.play_view._board.won, "%s #%02d (%s) did not complete!" % [lvl["collection"], lvl["num"], lvl["title"]])
-	print("  OK: All 128 world + Master Loom campaign levels solved end-to-end through HoopBoard!")
+	print("  OK: All 220 world + Master Loom campaign levels solved end-to-end through HoopBoard!")
 
 	# Verify Max 3 Helps + 1 Sequential Undo rules strictly
 	main.show_play(0)
@@ -125,7 +125,8 @@ func _run_all() -> void:
 
 	# Verify Mid-Puzzle Auto-Save & Seamless Resume!
 	main.progress.in_progress.clear()
-	main.show_play(4) # Level 5: Double Rhombus
+	var lv5_idx := int(LevelCatalog.get_level_by_id(5)["global_idx"])
+	main.show_play(lv5_idx) # Level 5: Double Rhombus
 	var sb := main.play_view._board
 	main.play_view._on_hint_pressed() # 1st move (hints_remaining -> 2)
 	var rs1: Dictionary = sb.level["solution_strokes"][1]
@@ -133,7 +134,7 @@ func _run_all() -> void:
 	sb._commit_move("%s:%d" % [rs1["color"], rs1["len"]], rev1, false)
 	assert(sb.placed_moves.size() == 2 and sb.hints_remaining == 2, "Expected 2 moves + 2 hints before leaving")
 	main.show_collections()
-	main.show_play(4)
+	main.show_play(lv5_idx)
 	assert(main.play_view._board.placed_moves.size() == 2, "Mid-puzzle resume failed to restore 2 moves!")
 	assert(main.play_view._board.hints_remaining == 2, "Mid-puzzle resume failed to restore hints_remaining!")
 	main.progress.clear_in_progress("5")

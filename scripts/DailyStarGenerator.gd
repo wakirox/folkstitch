@@ -2,16 +2,16 @@ class_name DailyStarGenerator
 extends RefCounted
 
 ## Deterministic procedural Romanian Folk Embroidery generator keyed by calendar date (YYYY-MM-DD).
-## Generates fresh, 100% mathematically verified intricate Romanian cross-stitch rosettes every day,
-## rotating across Filigree Classic, Gold Beads (Mărgele), 2-Way Mirror, and 4-Way Roata Soarelui.
+## Generates fresh, 100% mathematically verified Medium & Hard Romanian cross-stitch rosettes every day,
+## rotating across 4-Way Roata Soarelui (quad), 2-Way Mirror, and Gold Beads (Mărgele).
 
 const REGIONS := [
-	{"name": "Maramureș", "pal": ["K", "R", "Y"], "lore": "Daily Maramureș motif: bold charcoal, crimson, and gold threadwork."},
-	{"name": "Sibiu", "pal": ["K", "G", "Y"], "lore": "Daily Mărginimea Sibiului motif: stark charcoal geometry with muted pine and gold accents."},
-	{"name": "Bucovina", "pal": ["R", "G", "Y"], "lore": "Daily Bucovina motif: vibrant Carpathian crimson, pine green, and gold thread."},
-	{"name": "Oltenia", "pal": ["R", "B", "Y"], "lore": "Daily Oltenia motif: vivid crimson, cobalt indigo, and golden threadwork."},
-	{"name": "Muscel", "pal": ["W", "G", "Y"], "lore": "Daily Muscel motif: festive mulberry wine, evergreen pine, and gold accents."},
-	{"name": "Vrancea", "pal": ["R", "K", "Y"], "lore": "Daily Vrancea motif: fiery crimson and charcoal black accented with gold."},
+	{"name": "Maramureș", "pal": ["K", "R", "Y", "G"], "lore": "Daily Maramureș motif: bold charcoal, crimson, and gold threadwork."},
+	{"name": "Sibiu", "pal": ["K", "G", "Y", "R"], "lore": "Daily Mărginimea Sibiului motif: stark charcoal geometry with muted pine and gold accents."},
+	{"name": "Bucovina", "pal": ["R", "G", "Y", "K"], "lore": "Daily Bucovina motif: vibrant Carpathian crimson, pine green, and gold thread."},
+	{"name": "Oltenia", "pal": ["R", "B", "Y", "K"], "lore": "Daily Oltenia motif: vivid crimson, cobalt indigo, and golden threadwork."},
+	{"name": "Muscel", "pal": ["W", "G", "Y", "R"], "lore": "Daily Muscel motif: festive mulberry wine, evergreen pine, and gold accents."},
+	{"name": "Vrancea", "pal": ["R", "K", "Y", "B"], "lore": "Daily Vrancea motif: fiery crimson and charcoal black accented with gold."},
 ]
 
 const MOTIFS := [
@@ -19,57 +19,202 @@ const MOTIFS := [
 	"Rombul Solar", "Prescura", "Fereastra cu Flori", "Floarea de Ie", "Steaua de Sărbătoare",
 ]
 
-## Curated 4-way symmetric intricate Romanian filigree templates using symbolic dye slots A, B, C!
-const FILIGREE_TEMPLATES := [
+## Curated 4-way symmetric intricate Romanian rosettes (10x10 & 11x11, Medium/Hard verified)
+const QUAD_TEMPLATES := [
 	[
-		"AAAAAAA",
-		"A.....A",
-		"A.BBB.A",
-		"A.BCB.A",
-		"A.BBB.A",
-		"A.....A",
-		"AAAAAAA",
+		"...AAAAA...",
+		"..AA.B.AA..",
+		".AA.BBB.AA.",
+		"AA.BB.BB.AA",
+		"A.BB.C.BB.A",
+		"ABB.CDC.BBA",
+		"A.BB.C.BB.A",
+		"AA.BB.BB.AA",
+		".AA.BBB.AA.",
+		"..AA.B.AA..",
+		"...AAAAA...",
 	],
 	[
-		"..AAA..",
-		"..A.A..",
-		"AABBBAA",
-		"A.BCB.A",
-		"AABBBAA",
-		"..A.A..",
-		"..AAA..",
+		".AA..D..AA.",
+		"AA.AAAAA.AA",
+		"A.A.BBB.A.A",
+		".A.BB.BB.A.",
+		".ABB.C.BBA.",
+		"DAB.CDC.BAD",
+		".ABB.C.BBA.",
+		".A.BB.BB.A.",
+		"A.A.BBB.A.A",
+		"AA.AAAAA.AA",
+		".AA..D..AA.",
 	],
 	[
-		"..AAA..",
-		"..A.A..",
-		"AAABAAA",
-		"A.BCB.A",
-		"AAABAAA",
-		"..A.A..",
-		"..AAA..",
+		"..AAAAAA..",
+		".AA.BB.AA.",
+		"AA.B..B.AA",
+		"A.B.CC.B.A",
+		"AB.CDDC.BA",
+		"AB.CDDC.BA",
+		"A.B.CC.B.A",
+		"AA.B..B.AA",
+		".AA.BB.AA.",
+		"..AAAAAA..",
 	],
 	[
-		"..AAAAA..",
-		"..A...A..",
-		"AAA.B.AAA",
-		"A..BBB..A",
-		"A.BBCBB.A",
-		"A..BBB..A",
-		"AAA.B.AAA",
-		"..A...A..",
-		"..AAAAA..",
+		"AAA..D..AAA",
+		"A.AA.D.AA.A",
+		"AA.BB.BB.AA",
+		".AB..C..BA.",
+		"..B..C..B..",
+		"DD.CCDCC.DD",
+		"..B..C..B..",
+		".AB..C..BA.",
+		"AA.BB.BB.AA",
+		"A.AA.D.AA.A",
+		"AAA..D..AAA",
 	],
 	[
-		".AA...AA.",
-		"A.AAAAA.A",
-		"AA..B..AA",
-		".A.BBB.A.",
-		".ABBCBBA.",
-		".A.BBB.A.",
-		"AA..B..AA",
-		"A.AAAAA.A",
-		".AA...AA.",
+		"..AA...AA..",
+		".AAAA.AAAA.",
+		"AA..BBB..AA",
+		"AA.BB.BB.AA",
+		".ABBCCCBBA.",
+		"..B.CDC.B..",
+		".ABBCCCBBA.",
+		"AA.BB.BB.AA",
+		"AA..BBB..AA",
+		".AAAA.AAAA.",
+		"..AA...AA..",
 	],
+	[
+		"DD.AAAA.DD",
+		"D.AA..AA.D",
+		".AA.BB.AA.",
+		"AA.B..B.AA",
+		"A.B.CC.B.A",
+		"A.B.CC.B.A",
+		"AA.B..B.AA",
+		".AA.BB.AA.",
+		"D.AA..AA.D",
+		"DD.AAAA.DD",
+	],
+]
+
+## Curated 2-way mirror-symmetric heritage rosettes (8x8 & 9x9, Medium/Hard verified)
+const MIRROR_TEMPLATES := [
+	{
+		"allow_clue": true,
+		"grid": [
+			"..AAAAA..",
+			".AA.B.AA.",
+			"AA.BBB.AA",
+			"A.BB.BB.A",
+			"ABB.C.BBA",
+			"A.BB.BB.A",
+			"AA.BBB.AA",
+			".AA.B.AA.",
+			"..AAAAA..",
+		],
+	},
+	{
+		"allow_clue": true,
+		"grid": [
+			".AA...AA.",
+			"AA.AAA.AA",
+			"A.ABBBAA.",
+			".AB...BAA",
+			".AB.C.BBA",
+			".AB...BAA",
+			"A.ABBBAA.",
+			"AAAABAAAA",
+			".A.AAA.A.",
+		],
+	},
+	{
+		"allow_clue": true,
+		"grid": [
+			".AAAAAA.",
+			"AA.BB.AA",
+			"A.B..B.A",
+			"AB.CC.BA",
+			"AB.CC.BA",
+			"A.B..B.A",
+			"AA.BB.AA",
+			".AAAAAA.",
+		],
+	},
+	{
+		"allow_clue": true,
+		"grid": [
+			"AAA...DD.",
+			"A.AA..D.D",
+			"AA.BBB.D.",
+			".AB.C.B..",
+			"..BCCCB..",
+			"..B.C.BA.",
+			"DD.BBB.AA",
+			"D.D..AA.A",
+			".D....AAA",
+		],
+	},
+	{
+		"allow_clue": true,
+		"grid": [
+			"AA..B..AA",
+			"A.AABAA.A",
+			".AA...AA.",
+			".A.CCC.A.",
+			"BB.CD.CBB",
+			".A.C.C.A.",
+			".AA.C.AA.",
+			"A.AABAA.A",
+			"AA..B..AA",
+		],
+	},
+	{
+		"allow_clue": false,
+		"grid": [
+			"AAAA..DD",
+			"A..AA..D",
+			"A.BB.A..",
+			"AABCB.A.",
+			".A.BC.BA",
+			"..A..B.A",
+			"D..AB..A",
+			"DD..AAAA",
+		],
+	},
+]
+
+## Curated interlaced Gold Beads lattices (7x7 to 9x9, <= 5 bobbin groups, Medium/Hard verified)
+const BEAD_TEMPLATES := [
+	{
+		"U": 7, "V": 7, "u_bars": [0, 2, 4, 6], "v_bars": [0, 2, 4, 6],
+		"accents": [[3, 3]], "cuts": [[0, 0], [0, 6], [6, 0], [6, 6]], "clues": 1,
+	},
+	{
+		"U": 8, "V": 8, "u_bars": [0, 2, 5, 7], "v_bars": [0, 2, 5, 7],
+		"accents": [[3, 3], [4, 4]], "cuts": [[0, 0], [0, 7], [7, 0], [7, 7]], "clues": 1,
+	},
+	{
+		"U": 9, "V": 9, "u_bars": [0, 2, 4, 6, 8], "v_bars": [0, 2, 4, 6, 8],
+		"accents": [], "cuts": [[0, 0], [0, 8], [8, 0], [8, 8]], "clues": 1,
+	},
+	{
+		"U": 7, "V": 7, "u_bars": [0, 2, 4, 6], "v_bars": [0, 2, 4, 6],
+		"accents": [[3, 3]], "cuts": [[0, 0], [6, 6]], "clues": 0,
+	},
+	{
+		"U": 9, "V": 9, "u_bars": [0, 2, 4, 6, 8], "v_bars": [0, 2, 4, 6, 8],
+		"accents": [], "cuts": [[0, 0], [0, 8], [8, 0], [8, 8]], "clues": 0,
+	},
+	{
+		"U": 7, "V": 9, "u_bars": [0, 2, 4, 6], "v_bars": [0, 2, 4, 6, 8],
+		"accents": [[3, 4]], "cuts": [[0, 0], [0, 8], [6, 0], [6, 8]], "clues": 0,
+	},
+	{
+		"U": 9, "V": 7, "u_bars": [0, 2, 4, 6, 8], "v_bars": [0, 2, 4, 6],
+		"accents": [[4, 3]], "cuts": [[0, 0], [0, 6], [8, 0], [8, 6]], "clues": 0,
+	},
 ]
 
 static func today_date_key() -> String:
@@ -81,6 +226,23 @@ static func _date_to_seed(date_key: String) -> int:
 	if parts.size() == 3:
 		return absi(int(parts[0]) * 10000 + int(parts[1]) * 100 + int(parts[2])) + 424242
 	return absi(int(date_key.hash())) + 424242
+
+static func _map_palette_grid(tpl: Array, pal: Array) -> Array[String]:
+	var slot_map := {
+		"A": String(pal[0]),
+		"B": String(pal[1 % pal.size()]),
+		"C": String(pal[2 % pal.size()]),
+		"D": String(pal[3 % pal.size()]),
+	}
+	var uv: Array[String] = []
+	for row_v: Variant in tpl:
+		var row_s := String(row_v)
+		var out_row := ""
+		for i in range(row_s.length()):
+			var ch := row_s.substr(i, 1)
+			out_row += String(slot_map[ch]) if slot_map.has(ch) else ch
+		uv.append(out_row)
+	return uv
 
 static func build_daily(date_key: String = "") -> Dictionary:
 	if date_key.is_empty():
@@ -100,23 +262,24 @@ static func build_daily(date_key: String = "") -> Dictionary:
 	var out: Dictionary
 	if mode_roll == 2:
 		out = _build_daily_beads(date_key, title, lore, region_idx, pal, rng)
+	elif mode_roll == 0:
+		var tpl: Array = QUAD_TEMPLATES[rng.randi() % QUAD_TEMPLATES.size()]
+		var uv := _map_palette_grid(tpl, pal)
+		var clue_orbits := rng.randi() % 2 # 0 (Hard) or 1 (Medium/Hard)
+		out = _assemble_daily_symmetric(date_key, title, lore, region_idx, uv, "quad", clue_orbits)
 	else:
-		var tpl: Array = FILIGREE_TEMPLATES[rng.randi() % FILIGREE_TEMPLATES.size()]
-		var col_a: String = pal[0]
-		var col_b: String = pal[1 % pal.size()]
-		var col_c: String = pal[2 % pal.size()]
-		var uv: Array[String] = []
-		for row_s: Variant in tpl:
-			var mapped := String(row_s).replace("A", col_a).replace("B", col_b).replace("C", col_c)
-			uv.append(mapped)
-
-		var sym := "quad" if mode_roll == 0 else "mirror"
-		out = _assemble_daily_symmetric(date_key, title, lore, region_idx, uv, sym)
+		var spec: Dictionary = MIRROR_TEMPLATES[rng.randi() % MIRROR_TEMPLATES.size()]
+		var uv := _map_palette_grid(spec["grid"] as Array, pal)
+		var clue_orbits := (rng.randi() % 2) if bool(spec.get("allow_clue", true)) else 0
+		out = _assemble_daily_symmetric(date_key, title, lore, region_idx, uv, "mirror", clue_orbits)
 	out["daily_motif"] = motif
 	out["daily_region"] = String(region["name"])
 	return out
 
-static func _assemble_daily_symmetric(date_key: String, title: String, lore: String, region_idx: int, uv: Array[String], sym: String) -> Dictionary:
+static func _assemble_daily_symmetric(
+	date_key: String, title: String, lore: String, region_idx: int,
+	uv: Array[String], sym: String, clue_orbits: int = 0
+) -> Dictionary:
 	var n_dim := uv.size()
 	var cells := {}
 	for u in range(n_dim):
@@ -130,10 +293,12 @@ static func _assemble_daily_symmetric(date_key: String, title: String, lore: Str
 	var filigree: Array = cls["filigree"]
 	var knots: Array = cls["knots"]
 
-	# Group into unique symmetry orbits
+	# Group non-knot strokes into unique symmetry orbits (knots are auto-preplaced as decoration)
 	var covered := {}
 	var orbits := []
 	for run: Dictionary in active:
+		if String(run["axis"]) == "knot" or int(run["len"]) < 2:
+			continue
 		var ck := _canon_key(String(run["axis"]), run["cells"])
 		if covered.has(ck):
 			continue
@@ -145,7 +310,7 @@ static func _assemble_daily_symmetric(date_key: String, title: String, lore: Str
 	var clues := []
 	var sol := []
 	for i in range(orbits.size()):
-		if i == 0 and orbits.size() > 3:
+		if i < clue_orbits and orbits.size() > 4:
 			for ex: Dictionary in _expand_sym(orbits[i], sym, n_dim):
 				clues.append(ex)
 		else:
@@ -175,73 +340,99 @@ static func _assemble_daily_symmetric(date_key: String, title: String, lore: Str
 	out["daily_mode"] = sym
 	return out
 
-static func _build_daily_beads(date_key: String, title: String, lore: String, region_idx: int, pal: Array, rng: RandomNumberGenerator) -> Dictionary:
-	var c0: String = pal[0]
-	var c1: String = pal[1 % pal.size()]
-	var c2: String = pal[2 % pal.size()]
-	var variant := rng.randi() % 2
-	var s_uv: Array[String] = []
-	var b_uv: Array[String] = []
-	if variant == 0:
-		# 5x5 lacy hollow diamond with 4 corner gold beads + center knot
-		s_uv = [
-			c0 + c1 + c1 + c1 + c0,
-			c0 + "..." + c0,
-			c0 + "." + c2 + "." + c0,
-			c0 + "..." + c0,
-			c0 + c1 + c1 + c1 + c0,
-		]
-		b_uv = [
-			c1 + c1 + c1 + c1 + c1,
-			c0 + "..." + c0,
-			c0 + "." + c2 + "." + c0,
-			c0 + "..." + c0,
-			c1 + c1 + c1 + c1 + c1,
-		]
-	else:
-		# 7x7 nested hollow rhombuses with 8 gold corner beads + center knot
-		s_uv = [
-			c0 + c1 + c1 + c1 + c1 + c1 + c0,
-			c0 + "....." + c0,
-			c0 + "." + c1 + c0 + c1 + "." + c0,
-			c0 + "." + c1 + c2 + c1 + "." + c0,
-			c0 + "." + c1 + c0 + c1 + "." + c0,
-			c0 + "....." + c0,
-			c0 + c1 + c1 + c1 + c1 + c1 + c0,
-		]
-		b_uv = [
-			c1 + c1 + c1 + c1 + c1 + c1 + c1,
-			c0 + "....." + c0,
-			c0 + "." + c0 + c0 + c0 + "." + c0,
-			c0 + "." + c1 + c2 + c1 + "." + c0,
-			c0 + "." + c0 + c0 + c0 + "." + c0,
-			c0 + "....." + c0,
-			c1 + c1 + c1 + c1 + c1 + c1 + c1,
-		]
+static func _build_daily_beads(
+	date_key: String, title: String, lore: String, region_idx: int,
+	pal: Array, rng: RandomNumberGenerator
+) -> Dictionary:
+	var c_slash: String = String(pal[0])
+	var c_bslash: String = String(pal[1 % pal.size()])
+	var c_accent: String = String(pal[2 % pal.size()])
+	var spec: Dictionary = BEAD_TEMPLATES[rng.randi() % BEAD_TEMPLATES.size()]
+	var u_dim: int = int(spec["U"])
+	var v_dim: int = int(spec["V"])
+	var cuts := {}
+	for pt: Variant in spec["cuts"]:
+		cuts[Vector2i(int(pt[0]), int(pt[1]))] = true
 
-	var n_dim := s_uv.size()
+	var s_grid: Array = []
+	var b_grid: Array = []
+	for _u in range(u_dim):
+		var sr: Array[String] = []
+		var br: Array[String] = []
+		for _v in range(v_dim):
+			sr.append(".")
+			br.append(".")
+		s_grid.append(sr)
+		b_grid.append(br)
+
+	for u_v: Variant in spec["u_bars"]:
+		var u: int = int(u_v)
+		for v in range(v_dim):
+			if not cuts.has(Vector2i(u, v)):
+				b_grid[u][v] = c_bslash
+				if s_grid[u][v] == ".":
+					s_grid[u][v] = c_bslash
+
+	for v_v: Variant in spec["v_bars"]:
+		var v: int = int(v_v)
+		for u in range(u_dim):
+			if not cuts.has(Vector2i(u, v)):
+				s_grid[u][v] = c_slash
+				if b_grid[u][v] == ".":
+					b_grid[u][v] = c_slash
+
+	for pt: Variant in spec["accents"]:
+		var au: int = int(pt[0])
+		var av: int = int(pt[1])
+		if au >= 0 and au < u_dim and av >= 0 and av < v_dim and not cuts.has(Vector2i(au, av)):
+			s_grid[au][av] = c_accent
+			b_grid[au][av] = c_accent
+
+	# Harmonize filigree/knot cells so only true >=2 x >=2 intersections carry dual-color Gold Beads
+	for u in range(u_dim):
+		for v in range(v_dim):
+			if s_grid[u][v] == ".":
+				continue
+			var has_u: bool = (u > 0 and String(s_grid[u - 1][v]) != ".") or (u + 1 < u_dim and String(s_grid[u + 1][v]) != ".")
+			var has_v: bool = (v > 0 and String(b_grid[u][v - 1]) != ".") or (v + 1 < v_dim and String(b_grid[u][v + 1]) != ".")
+			if has_u and not has_v:
+				b_grid[u][v] = s_grid[u][v]
+			elif has_v and not has_u:
+				s_grid[u][v] = b_grid[u][v]
+			elif not has_u and not has_v:
+				b_grid[u][v] = s_grid[u][v]
+
+	var s_uv: Array[String] = []
 	var s_cells := {}
 	var b_cells := {}
 	var beads := []
-	for u in range(n_dim):
-		for v in range(n_dim):
-			var sc := s_uv[u].substr(v, 1)
-			var bc := b_uv[u].substr(v, 1)
+	for u in range(u_dim):
+		var row_s := ""
+		for v in range(v_dim):
+			var sc: String = s_grid[u][v]
+			var bc: String = b_grid[u][v]
+			row_s += sc
 			if sc != ".":
 				s_cells[Vector2i(u, v)] = sc
 				b_cells[Vector2i(u, v)] = bc
 				if sc != bc:
 					beads.append([u, v])
+		s_uv.append(row_s)
 
 	var cls := _classify_cells_pair(s_cells, b_cells)
-	var active: Array = cls["active"]
+	var non_knots := []
+	for r: Dictionary in cls["active"]:
+		if String(r["axis"]) != "knot" and int(r["len"]) >= 2:
+			non_knots.append(r)
+
+	var clue_cnt: int = int(spec["clues"])
 	var clues := []
 	var sol := []
-	for i in range(active.size()):
-		if i == 0:
-			clues.append(active[i])
+	for i in range(non_knots.size()):
+		if i < clue_cnt:
+			clues.append(non_knots[i])
 		else:
-			sol.append(active[i])
+			sol.append(non_knots[i])
 
 	var out := LevelCatalog.compile_entry({
 		"id": 9000,
@@ -251,8 +442,8 @@ static func _build_daily_beads(date_key: String, title: String, lore: String, re
 		"title": title,
 		"subtitle": "Gold beads daily · %s" % date_key,
 		"lore": lore,
-		"U": n_dim,
-		"V": n_dim,
+		"U": u_dim,
+		"V": v_dim,
 		"uv": s_uv,
 		"beads": beads,
 		"filigree": cls["filigree"],

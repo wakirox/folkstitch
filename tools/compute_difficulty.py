@@ -137,6 +137,14 @@ def compute_level_difficulty(lv):
         return cands
 
     all_cands = {bk: gen_candidates(bk) for bk in bobbins}
+    s_index = {p: [] for p in cells}
+    b_index = {p: [] for p in cells}
+    for bk, cands in all_cands.items():
+        for ws, wb in cands:
+            for p in ws:
+                s_index[p].append((bk, ws, wb))
+            for p in wb:
+                b_index[p].append((bk, ws, wb))
     avg_cands = sum(len(v) for v in all_cands.values()) / max(1, len(all_cands))
     need_s = {p for p in cells if p not in occ_s}
     need_b = {p for p in cells if p not in occ_b}
@@ -159,19 +167,15 @@ def compute_level_difficulty(lv):
     def solve(cs, cb, ls, lb):
         if not ls and not lb:
             return True
-        if nodes[0] >= 4000:
+        if nodes[0] >= 500:
             return False
         best = None
-        for tag, slots in (("s", ls), ("b", lb)):
+        for idx_map, slots in ((s_index, ls), (b_index, lb)):
             for p in slots:
                 opts = []
-                for bk, cnt in rem.items():
-                    if cnt <= 0:
-                        continue
-                    for ws, wb in all_cands[bk]:
-                        if (tag == "s" and p in ws) or (tag == "b" and p in wb):
-                            if compat(ws, wb, cs, cb):
-                                opts.append((bk, ws, wb))
+                for bk, ws, wb in idx_map[p]:
+                    if rem[bk] > 0 and compat(ws, wb, cs, cb):
+                        opts.append((bk, ws, wb))
                 if not opts:
                     return False
                 if best is None or len(opts) < len(best):
@@ -197,7 +201,7 @@ def compute_level_difficulty(lv):
             for p in wb:
                 del cb[p]
             rem[bk] += 1
-            if nodes[0] >= 4000:
+            if nodes[0] >= 500:
                 return False
         return False
 

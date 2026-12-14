@@ -62,7 +62,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_16_folklore_authenticity_and_no_trademarks", _test_reg_16)
 	await _run_test("test_reg_17_unique_world_pattern_geometries", _test_reg_17)
 	await _run_test("test_reg_18_variegated_floss_direction_and_mirror", _test_reg_18)
-	await _run_test("test_reg_19_128_patterns_10_collections_and_solvability", _test_reg_19)
+	await _run_test("test_reg_19_220_patterns_10_collections_and_solvability", _test_reg_19)
 	await _run_test("test_reg_20_hoop_position_locked_on_tips_and_status", _test_reg_20)
 	await _run_test("test_reg_21_scroll_lists_pass_touch_through_cards", _test_reg_21)
 	await _run_test("test_reg_22_android_back_button_does_not_auto_quit", _test_reg_22)
@@ -75,6 +75,8 @@ func _run_suite() -> void:
 	await _run_test("test_reg_29_android_reopen_lifecycle_and_audio_pause_reset", _test_reg_29)
 	await _run_test("test_reg_30_title_hero_preview_no_spoilers_and_partial_progress", _test_reg_30)
 	await _run_test("test_reg_31_all_solved_suggests_daily_star_on_title", _test_reg_31)
+	await _run_test("test_reg_32_220_patterns_monotonic_difficulty_and_i18n", _test_reg_32)
+	await _run_test("test_reg_33_daily_star_always_medium_or_hard", _test_reg_33)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -279,8 +281,9 @@ func _test_reg_12() -> void:
 	_check(cfg.contains("UIStatusBarStyleDarkContent"), "iOS preset must set UIStatusBarStyleDarkContent for dark status bar icons")
 	var tool_scripts: Array[String] = [
 		"tools/build_translations.py", "tools/generate_audio.py", "tools/generate_levels.py",
-		"tools/expand_to_128.py", "tools/append_128_translations.py", "tools/compose_store_screenshots.py",
-		"tools/compute_difficulty.py",
+		"tools/expand_to_128.py", "tools/append_128_translations.py",
+		"tools/expand_to_220.py", "tools/append_220_translations.py",
+		"tools/compose_store_screenshots.py", "tools/compute_difficulty.py",
 	]
 	for tool_script: String in tool_scripts:
 		var raw_tool := FileAccess.get_file_as_string("res://" + tool_script)
@@ -470,11 +473,11 @@ func _test_reg_18() -> void:
 func _test_reg_19() -> void:
 	var cols := LevelCatalog.get_collections()
 	_check(cols.size() == 10, "Expected 10 collections, got %d" % cols.size())
-	_check(LevelCatalog.count() == 128, "Expected 128 total patterns, got %d" % LevelCatalog.count())
+	_check(LevelCatalog.count() == 220, "Expected 220 total patterns, got %d" % LevelCatalog.count())
 
 	var expected_counts := {
-		"romania": 32, "japan": 10, "norway": 10, "mexico": 10, "morocco": 10,
-		"ukraine": 10, "peru": 10, "greece": 10, "india": 10, "master": 16,
+		"romania": 36, "japan": 20, "norway": 20, "mexico": 20, "morocco": 20,
+		"ukraine": 20, "peru": 20, "greece": 20, "india": 20, "master": 24,
 	}
 	var var_total := 0
 	for col: Dictionary in cols:
@@ -799,17 +802,24 @@ func _test_reg_30() -> void:
 	_check(hero._has_partial_stitches and not hero._partial_occ.is_empty(), "Mid-puzzle preview must render saved in_progress stitches")
 	_check(hero._partial_occ.size() < hero.level["cells"].size(), "Mid-puzzle preview must not spoil the full solution")
 
-	# An unsolved level with pre-placed clues (level #11) must display its clue strokes without solution strokes
+	# An unsolved level with pre-placed clues must display its clue strokes without solution strokes
 	_reset_progress()
-	for i in range(10):
+	var clue_idx := -1
+	var clue_lid := -1
+	for i in range(LevelCatalog.count()):
 		var lv := LevelCatalog.get_level(i)
+		if not (lv.get("clue_strokes", []) as Array).is_empty():
+			clue_idx = i
+			clue_lid = int(lv["id"])
+			break
 		_main.progress.solved_ids[str(int(lv["id"]))] = true
+	_check(clue_idx > 0, "Expected a level with pre-placed clues after Tutorial #1")
 	_main.show_title()
 	await _wait_frames(1)
-	_check(int(hero.level.get("id", 0)) == 11, "Home screen should advance to next unsolved level (#11)")
-	_check(not hero.solved, "Next unsolved level (#11) must not render as completed")
-	_check(hero._has_partial_stitches, "Level #11 preview must show its pre-placed clue strokes")
-	_check(hero._partial_occ.size() < hero.level["cells"].size(), "Level #11 preview must only show clues, not full solution")
+	_check(int(hero.level.get("id", 0)) == clue_lid, "Home screen should advance to next unsolved clue level (#%d)" % clue_lid)
+	_check(not hero.solved, "Next unsolved level (#%d) must not render as completed" % clue_lid)
+	_check(hero._has_partial_stitches, "Level #%d preview must show its pre-placed clue strokes" % clue_lid)
+	_check(hero._partial_occ.size() < hero.level["cells"].size(), "Level #%d preview must only show clues, not full solution" % clue_lid)
 	_reset_progress()
 	await _wait_frames(1)
 
@@ -846,3 +856,120 @@ func _test_reg_31() -> void:
 	_main.show_title()
 	await _wait_frames(1)
 	_check(tv._daily_btn.visible, "Secondary Daily Star button must reappear when collection puzzles remain unsolved")
+
+
+func _test_reg_32() -> void:
+	# Verify 220-puzzle roster preserves all 128 legacy IDs, sorts every collection strictly
+	# monotonically by difficulty (zero Easy-after-Hard drops), solves all 92 new levels end-to-end,
+	# and covers all 7 locales + font glyphs cleanly.
+	_check(LevelCatalog.count() == 220, "Expected 220 total levels, got %d" % LevelCatalog.count())
+
+	# 1. Verify all 128 original IDs still exist (save compatibility)
+	var legacy_ids: Array[int] = []
+	for lid in range(1, 33):
+		legacy_ids.append(lid)
+	for base_id: int in [100, 200, 300, 400, 600, 700, 800, 900]:
+		for off in range(1, 11):
+			legacy_ids.append(base_id + off)
+	for lid in range(501, 517):
+		legacy_ids.append(lid)
+	_check(legacy_ids.size() == 128, "Legacy ID list should contain 128 IDs")
+	for lid: int in legacy_ids:
+		_check(not LevelCatalog.get_level_by_id(lid).is_empty(), "Missing legacy level #%d (save compatibility!)" % lid)
+
+	# 2. Verify monotonic difficulty progression (0 drops), sequential numbering, and Tutorial #1 pin
+	var ro_lvls := LevelCatalog.get_collection_levels("romania")
+	_check(not ro_lvls.is_empty() and int(ro_lvls[0]["id"]) == 1, "Romania #01 must remain Tutorial id=1")
+	for col: Dictionary in LevelCatalog.get_collections():
+		var cid := String(col["id"])
+		var cl := LevelCatalog.get_collection_levels(cid)
+		var prev_d := 0
+		for i in range(cl.size()):
+			var lv := cl[i]
+			var d := int(lv.get("difficulty", 0))
+			_check(int(lv["num"]) == i + 1, "%s index %d has num=%d" % [cid, i, int(lv["num"])])
+			_check(d >= prev_d, "%s difficulty dropped at #%02d (id=%d, d=%d < prev %d)" % [cid, i + 1, int(lv["id"]), d, prev_d])
+			prev_d = d
+
+	# 3. Solve all 92 new patterns end-to-end via HoopBoard.apply_hint(true)
+	var new_ids: Array[int] = []
+	for lid in range(33, 37):
+		new_ids.append(lid)
+	for base_id: int in [100, 200, 300, 400, 600, 700, 800, 900]:
+		for off in range(11, 21):
+			new_ids.append(base_id + off)
+	for lid in range(517, 525):
+		new_ids.append(lid)
+	_check(new_ids.size() == 92, "Expected 92 new level IDs, got %d" % new_ids.size())
+	_main.progress.in_progress.clear()
+	for lid: int in new_ids:
+		var lvl := LevelCatalog.get_level_by_id(lid)
+		_check(not lvl.is_empty(), "Missing new level #%d" % lid)
+		_main.show_play(int(lvl["global_idx"]))
+		var b := _main.play_view._board
+		for _step in range(int(lvl["solution_strokes"].size())):
+			var res := b.apply_hint(true)
+			_check(bool(res["ok"]), "New level #%d (%s) hint failed: %s" % [lid, String(lvl["title"]), String(res.get("message", ""))])
+		_check(b.won, "New level #%d (%s) did not reach won=true" % [lid, String(lvl["title"])])
+
+	# 4. Verify 7-locale lore & subtitle coverage + bundled TTF glyph coverage across all 220 levels
+	var font_display := load("res://assets/fonts/Lora-Bold.ttf") as FontFile
+	var font_ui := load("res://assets/fonts/Nunito-Bold.ttf") as FontFile
+	_check(font_display != null and font_ui != null, "Bundled fonts must load")
+	var locales: Array[String] = ["en", "ro", "de", "fr", "es", "it", "pt"]
+	for loc: String in locales:
+		TranslationServer.set_locale(loc)
+		for lvl: Dictionary in LevelCatalog.get_all():
+			var lid := int(lvl["id"])
+			var lore_key := "LVL_%d_LORE" % lid
+			var lore := TranslationServer.translate(lore_key)
+			_check(not lore.is_empty() and lore != lore_key, "Missing %s for locale %s" % [lore_key, loc])
+			var sub_key := "LVL_%d_SUB" % lid
+			var sub := TranslationServer.translate(sub_key)
+			_check(sub != sub_key, "Untranslated %s for locale %s" % [sub_key, loc])
+			for ch_idx in range(lore.length()):
+				var cp := lore.unicode_at(ch_idx)
+				if cp > 32:
+					_check(font_ui.has_char(cp), "Nunito-Bold missing U+%04X in %s (%s)" % [cp, lore_key, loc])
+			var title := String(lvl["title"])
+			for ch_idx in range(title.length()):
+				var cp := title.unicode_at(ch_idx)
+				if cp > 32:
+					_check(font_display.has_char(cp), "Lora-Bold missing U+%04X in title '%s'" % [cp, title])
+	TranslationServer.set_locale("en")
+	await _wait_frames(1)
+
+
+func _test_reg_33() -> void:
+	# Every Daily Star across the calendar must be Medium (2) or Hard (3) with <= 7 bobbin groups,
+	# rotating cleanly across quad, mirror, and beads, and solving 100% end-to-end through HoopBoard.
+	var diff_counts := {1: 0, 2: 0, 3: 0, 4: 0}
+	var modes_seen := {}
+	for m: int in [11, 12]:
+		for d in range(1, 31):
+			var dkey := "2026-%02d-%02d" % [m, d]
+			var daily := DailyStarGenerator.build_daily(dkey)
+			var tier := int(daily.get("difficulty", 0))
+			_check(tier == 2 or tier == 3, "Daily %s must be Medium (2) or Hard (3), got %d" % [dkey, tier])
+			diff_counts[tier] = int(diff_counts.get(tier, 0)) + 1
+			modes_seen[String(daily.get("daily_mode", ""))] = true
+			var bg: Array = daily["bobbin_groups"]
+			_check(bg.size() >= 2 and bg.size() <= 7, "Daily %s bobbin group count out of range: %d" % [dkey, bg.size()])
+			for g: Dictionary in bg:
+				_check(int(g["len"]) >= 2, "Daily %s must not expose len-1 bobbin" % dkey)
+	_check(int(diff_counts[2]) > 0 and int(diff_counts[3]) > 0, "60-day Daily Stars must include both Medium and Hard")
+	for mode_name: String in ["quad", "mirror", "beads"]:
+		_check(modes_seen.has(mode_name), "60-day Daily Stars must include mode '%s'" % mode_name)
+
+	# Solve 21 consecutive Daily Stars end-to-end through HoopBoard
+	_main.progress.in_progress.clear()
+	for d in range(1, 22):
+		var dkey := "2026-12-%02d" % d
+		_main.play_view.load_daily_level(dkey)
+		var b := _main.play_view._board
+		var steps := int(b.level["solution_strokes"].size())
+		for _s in range(steps):
+			var res := b.apply_hint(true)
+			_check(bool(res["ok"]), "Daily %s hint failed: %s" % [dkey, String(res.get("message", ""))])
+		_check(b.won, "Daily %s did not reach won=true" % dkey)
+	await _wait_frames(1)
