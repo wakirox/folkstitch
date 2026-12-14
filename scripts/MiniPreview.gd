@@ -11,7 +11,11 @@ var solved: bool = true
 var show_hoop: bool = true
 var animate_shimmer: bool = false
 var player_stitches: Dictionary = {}
+var show_clues: bool = false
+var partial_state: Dictionary = {}
 var _resolved_pairs: Dictionary = {}
+var _partial_occ: Dictionary = {}
+var _has_partial_stitches: bool = false
 var _t: float = 0.0
 var _shimmer_accum: float = 0.0
 
@@ -23,19 +27,30 @@ func set_shimmer(on: bool) -> void:
 	_sync_process()
 
 func _sync_process() -> void:
-	set_process(animate_shimmer and is_visible_in_tree())
+	set_process(animate_shimmer and (solved or _has_partial_stitches) and is_visible_in_tree())
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		_sync_process()
 
-func configure(lvl: Dictionary, is_solved: bool, with_hoop: bool = true, shimmer: bool = false, custom_stitches: Dictionary = {}) -> void:
+func configure(
+	lvl: Dictionary,
+	is_solved: bool,
+	with_hoop: bool = true,
+	shimmer: bool = false,
+	custom_stitches: Dictionary = {},
+	in_progress: Dictionary = {},
+	preview_clues: bool = false
+) -> void:
 	level = lvl
 	solved = is_solved
 	show_hoop = with_hoop
 	animate_shimmer = shimmer
 	player_stitches = custom_stitches.duplicate(true) if custom_stitches != null else {}
+	partial_state = in_progress.duplicate(true) if in_progress != null else {}
+	show_clues = preview_clues
 	_rebuild_resolved_pairs()
+	_rebuild_partial_occ()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sync_process()
 	queue_redraw()
@@ -108,8 +123,74 @@ func _expand_sym_preview(ax: String, cs: Array, sym: String, n_dim: int) -> Arra
 		out.append({"axis": ax, "cells": m3})
 	return out
 
+func _apply_partial_stroke(
+	axis: String,
+	stroke_cells: Array,
+	color_spec: String,
+	valid_cells: Dictionary,
+	filigree: Dictionary
+) -> void:
+	var other_axis := "bslash" if axis == "slash" else "slash"
+	for i in range(stroke_cells.size()):
+		var raw_c: Variant = stroke_cells[i]
+		var c: Vector2i
+		if raw_c is Vector2i:
+			c = raw_c
+		elif raw_c is Array and raw_c.size() >= 2:
+			c = Vector2i(int(raw_c[0]), int(raw_c[1]))
+		else:
+			continue
+		if not valid_cells.has(c):
+			continue
+		var col := LevelCatalog.color_at(color_spec, i)
+		var pair: Array = _partial_occ.get(c, ["", ""])
+		if axis == "knot":
+			pair[0] = col
+			pair[1] = col
+		elif axis == "slash":
+			pair[0] = col
+			if String(filigree.get(c, "")) == other_axis and String(pair[1]).is_empty():
+				pair[1] = col
+		else:
+			pair[1] = col
+			if String(filigree.get(c, "")) == other_axis and String(pair[0]).is_empty():
+				pair[0] = col
+		_partial_occ[c] = pair
+		_has_partial_stitches = true
+
+func _rebuild_partial_occ() -> void:
+	_partial_occ.clear()
+	_has_partial_stitches = false
+	if solved or level.is_empty() or (not show_clues and partial_state.is_empty()):
+		return
+	var valid_cells: Dictionary = level["cells"]
+	var filigree: Dictionary = level.get("filigree", {})
+	for clue: Variant in level.get("clue_strokes", []):
+		if clue is Dictionary:
+			_apply_partial_stroke(
+				String(clue.get("axis", "slash")),
+				clue.get("cells", []),
+				String(clue.get("color", "R")),
+				valid_cells,
+				filigree
+			)
+	var raw_moves: Variant = partial_state.get("moves", [])
+	if raw_moves is Array:
+		for mv: Variant in raw_moves:
+			if not (mv is Dictionary):
+				continue
+			var mcol := String(mv.get("color", "R"))
+			var mstrokes: Variant = mv.get("strokes", [])
+			if not (mstrokes is Array):
+				continue
+			for st: Variant in mstrokes:
+				if st is Dictionary:
+					var cs: Variant = st.get("cells", [])
+					if cs is Array:
+						_apply_partial_stroke(String(st.get("axis", "slash")), cs, mcol, valid_cells, filigree)
+
 func _process(delta: float) -> void:
-	if not animate_shimmer or not is_visible_in_tree():
+	if not animate_shimmer or (not solved and not _has_partial_stitches) or not is_visible_in_tree():
 		set_process(false)
 		return
 	_t += delta
@@ -189,10 +270,28 @@ func _draw() -> void:
 			draw_set_transform(p, -PI * 0.25, Vector2.ONE)
 			draw_texture_rect(tex_slash, dest, false, mod)
 		else:
+			var pair: Array = _partial_occ.get(cell, ["", ""])
+			var sc := String(pair[0])
+			var bc := String(pair[1])
 			var g := step * 0.44
 			var col := Color("#2F415B", 0.72)
-			draw_line(p + Vector2(-g, -g), p + Vector2(g, g), col, maxf(1.6, step * 0.17), true)
-			draw_line(p + Vector2(g, -g), p + Vector2(-g, g), col, maxf(1.6, step * 0.17), true)
+			var lw := maxf(1.6, step * 0.17)
+			if bc.is_empty():
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				draw_line(p + Vector2(-g, -g), p + Vector2(g, g), col, lw, true)
+			if sc.is_empty():
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				draw_line(p + Vector2(g, -g), p + Vector2(-g, g), col, lw, true)
+			var mod := Color.WHITE
+			if animate_shimmer and (not sc.is_empty() or not bc.is_empty()):
+				var wave := sin(_t * 2.2 - float(cell.x + cell.y) * 0.45) * 0.5 + 0.5
+				mod = Color(1.0 + wave * 0.14, 1.0 + wave * 0.11, 1.0 + wave * 0.06, 1.0)
+			if not bc.is_empty():
+				draw_set_transform(p, PI * 0.25, Vector2.ONE)
+				draw_texture_rect(FlossAtlas.get_floss_texture(bc), dest, false, mod)
+			if not sc.is_empty():
+				draw_set_transform(p, -PI * 0.25, Vector2.ONE)
+				draw_texture_rect(FlossAtlas.get_floss_texture(sc), dest, false, mod)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var beads: Dictionary = level.get("beads", {})

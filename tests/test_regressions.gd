@@ -73,6 +73,8 @@ func _run_suite() -> void:
 	await _run_test("test_reg_27_plain_language_hints_and_no_jargon", _test_reg_27)
 	await _run_test("test_reg_28_regional_bgm_tracks_loop_and_switch", _test_reg_28)
 	await _run_test("test_reg_29_android_reopen_lifecycle_and_audio_pause_reset", _test_reg_29)
+	await _run_test("test_reg_30_title_hero_preview_no_spoilers_and_partial_progress", _test_reg_30)
+	await _run_test("test_reg_31_all_solved_suggests_daily_star_on_title", _test_reg_31)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -773,3 +775,74 @@ func _test_reg_29() -> void:
 		_main._notification(Main.NOTIFICATION_APPLICATION_RESUMED)
 	_check(not _main._app_paused and not _main.audio._app_paused, "Repeated pause/resume cycles must leave app active")
 	await _wait_frames(1)
+
+
+func _test_reg_30() -> void:
+	# Home screen hero hoop must never spoil unsolved puzzles: show starting clue state + player's in_progress moves.
+	_reset_progress()
+	_main.show_title()
+	await _wait_frames(1)
+	var hero := _main.title_view._hero_preview
+	_check(not hero.solved, "Fresh home screen preview must not render next puzzle as solved")
+	_check(int(hero.level.get("id", 0)) == 1, "Fresh home screen preview must match first unsolved level (#1)")
+	_check(not hero._has_partial_stitches, "Level #1 has no clue strokes so fresh preview has zero pre-filled silk")
+	_check(not hero.is_processing(), "Unsolved preview with zero stitched threads must pause _process() for battery")
+
+	# Starting a puzzle and placing one move must show only that partial progress on the home screen (still unsolved)
+	_main.show_play(0)
+	var hint_res := _main.play_view._board.apply_hint()
+	_check(bool(hint_res.get("ok", false)), "Hint should place a valid starting move on level #1")
+	_main.play_view._save_mid_progress()
+	_main.show_title()
+	await _wait_frames(1)
+	_check(not hero.solved, "Mid-puzzle home screen preview must remain unsolved")
+	_check(hero._has_partial_stitches and not hero._partial_occ.is_empty(), "Mid-puzzle preview must render saved in_progress stitches")
+	_check(hero._partial_occ.size() < hero.level["cells"].size(), "Mid-puzzle preview must not spoil the full solution")
+
+	# An unsolved level with pre-placed clues (level #11) must display its clue strokes without solution strokes
+	_reset_progress()
+	for i in range(10):
+		var lv := LevelCatalog.get_level(i)
+		_main.progress.solved_ids[str(int(lv["id"]))] = true
+	_main.show_title()
+	await _wait_frames(1)
+	_check(int(hero.level.get("id", 0)) == 11, "Home screen should advance to next unsolved level (#11)")
+	_check(not hero.solved, "Next unsolved level (#11) must not render as completed")
+	_check(hero._has_partial_stitches, "Level #11 preview must show its pre-placed clue strokes")
+	_check(hero._partial_occ.size() < hero.level["cells"].size(), "Level #11 preview must only show clues, not full solution")
+	_reset_progress()
+	await _wait_frames(1)
+
+
+func _test_reg_31() -> void:
+	# Once all 128 collection puzzles are solved, the Title screen must suggest today's Daily Star
+	# instead of replaying easy Level #1, showing it unsolved until today's Daily Star is completed.
+	_reset_progress()
+	for lvl: Dictionary in LevelCatalog.get_all():
+		_main.progress.solved_ids[str(int(lvl["id"]))] = true
+	var today := DailyStarGenerator.today_date_key()
+	_main.show_title()
+	await _wait_frames(1)
+
+	var tv := _main.title_view
+	_check(String(tv._hero_preview.level.get("daily_key", "")) == today, "All-solved home hero must feature today's Daily Star")
+	_check(not tv._hero_preview.solved, "Unsolved Daily Star on home screen must not show completed solution")
+	_check(not tv._daily_btn.visible, "Redundant secondary Daily Star button should hide when Hero CTA is Daily Star")
+	_check(tv._play_btn.text == tr("UI_DAILY_STAR").to_upper(), "Hero CTA must invite player to today's Daily Star")
+
+	# Pressing Hero CTA when all solved must open today's Daily Star in PlayView
+	tv._play_btn.pressed.emit()
+	await _wait_frames(1)
+	_check(_main.play_view.visible and _main.play_view._is_daily, "Hero CTA must launch Daily Star when all 128 puzzles are solved")
+
+	# Once today's Daily Star is solved, home screen celebrates it completed and offers Replay Daily Star
+	_main.progress.solved_dailies[today] = true
+	_main.show_title()
+	await _wait_frames(1)
+	_check(tv._hero_preview.solved, "Completed Daily Star should display finished embroidery on home screen")
+	_check(tv._play_btn.text.contains(tr("UI_DAILY_STAR").to_upper()), "Completed Daily Star CTA should offer replaying Daily Star")
+
+	_reset_progress()
+	_main.show_title()
+	await _wait_frames(1)
+	_check(tv._daily_btn.visible, "Secondary Daily Star button must reappear when collection puzzles remain unsolved")

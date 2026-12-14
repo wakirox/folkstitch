@@ -100,6 +100,7 @@ func _build_ui() -> void:
 	_featured_lbl = Label.new()
 	_featured_lbl.text = "Chapter I · Festival Star"
 	_featured_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_featured_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	CraftStyle.apply_ui(_featured_lbl, 22, CraftStyle.COL_INK_SOFT, true)
 	hero_zone.add_child(_featured_lbl)
 
@@ -111,7 +112,10 @@ func _build_ui() -> void:
 	_play_btn = StitchedCtaButton.new()
 	_play_btn.text = "START STITCHING"
 	_play_btn.pressed.connect(func() -> void:
-		play_requested.emit(_progress.next_unsolved_index())
+		if _progress.solved_count() >= LevelCatalog.count():
+			daily_requested.emit()
+		else:
+			play_requested.emit(_progress.next_unsolved_index())
 	)
 	dock.add_child(_play_btn)
 
@@ -156,29 +160,41 @@ func refresh() -> void:
 		_tagline_lbl.text = tr("UI_TAGLINE")
 	var solved := _progress.solved_count()
 	var total := LevelCatalog.count()
-	var next_idx := _progress.next_unsolved_index()
-	var next_lvl := LevelCatalog.get_level(next_idx)
-
-	var showcase_lvl := LevelCatalog.get_level_by_id(30) if solved == 0 else next_lvl
-	_hero_preview.configure(showcase_lvl, true, true, true)
-	var sc_cid := String(showcase_lvl["collection"])
-	var col := LevelCatalog.get_collection(sc_cid)
-	var cname := _col_name(sc_cid, String(col["name"]))
-	_featured_lbl.text = "%s · %s" % [cname, showcase_lvl["title"]]
-
-	var next_cid := String(next_lvl["collection"])
-	var next_col := LevelCatalog.get_collection(next_cid)
-	var next_cname := _col_name(next_cid, String(next_col["name"]))
-
-	if solved == 0:
-		_play_btn.text = tr("UI_START")
-	elif solved >= total:
-		_play_btn.text = tr("UI_REPLAY_FIRST") % next_cname.to_upper()
-	else:
-		_play_btn.text = tr("UI_CONTINUE") % [next_cname.to_upper(), int(next_lvl["num"])]
-
 	var today := DailyStarGenerator.today_date_key()
-	_daily_btn.text = tr("UI_DAILY_DONE") if _progress.is_daily_solved(today) else tr("UI_DAILY_STAR")
+	var daily_done := _progress.is_daily_solved(today)
+	var all_solved := solved >= total
+
+	if all_solved:
+		var daily_lvl := DailyStarGenerator.build_daily(today)
+		if daily_done:
+			_hero_preview.configure(daily_lvl, true, true, true, _progress.get_saved_daily_stitches(today))
+			_play_btn.text = "%s · %s" % [tr("UI_REPLAY").to_upper(), tr("UI_DAILY_STAR").to_upper()]
+		else:
+			var daily_prog := _progress.get_in_progress("daily:" + today)
+			_hero_preview.configure(daily_lvl, false, true, true, {}, daily_prog, true)
+			_play_btn.text = tr("UI_DAILY_STAR").to_upper()
+		var motif_name := String(daily_lvl.get("daily_motif", daily_lvl["title"]))
+		_featured_lbl.text = "%s · %s" % [tr("UI_DAILY_STAR"), motif_name]
+		_daily_btn.visible = false
+	else:
+		var next_idx := _progress.next_unsolved_index()
+		var next_lvl := LevelCatalog.get_level(next_idx)
+		var next_id := int(next_lvl["id"])
+		var in_prog := _progress.get_in_progress(str(next_id))
+		_hero_preview.configure(next_lvl, false, true, true, {}, in_prog, true)
+
+		var next_cid := String(next_lvl["collection"])
+		var next_col := LevelCatalog.get_collection(next_cid)
+		var next_cname := _col_name(next_cid, String(next_col["name"]))
+		_featured_lbl.text = "%s · %s" % [next_cname, next_lvl["title"]]
+
+		if solved == 0:
+			_play_btn.text = tr("UI_START")
+		else:
+			_play_btn.text = tr("UI_CONTINUE") % [next_cname.to_upper(), int(next_lvl["num"])]
+		_daily_btn.visible = true
+		_daily_btn.text = tr("UI_DAILY_DONE") if daily_done else tr("UI_DAILY_STAR")
+
 	_gallery_btn.text = tr("UI_COLLECTIONS_BTN") % [solved, total]
 	_settings_btn.configure("settings", 50, tr("UI_SETTINGS"))
 	_apply_responsive_sizing()
