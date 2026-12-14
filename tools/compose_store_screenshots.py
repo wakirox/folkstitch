@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOTS = [
     ("01_swipe_drag.png", "COZY FOLK CROSS-STITCH", ("Swipe Diagonals", "to Lock Stitches")),
     ("02_variegated.png", "VARIEGATED FLOSS", ("Multi-Tone Thread", "Flips Your Gradient")),
-    ("03_beads.png", "TACTILE LOGIC", ("Cross Rival Dyes", "on Golden Beads")),
+    ("03_beads.png", "TACTILE CRAFT LOGIC", ("Cutwork, Pins & Beads", "Four Folk Mechanics")),
     ("04_mirror_4x.png", "4-WAY SYMMETRY", ("Stitch Grand Stars", "with Four Needles")),
-    ("05_collections.png", "128 UNIQUE PATTERNS", ("10 World Heritage", "Embroidery Books")),
+    ("05_collections.png", "308 UNIQUE PATTERNS", ("14 World Heritage", "Embroidery Books")),
     ("06_victory.png", "100% FREE & OFFLINE", ("No Ads, No Timers", "Authentic Folk Lore")),
 ]
 

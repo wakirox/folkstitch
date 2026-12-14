@@ -54,7 +54,8 @@ func _run() -> void:
 		main.progress.saved_stitches.clear()
 		main.progress.in_progress.clear()
 		main.progress.seen_tips = {
-			"classic": true, "beads": true, "mirror": true, "quad": true, "variegated": true
+			"classic": true, "beads": true, "mirror": true, "quad": true, "variegated": true,
+			"cutwork": true, "pins": true, "contrast": true, "chalk": true,
 		}
 
 		# Shot 01 (Lead Hero): Active Classic Cross-Stitch Mid-Swipe (#15 Pomul Vieții)
@@ -93,12 +94,12 @@ func _run() -> void:
 		await _capture(sz, pname, "02_variegated.png")
 		main.play_view._board.clear_demo_drag()
 
-		# Shot 03: Gold Beads Cross-Color Weave (#23 Stea de Oltenia)
-		var lv23 := LevelCatalog.get_level_by_id(23)
+		# Shot 03: Four-Craft Grandmaster showcasing Reticella Cutwork, Pearl Sewing Pins, Contrast Beads & Chalk Dots!
+		var lv532 := LevelCatalog.get_level_by_id(532)
 		main.progress.in_progress.clear()
-		main.show_play(int(lv23["global_idx"]))
+		main.show_play(int(lv532["global_idx"]))
 		await _wait_frames(3)
-		for _s in range(10):
+		for _s in range(6):
 			main.play_view._board.apply_hint(true)
 		await _capture(sz, pname, "03_beads.png")
 
@@ -111,10 +112,13 @@ func _run() -> void:
 			main.play_view._board.apply_hint(true)
 		await _capture(sz, pname, "04_mirror_4x.png")
 
-		# Shot 05: 10 World Heritage Collections Shelf
+		# Shot 05: 14 World Heritage Collections Shelf (with Japan completed to showcase glanceable flat cards!)
+		for lvl_j: Dictionary in LevelCatalog.get_collection_levels("japan"):
+			main.progress.solved_ids[str(int(lvl_j["id"]))] = true
 		main.show_collections()
 		await _wait_frames(4)
 		await _capture(sz, pname, "05_collections.png")
+		main.progress.solved_ids.clear()
 
 		# Shot 06: Folk Lore Victory Card (#30 Ia Românească)
 		var lv30 := LevelCatalog.get_level_by_id(30)
