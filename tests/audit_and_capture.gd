@@ -33,10 +33,10 @@ func _initialize() -> void:
 func _run_all() -> void:
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	DirAccess.make_dir_recursive_absolute(_edge_dir)
-	print("=== 1. VERIFYING ALL 264 WORLD LEVELS (12 COLLECTIONS) + 14 DAILY STARS ===")
+	print("=== 1. VERIFYING ALL 308 WORLD LEVELS (14 COLLECTIONS) + 14 DAILY STARS ===")
 	var all := LevelCatalog.get_all()
-	assert(all.size() == 264, "Expected 264 world levels, got %d" % all.size())
-	assert(LevelCatalog.get_collections().size() == 12, "Expected 12 collections")
+	assert(all.size() == 308, "Expected 308 world levels, got %d" % all.size())
+	assert(LevelCatalog.get_collections().size() == 14, "Expected 14 collections")
 
 	var main_scene := load("res://scenes/Main.tscn") as PackedScene
 	var main := main_scene.instantiate() as Main
@@ -53,7 +53,7 @@ func _run_all() -> void:
 			var hres: Dictionary = main.play_view._board.apply_hint(true)
 			assert(bool(hres["ok"]), "Hint failed on %s #%02d (%s): %s" % [lvl["collection"], lvl["num"], lvl["title"], hres["message"]])
 		assert(main.play_view._board.won, "%s #%02d (%s) did not complete!" % [lvl["collection"], lvl["num"], lvl["title"]])
-	print("  OK: All 264 world + Master Loom campaign levels solved end-to-end through HoopBoard!")
+	print("  OK: All 308 world + Master Loom campaign levels solved end-to-end through HoopBoard!")
 
 	# Verify Max 3 Helps + 1 Sequential Undo rules strictly
 	main.show_play(0)
@@ -416,6 +416,25 @@ func _run_all() -> void:
 	main.play_view._board.apply_hint(true)
 	main.play_view._board.apply_hint(true)
 	await _capture(Vector2i(540, 960), _edge_dir, "e23_hungary_pins_play_540.png", main)
+
+	# E24: Scotland Contrast Beads (silver-rimmed obsidian diamonds + contrasting tartan crossings + tip banner)
+	var sc_idx := int(LevelCatalog.get_level_by_id(1203)["global_idx"])
+	main.progress.seen_tips.erase("contrast")
+	main.progress.in_progress.clear()
+	main.show_play(sc_idx)
+	await _wait_frames(3)
+	main.play_view._board.apply_hint(true)
+	main.play_view._board.apply_hint(true)
+	await _capture(Vector2i(540, 960), _edge_dir, "e24_scotland_contrast_play_540.png", main)
+
+	# E25: Portugal Chalk Dye Dots (powdery tailor's chalk anchors + zero free clues + tip banner)
+	var pt_idx := int(LevelCatalog.get_level_by_id(1303)["global_idx"])
+	main.progress.seen_tips.erase("chalk")
+	main.progress.in_progress.clear()
+	main.show_play(pt_idx)
+	await _wait_frames(3)
+	main.play_view._board.apply_hint(true)
+	await _capture(Vector2i(540, 960), _edge_dir, "e25_portugal_chalk_play_540.png", main)
 
 	print("\n=== SUMMARY ===")
 	for row in _audit_rows:

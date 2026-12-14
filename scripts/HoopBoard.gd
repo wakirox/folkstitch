@@ -493,6 +493,12 @@ func _is_cutwork(cell: Vector2i) -> bool:
 func _is_pin(cell: Vector2i) -> bool:
 	return level.get("pins", {}).has(cell)
 
+func _is_contrast_bead(cell: Vector2i) -> bool:
+	return level.get("contrast_beads", {}).has(cell)
+
+func _chalk_color(cell: Vector2i) -> String:
+	return String(level.get("chalk", {}).get(cell, ""))
+
 func _symmetry_mode() -> String:
 	return String(level.get("symmetry", "mirror" if bool(level.get("mirror", false)) else "none"))
 
@@ -595,7 +601,11 @@ func count_locked_x() -> int:
 	for cell: Variant in occ.keys():
 		var entry: Dictionary = occ[cell]
 		if entry["slash"] != null and entry["bslash"] != null:
-			if entry["slash"]["color"] == entry["bslash"]["color"] or _is_bead(cell):
+			var same_col: bool = entry["slash"]["color"] == entry["bslash"]["color"]
+			if _is_contrast_bead(cell):
+				if not same_col:
+					locked += 1
+			elif same_col or _is_bead(cell):
 				locked += 1
 	return locked
 
@@ -706,6 +716,13 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 					reason = tr("UI_ERR_PIN_BLOCK")
 					bad_cell = c
 				continue
+			var req_chalk := _chalk_color(c)
+			if not req_chalk.is_empty() and cell_col != req_chalk:
+				if valid:
+					valid = false
+					reason = tr("UI_ERR_CHALK_COLOR")
+					bad_cell = c
+				continue
 			var entry: Dictionary = temp_occ[c]
 			if entry[axis] != null:
 				if valid:
@@ -721,7 +738,15 @@ func _evaluate_move(start_cell: Vector2i, du: int, dv: int, length: int, color: 
 				continue
 			if entry[other_axis] != null:
 				var same_col: bool = String(entry[other_axis]["color"]) == cell_col
-				if not same_col and not _is_bead(c):
+				if _is_contrast_bead(c):
+					if same_col:
+						if valid:
+							valid = false
+							reason = tr("UI_ERR_CONTRAST_SAME")
+							bad_cell = c
+					else:
+						lock_count += 1
+				elif not same_col and not _is_bead(c):
 					if valid:
 						valid = false
 						reason = tr("UI_ERR_COLOR_CLASH")
@@ -1073,6 +1098,12 @@ func _draw() -> void:
 	for cw: Variant in level.get("cutwork", {}).keys():
 		_draw_cutwork_eyelet(_cell_to_screen(cw))
 
+	# 1c. Tailor's Chalk Dye Dots (Tipar) on neutral/half-stitched cells (covered cleanly once locked)
+	for ch_cell: Variant in level.get("chalk", {}).keys():
+		var ch_entry: Dictionary = occ[ch_cell]
+		if ch_entry["slash"] == null or ch_entry["bslash"] == null:
+			HoopCraftArt.draw_chalk_dot(self, _cell_to_screen(ch_cell), _step, String(level["chalk"][ch_cell]))
+
 	# 2. Pre-stitched clue half-stitches + subtle dark-bronze tack pins (distinct from Gold Beads!)
 	var drawn_under: Dictionary = {}
 	for clue: Variant in level["clue_strokes"]:
@@ -1107,6 +1138,10 @@ func _draw() -> void:
 			if _is_pin(clue["cells"][0]) and ep == first_p:
 				continue
 			if _is_pin(clue["cells"][clue["cells"].size() - 1]) and ep == last_p:
+				continue
+			if _is_contrast_bead(clue["cells"][0]) and ep == first_p:
+				continue
+			if _is_contrast_bead(clue["cells"][clue["cells"].size() - 1]) and ep == last_p:
 				continue
 			var pr := maxf(2.8, _step * 0.11)
 			draw_circle(ep + Vector2(0.6, 1.0), pr, Color(0.12, 0.07, 0.03, 0.34))
@@ -1160,6 +1195,12 @@ func _draw() -> void:
 		var locked: bool = entry["slash"] != null and entry["bslash"] != null
 		_draw_brass_pin(_cell_to_screen(cell), locked)
 
+	# 3d. Draw ALL Contrast Beads (silver-rimmed obsidian diamonds) solidly ON TOP!
+	for cell: Variant in level.get("contrast_beads", {}).keys():
+		var entry: Dictionary = occ[cell]
+		var locked: bool = entry["slash"] != null and entry["bslash"] != null
+		HoopCraftArt.draw_contrast_bead(self, _cell_to_screen(cell), _step, locked)
+
 	# 4. Live Drag Preview (supports 1-needle, 2-needle Twin Mirror, and 4-needle Quad Mirror!)
 	if _drag_active and not _drag_preview.is_empty():
 		var valid: bool = _drag_preview["valid"]
@@ -1188,7 +1229,11 @@ func _draw() -> void:
 					else:
 						var e: Dictionary = occ[c]
 						if e[other_axis] != null:
-							will_lock = (String(e[other_axis]["color"]) == cell_col) or _is_bead(c)
+							var same_p: bool = String(e[other_axis]["color"]) == cell_col
+							if _is_contrast_bead(c):
+								will_lock = not same_p
+							else:
+								will_lock = same_p or _is_bead(c)
 				if will_lock:
 					draw_circle(p, _step * 0.48, Color(0.98, 0.82, 0.36, 0.46))
 				if in_bounds:
@@ -1308,50 +1353,4 @@ func _draw_floss_stitch(center: Vector2, length: float, width: float, axis: Stri
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_swipe_needle(first_pt: Vector2, last_pt: Vector2, color_code: String, valid: bool) -> void:
-	var ntex := FlossAtlas.get_brass_needle()
-	var travel := last_pt - first_pt
-	if travel.length() < 1.0:
-		return
-	var dir := travel.normalized()
-	var perp := Vector2(-dir.y, dir.x)
-	var ang := dir.angle()
-	var bob := sin(_time_sec * 8.0) * 1.8
-
-	var n_len := clampf(_step * 2.55, 58.0, 102.0)
-	var n_h := n_len * (float(ntex.get_height()) / float(ntex.get_width()))
-	var needle_center := last_pt + dir * (n_len * 0.34 + bob) + perp * (-n_h * 0.15)
-	var eye_pos := needle_center - dir * (n_len * 0.38)
-
-	var tail_col := LevelCatalog.color_at(color_code, color_code.length() - 1)
-	var pal: Dictionary = CraftStyle.THREAD_PALETTE.get(tail_col, CraftStyle.THREAD_PALETTE["R"])
-	var ctrl := (eye_pos + last_pt) * 0.5 + perp * (16.0 + sin(_time_sec * 5.0) * 2.6)
-	var tail_end := eye_pos - dir * (n_len * 0.52) + perp * 20.0
-	var tail_ctrl := eye_pos - dir * (n_len * 0.26) - perp * 9.0
-
-	var pts_lead := _sample_quad_bezier(last_pt, ctrl, eye_pos, 16)
-	var pts_tail := _sample_quad_bezier(eye_pos, tail_ctrl, tail_end, 14)
-	var th_alpha := 0.95 if valid else 0.45
-
-	for pts: Variant in [pts_lead, pts_tail]:
-		var sh_pts := PackedVector2Array()
-		for pt: Variant in pts:
-			sh_pts.append(pt + Vector2(2.0, 3.6))
-		draw_polyline(sh_pts, Color(0.18, 0.10, 0.04, 0.22 * th_alpha), 4.2, true)
-		draw_polyline(pts, Color(pal["dark"], th_alpha), 4.0, true)
-		draw_polyline(pts, Color(pal["main"], th_alpha), 2.9, true)
-		draw_polyline(pts, Color(pal["light"], 0.55 * th_alpha), 1.1, true)
-
-	var dest := Rect2(-n_len * 0.5, -n_h * 0.5, n_len, n_h)
-	draw_set_transform(needle_center + Vector2(2.8, 5.4), ang, Vector2.ONE)
-	draw_texture_rect(ntex, dest, false, Color(0.16, 0.09, 0.03, 0.24))
-	draw_set_transform(needle_center, ang, Vector2.ONE)
-	draw_texture_rect(ntex, dest, false, Color(1, 1, 1, 1.0 if valid else 0.65))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-func _sample_quad_bezier(p0: Vector2, p1: Vector2, p2: Vector2, steps: int) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for i in range(steps + 1):
-		var t := float(i) / float(steps)
-		var omt := 1.0 - t
-		out.append(omt * omt * p0 + 2.0 * omt * t * p1 + t * t * p2)
-	return out
+	HoopCraftArt.draw_swipe_needle(self, first_pt, last_pt, _step, _time_sec, color_code, valid)

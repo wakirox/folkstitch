@@ -42,6 +42,8 @@ const BGM_TRACKS := {
 	"india": "res://assets/audio/bgm_india.ogg",
 	"italy": "res://assets/audio/bgm_italy.ogg",
 	"hungary": "res://assets/audio/bgm_hungary.ogg",
+	"scotland": "res://assets/audio/bgm_scotland.ogg",
+	"portugal": "res://assets/audio/bgm_portugal.ogg",
 	"master": "res://assets/audio/bgm_master.ogg",
 }
 

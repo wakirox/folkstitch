@@ -4,7 +4,7 @@ extends RefCounted
 ## Deterministic procedural Romanian Folk Embroidery generator keyed by calendar date (YYYY-MM-DD).
 ## Generates fresh, 100% mathematically verified Medium & Hard Romanian cross-stitch rosettes every day,
 ## rotating across 4-Way Roata Soarelui (quad), 2-Way Mirror, Gold Beads (Mărgele),
-## Openwork Bridges (cutwork), and Brass Tack Pins (pins).
+## Openwork Bridges (cutwork), Brass Tack Pins (pins), Contrast Beads (contrast), and Chalk Dye Dots (chalk).
 
 const REGIONS := [
 	{"name": "Maramureș", "pal": ["K", "R", "Y", "G"], "lore": "Daily Maramureș motif: bold charcoal, crimson, and gold threadwork."},
@@ -266,6 +266,26 @@ const PIN_TEMPLATES := [
 	},
 ]
 
+## Curated Chalk Dye Dot daily rosettes (zero free clues, Medium/Hard verified, <= 5 bobbins)
+const CHALK_TEMPLATES := [
+	{
+		"grid": ["AAAAA", "ABBBA", "ABCBA", "ABBBA", "AAAAA"],
+		"chalk_pts": [[0, 2], [4, 2], [1, 2], [3, 2], [2, 2]],
+	},
+	{
+		"grid": ["AAAAAA", "A.BB.A", "AB..BA", "AB..BA", "A.BB.A", "AAAAAA"],
+		"chalk_pts": [[0, 2], [5, 3], [1, 2], [4, 3], [2, 1], [3, 4]],
+	},
+	{
+		"grid": ["AAAAAA", "AB..BA", "A.CC.A", "A.CC.A", "AB..BA", "AAAAAA"],
+		"chalk_pts": [[0, 2], [5, 3], [1, 1], [4, 4], [2, 2], [3, 3]],
+	},
+	{
+		"grid": ["AAAAAAA", "A.....A", "A.BBB.A", "A.BCB.A", "A.BBB.A", "A.....A", "AAAAAAA"],
+		"chalk_pts": [[0, 3], [6, 3], [2, 3], [4, 3], [3, 3]],
+	},
+]
+
 static func today_date_key() -> String:
 	var dt := Time.get_date_dict_from_system()
 	return "%04d-%02d-%02d" % [int(dt["year"]), int(dt["month"]), int(dt["day"])]
@@ -303,18 +323,22 @@ static func build_daily(date_key: String = "") -> Dictionary:
 	var region_idx := rng.randi() % REGIONS.size()
 	var region: Dictionary = REGIONS[region_idx]
 	var pal: Array = region["pal"]
-	var mode_roll := rng.randi() % 5 # 0=quad, 1=mirror, 2=beads, 3=cutwork, 4=pins
+	var mode_roll := rng.randi() % 7 # 0=quad, 1=mirror, 2=beads, 3=cutwork, 4=pins, 5=contrast, 6=chalk
 	var motif: String = MOTIFS[rng.randi() % MOTIFS.size()]
 	var title := "%s · %s" % [motif, String(region["name"])]
 	var lore := String(region["lore"])
 
 	var out: Dictionary
 	if mode_roll == 2:
-		out = _build_daily_beads(date_key, title, lore, region_idx, pal, rng)
+		out = _build_daily_beads(date_key, title, lore, region_idx, pal, rng, false)
+	elif mode_roll == 5:
+		out = _build_daily_beads(date_key, title, lore, region_idx, pal, rng, true)
 	elif mode_roll == 3:
 		out = _build_daily_cutwork(date_key, title, lore, region_idx, pal, rng)
 	elif mode_roll == 4:
 		out = _build_daily_pins(date_key, title, lore, region_idx, pal, rng)
+	elif mode_roll == 6:
+		out = _build_daily_chalk(date_key, title, lore, region_idx, pal, rng)
 	elif mode_roll == 0:
 		var tpl: Array = QUAD_TEMPLATES[rng.randi() % QUAD_TEMPLATES.size()]
 		var uv := _map_palette_grid(tpl, pal)
@@ -395,7 +419,7 @@ static func _assemble_daily_symmetric(
 
 static func _build_daily_beads(
 	date_key: String, title: String, lore: String, region_idx: int,
-	pal: Array, rng: RandomNumberGenerator
+	pal: Array, rng: RandomNumberGenerator, as_contrast: bool = false
 ) -> Dictionary:
 	var c_slash: String = String(pal[0])
 	var c_bslash: String = String(pal[1 % pal.size()])
@@ -487,18 +511,21 @@ static func _build_daily_beads(
 		else:
 			sol.append(non_knots[i])
 
+	var mode_id := "contrast" if as_contrast else "beads"
+	var sub_txt := ("Contrast beads daily · %s" % date_key) if as_contrast else ("Gold beads daily · %s" % date_key)
 	var out := LevelCatalog.compile_entry({
 		"id": 9000,
 		"daily_key": date_key,
 		"chapter": "Daily Star",
-		"mechanic": "beads",
+		"mechanic": mode_id,
 		"title": title,
-		"subtitle": "Gold beads daily · %s" % date_key,
+		"subtitle": sub_txt,
 		"lore": lore,
 		"U": u_dim,
 		"V": v_dim,
 		"uv": s_uv,
-		"beads": beads,
+		"beads": [] if as_contrast else beads,
+		"contrast_beads": beads if as_contrast else [],
 		"filigree": cls["filigree"],
 		"knots": cls["knots"],
 		"mirror": false,
@@ -507,7 +534,64 @@ static func _build_daily_beads(
 		"solution_strokes": sol,
 	})
 	out["daily_region_idx"] = region_idx
-	out["daily_mode"] = "beads"
+	out["daily_mode"] = mode_id
+	return out
+
+static func _build_daily_chalk(
+	date_key: String, title: String, lore: String, region_idx: int,
+	pal: Array, rng: RandomNumberGenerator
+) -> Dictionary:
+	var spec: Dictionary = CHALK_TEMPLATES[rng.randi() % CHALK_TEMPLATES.size()]
+	var uv := _map_palette_grid(spec["grid"] as Array, pal)
+	var u_dim := uv.size()
+	var v_dim := uv[0].length()
+	var cells := {}
+	for u in range(u_dim):
+		for v in range(v_dim):
+			var ch := uv[u].substr(v, 1)
+			if ch != ".":
+				cells[Vector2i(u, v)] = ch
+
+	var cls := _classify_cells(cells)
+	var knot_set := {}
+	for kn: Variant in cls["knots"]:
+		knot_set[Vector2i(int(kn[0]), int(kn[1]))] = true
+	var chalk_raw := []
+	for pt: Variant in spec["chalk_pts"]:
+		var cp := Vector2i(int(pt[0]), int(pt[1]))
+		if cells.has(cp) and not knot_set.has(cp):
+			chalk_raw.append([cp.x, cp.y, String(cells[cp])])
+
+	var sol := []
+	for r: Dictionary in cls["active"]:
+		if String(r["axis"]) != "knot" and int(r["len"]) >= 2:
+			sol.append(r)
+
+	var out := LevelCatalog.compile_entry({
+		"id": 9000,
+		"daily_key": date_key,
+		"chapter": "Daily Star",
+		"mechanic": "chalk",
+		"title": title,
+		"subtitle": "Chalk dye dots daily · %s" % date_key,
+		"lore": lore,
+		"U": u_dim,
+		"V": v_dim,
+		"uv": uv,
+		"beads": [],
+		"contrast_beads": [],
+		"chalk": chalk_raw,
+		"filigree": cls["filigree"],
+		"knots": cls["knots"],
+		"cutwork": [],
+		"pins": [],
+		"mirror": false,
+		"symmetry": "none",
+		"clue_strokes": [],
+		"solution_strokes": sol,
+	})
+	out["daily_region_idx"] = region_idx
+	out["daily_mode"] = "chalk"
 	return out
 
 static func _build_daily_cutwork(

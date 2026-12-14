@@ -135,7 +135,9 @@ static func _estimate_difficulty(
 	has_beads: bool,
 	has_variegated: bool,
 	has_cutwork: bool = false,
-	has_pins: bool = false
+	has_pins: bool = false,
+	has_contrast: bool = false,
+	has_chalk: bool = false
 ) -> int:
 	var score := float(moves) * 1.4 + float(bobbin_types) * 2.0
 	if clues == 0:
@@ -148,6 +150,10 @@ static func _estimate_difficulty(
 		score += 3.5
 	if has_pins:
 		score += 3.0
+	if has_contrast:
+		score += 3.5
+	if has_chalk:
+		score += 2.5
 	if score < 17.0:
 		return 1
 	if score < 27.0:
@@ -187,6 +193,14 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 	var pins: Dictionary = {}
 	for pn: Variant in raw.get("pins", []):
 		pins[Vector2i(int(pn[0]), int(pn[1]))] = true
+
+	var contrast_beads: Dictionary = {}
+	for cb: Variant in raw.get("contrast_beads", []):
+		contrast_beads[Vector2i(int(cb[0]), int(cb[1]))] = true
+
+	var chalk: Dictionary = {}
+	for ch_item: Variant in raw.get("chalk", []):
+		chalk[Vector2i(int(ch_item[0]), int(ch_item[1]))] = String(ch_item[2])
 
 	var sym: String = String(raw.get("symmetry", "mirror" if bool(raw.get("mirror", false)) else "none"))
 
@@ -261,7 +275,9 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		not beads.is_empty(),
 		has_variegated,
 		not cutwork.is_empty(),
-		not pins.is_empty()
+		not pins.is_empty(),
+		not contrast_beads.is_empty(),
+		not chalk.is_empty()
 	)
 
 	return {
@@ -283,6 +299,8 @@ static func compile_entry(raw: Dictionary) -> Dictionary:
 		"knots": knots,
 		"cutwork": cutwork,
 		"pins": pins,
+		"contrast_beads": contrast_beads,
+		"chalk": chalk,
 		"mirror": sym != "none",
 		"symmetry": sym,
 		"clue_strokes": clue_strokes,

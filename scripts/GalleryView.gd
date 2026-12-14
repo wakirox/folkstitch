@@ -35,6 +35,10 @@ const CHAPTER_KEYS := {
 	"Sicily · Sfilato & Ajur": "CH_Sicily_Sfilato_Ajur",
 	"Kalocsa · Pinned Borders": "CH_Kalocsa_Pinned_Borders",
 	"Mezőkövesd · Matyó Silk": "CH_Mezokovesd_Matyo_Silk",
+	"Highlands · Tartan Weave": "CH_Highlands_Tartan_Weave",
+	"Isles · Clans & Loom": "CH_Isles_Clans_Loom",
+	"Viana · Chalk Stencils": "CH_Viana_Chalk_Stencils",
+	"Lisbon · Azulejo Tile": "CH_Lisbon_Azulejo_Tile",
 }
 
 var _progress: ProgressStore
@@ -208,20 +212,28 @@ func refresh() -> void:
 		var has_variegated := false
 		var has_cutwork := false
 		var has_pins := false
+		var has_contrast := false
+		var has_chalk := false
 		for item: Variant in by_chapter[ch]:
 			var m := String(item["mechanic"])
 			if not item.get("cutwork", {}).is_empty(): has_cutwork = true
 			if not item.get("pins", {}).is_empty(): has_pins = true
+			if not item.get("contrast_beads", {}).is_empty(): has_contrast = true
+			if not item.get("chalk", {}).is_empty(): has_chalk = true
 			if bool(item.get("has_variegated", false)) or m == "variegated": has_variegated = true
 			if m == "beads": has_beads = true
 			elif m == "quad": has_quad = true
 			elif m == "mirror": has_mirror = true
 
 		var badge_txt := ""
-		if has_cutwork and not has_pins:
+		if has_cutwork and not has_pins and not has_contrast and not has_chalk:
 			badge_txt = tr("UI_BADGE_CUTWORK")
-		elif has_pins and not has_cutwork:
+		elif has_pins and not has_cutwork and not has_contrast and not has_chalk:
 			badge_txt = tr("UI_BADGE_PINS")
+		elif has_contrast and not has_chalk and not has_cutwork and not has_pins:
+			badge_txt = tr("UI_BADGE_CONTRAST")
+		elif has_chalk and not has_contrast and not has_cutwork and not has_pins:
+			badge_txt = tr("UI_BADGE_CHALK")
 		elif has_variegated:
 			badge_txt = tr("UI_BADGE_VARIEGATED")
 		elif has_quad and has_mirror:

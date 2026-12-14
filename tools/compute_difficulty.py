@@ -40,6 +40,8 @@ def compute_level_difficulty(lv):
     u_dim, v_dim = lv["U"], lv["V"]
     cells = {(u, v) for u in range(u_dim) for v in range(v_dim) if lv["uv"][u][v] != "."}
     beads = {tuple(b) for b in lv.get("beads", [])}
+    contrast_beads = {tuple(b) for b in lv.get("contrast_beads", [])}
+    chalk = {(c[0], c[1]): c[2] for c in lv.get("chalk", [])}
     filigree = {(f[0], f[1]): f[2] for f in lv.get("filigree", [])}
     knots = {tuple(k) for k in lv.get("knots", [])}
     cutwork = {tuple(c) for c in lv.get("cutwork", [])}
@@ -114,6 +116,9 @@ def compute_level_difficulty(lv):
                     for eax, ecs in exp:
                         for idx, p in enumerate(ecs):
                             ch = col if len(col) == 1 else col[idx]
+                            if p in chalk and chalk[p] != ch:
+                                ok = False
+                                break
                             if filigree.get(p) == eax:
                                 ok = False
                                 break
@@ -121,12 +126,22 @@ def compute_level_difficulty(lv):
                                 if p in occ_s or p in ws:
                                     ok = False
                                     break
-                                if p in occ_b and p not in beads and occ_b[p] != ch:
-                                    ok = False
-                                    break
-                                if p in wb and p not in beads and wb[p] != ch:
-                                    ok = False
-                                    break
+                                if p in occ_b:
+                                    if p in contrast_beads:
+                                        if occ_b[p] == ch:
+                                            ok = False
+                                            break
+                                    elif p not in beads and occ_b[p] != ch:
+                                        ok = False
+                                        break
+                                if p in wb:
+                                    if p in contrast_beads:
+                                        if wb[p] == ch:
+                                            ok = False
+                                            break
+                                    elif p not in beads and wb[p] != ch:
+                                        ok = False
+                                        break
                                 ws[p] = ch
                                 if filigree.get(p) == "bslash":
                                     if p in occ_b or p in wb:
@@ -137,12 +152,22 @@ def compute_level_difficulty(lv):
                                 if p in occ_b or p in wb:
                                     ok = False
                                     break
-                                if p in occ_s and p not in beads and occ_s[p] != ch:
-                                    ok = False
-                                    break
-                                if p in ws and p not in beads and ws[p] != ch:
-                                    ok = False
-                                    break
+                                if p in occ_s:
+                                    if p in contrast_beads:
+                                        if occ_s[p] == ch:
+                                            ok = False
+                                            break
+                                    elif p not in beads and occ_s[p] != ch:
+                                        ok = False
+                                        break
+                                if p in ws:
+                                    if p in contrast_beads:
+                                        if ws[p] == ch:
+                                            ok = False
+                                            break
+                                    elif p not in beads and ws[p] != ch:
+                                        ok = False
+                                        break
                                 wb[p] = ch
                                 if filigree.get(p) == "slash":
                                     if p in occ_s or p in ws:
@@ -177,13 +202,21 @@ def compute_level_difficulty(lv):
         for p, ch in ws.items():
             if p in cs:
                 return False
-            if p in cb and p not in beads and cb[p] != ch:
-                return False
+            if p in cb:
+                if p in contrast_beads:
+                    if cb[p] == ch:
+                        return False
+                elif p not in beads and cb[p] != ch:
+                    return False
         for p, ch in wb.items():
             if p in cb:
                 return False
-            if p in cs and p not in beads and cs[p] != ch:
-                return False
+            if p in cs:
+                if p in contrast_beads:
+                    if cs[p] == ch:
+                        return False
+                elif p not in beads and cs[p] != ch:
+                    return False
         return True
 
     def solve(cs, cb, ls, lb):
@@ -230,6 +263,8 @@ def compute_level_difficulty(lv):
     solve(dict(occ_s), dict(occ_b), need_s, need_b)
     has_var = any(len(bk[0]) > 1 for bk in bobbins)
     has_beads = len(beads) > 0
+    has_contrast = len(contrast_beads) > 0
+    has_chalk = len(chalk) > 0
     has_cutwork = len(cutwork) > 0
     has_pins = len(pins) > 0
     clue_cnt = len(lv.get("clue_strokes", []))
@@ -240,6 +275,8 @@ def compute_level_difficulty(lv):
         + (0.0 if nodes[0] == 0 else (3.5 + min(nodes[0], 500) ** 0.55 * 1.4))
         + (4.0 if clue_cnt == 0 else 0.0)
         + (3.0 if has_beads else 0.0)
+        + (3.5 if has_contrast else 0.0)
+        + (2.5 if has_chalk else 0.0)
         + (3.5 if has_var else 0.0)
         + (3.5 if has_cutwork else 0.0)
         + (3.0 if has_pins else 0.0)

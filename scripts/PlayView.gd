@@ -99,16 +99,24 @@ func _level_subtitle(lvl: Dictionary) -> String:
 	var has_beads: bool = not lvl.get("beads", {}).is_empty()
 	var has_cutwork: bool = not lvl.get("cutwork", {}).is_empty()
 	var has_pins: bool = not lvl.get("pins", {}).is_empty()
+	var has_contrast: bool = not lvl.get("contrast_beads", {}).is_empty()
+	var has_chalk: bool = not lvl.get("chalk", {}).is_empty()
 	var sym := String(lvl.get("symmetry", "none"))
 	var has_fil: bool = not lvl.get("filigree", {}).is_empty()
 
 	var hint_key := ""
 	if has_cutwork and has_pins:
 		hint_key = "UI_HINT_CUTWORK_PINS"
+	elif has_contrast and has_chalk:
+		hint_key = "UI_HINT_CONTRAST_CHALK"
 	elif has_cutwork:
 		hint_key = "UI_HINT_CUTWORK"
 	elif has_pins:
 		hint_key = "UI_HINT_PINS"
+	elif has_contrast:
+		hint_key = "UI_HINT_CONTRAST"
+	elif has_chalk:
+		hint_key = "UI_HINT_CHALK"
 	elif has_var and has_beads:
 		hint_key = "UI_HINT_VAR_BEADS"
 	elif has_var and sym == "quad":
@@ -585,12 +593,16 @@ func _update_progress_pill(locked: int, total: int) -> void:
 	var suffix := " · %s" % diff_txt
 	var has_cutwork: bool = not _active_level.get("cutwork", {}).is_empty()
 	var has_pins: bool = not _active_level.get("pins", {}).is_empty()
-	if has_cutwork and has_pins:
-		suffix += " · %s" % tr("UI_BADGE_CUTWORK").capitalize()
-	elif has_cutwork:
+	var has_contrast: bool = not _active_level.get("contrast_beads", {}).is_empty()
+	var has_chalk: bool = not _active_level.get("chalk", {}).is_empty()
+	if has_cutwork:
 		suffix += " · %s" % tr("UI_BADGE_CUTWORK").capitalize()
 	elif has_pins:
 		suffix += " · %s" % tr("UI_BADGE_PINS").capitalize()
+	elif has_contrast:
+		suffix += " · %s" % tr("UI_BADGE_CONTRAST").capitalize()
+	elif has_chalk:
+		suffix += " · %s" % tr("UI_BADGE_CHALK").capitalize()
 	elif mech == "variegated" or bool(_active_level.get("has_variegated", false)):
 		suffix += " · %s" % tr("UI_BADGE_VARIEGATED").capitalize()
 		if sym == "quad":
@@ -636,6 +648,8 @@ func _refresh_mechanic_tip(lvl: Dictionary) -> void:
 	var has_variegated := bool(lvl.get("has_variegated", false)) or mech == "variegated"
 	var has_cutwork: bool = not lvl.get("cutwork", {}).is_empty()
 	var has_pins: bool = not lvl.get("pins", {}).is_empty()
+	var has_contrast: bool = not lvl.get("contrast_beads", {}).is_empty()
+	var has_chalk: bool = not lvl.get("chalk", {}).is_empty()
 	var key := ""
 	var text := ""
 	if has_cutwork and not _progress.has_seen_tip("cutwork"):
@@ -644,6 +658,12 @@ func _refresh_mechanic_tip(lvl: Dictionary) -> void:
 	elif has_pins and not _progress.has_seen_tip("pins"):
 		key = "pins"
 		text = tr("UI_TIP_PINS")
+	elif has_contrast and not _progress.has_seen_tip("contrast"):
+		key = "contrast"
+		text = tr("UI_TIP_CONTRAST")
+	elif has_chalk and not _progress.has_seen_tip("chalk"):
+		key = "chalk"
+		text = tr("UI_TIP_CHALK")
 	elif has_variegated and not _progress.has_seen_tip("variegated"):
 		key = "variegated"
 		text = tr("UI_TIP_VARIEGATED")

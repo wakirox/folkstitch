@@ -332,3 +332,32 @@ func _draw() -> void:
 			draw_circle(pp, pr, Color("#C98E24"))
 			draw_arc(pp, pr, 0.0, TAU, 12, Color("#563606"), 1.0, true)
 			draw_circle(pp + Vector2(-pr * 0.25, -pr * 0.25), pr * 0.32, Color("#FFF7D6"))
+	var cbeads: Dictionary = level.get("contrast_beads", {})
+	if not cbeads.is_empty():
+		var cr := maxf(2.4, step * 0.24)
+		for cbcell: Variant in cbeads.keys():
+			var cbp := Vector2(
+				c.x + (float(cbcell.y - cbcell.x) - mid_x) * step,
+				c.y + (float(cbcell.x + cbcell.y) - mid_y) * step
+			)
+			var pts := PackedVector2Array([
+				cbp + Vector2(0.0, -cr), cbp + Vector2(cr, 0.0),
+				cbp + Vector2(0.0, cr), cbp + Vector2(-cr, 0.0),
+			])
+			draw_colored_polygon(pts, Color("#C6CDD6"))
+			var ir := cr * 0.68
+			var ipts := PackedVector2Array([
+				cbp + Vector2(0.0, -ir), cbp + Vector2(ir, 0.0),
+				cbp + Vector2(0.0, ir), cbp + Vector2(-ir, 0.0),
+			])
+			draw_colored_polygon(ipts, Color("#202733"))
+	var chalk: Dictionary = level.get("chalk", {})
+	if not chalk.is_empty() and not solved:
+		var chr := maxf(2.2, step * 0.24)
+		for chcell: Variant in chalk.keys():
+			var chp := Vector2(
+				c.x + (float(chcell.y - chcell.x) - mid_x) * step,
+				c.y + (float(chcell.x + chcell.y) - mid_y) * step
+			)
+			var cpal: Dictionary = CraftStyle.THREAD_PALETTE.get(String(chalk[chcell]), CraftStyle.THREAD_PALETTE["R"])
+			draw_circle(chp, chr, Color(cpal["main"], 0.62))

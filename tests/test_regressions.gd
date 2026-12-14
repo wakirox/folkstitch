@@ -62,7 +62,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_16_folklore_authenticity_and_no_trademarks", _test_reg_16)
 	await _run_test("test_reg_17_unique_world_pattern_geometries", _test_reg_17)
 	await _run_test("test_reg_18_variegated_floss_direction_and_mirror", _test_reg_18)
-	await _run_test("test_reg_19_264_patterns_12_collections_and_solvability", _test_reg_19)
+	await _run_test("test_reg_19_308_patterns_14_collections_and_100pct_solvability", _test_reg_19)
 	await _run_test("test_reg_20_hoop_position_locked_on_tips_and_status", _test_reg_20)
 	await _run_test("test_reg_21_scroll_lists_pass_touch_through_cards", _test_reg_21)
 	await _run_test("test_reg_22_android_back_button_does_not_auto_quit", _test_reg_22)
@@ -78,6 +78,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_32_220_patterns_monotonic_difficulty_and_i18n", _test_reg_32)
 	await _run_test("test_reg_33_daily_star_always_medium_or_hard", _test_reg_33)
 	await _run_test("test_reg_34_cutwork_bridges_and_brass_pins_mechanics", _test_reg_34)
+	await _run_test("test_reg_35_contrast_beads_and_chalk_dye_dots_mechanics", _test_reg_35)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -286,6 +287,8 @@ func _test_reg_12() -> void:
 		"tools/expand_to_220.py", "tools/append_220_translations.py",
 		"tools/expand_to_264_mechanics.py", "tools/append_264_translations.py",
 		"tools/generate_regional_bgm_phase1.py",
+		"tools/expand_to_308_phase2.py", "tools/append_308_translations.py",
+		"tools/generate_regional_bgm_phase2.py",
 		"tools/compose_store_screenshots.py", "tools/compute_difficulty.py",
 	]
 	for tool_script: String in tool_scripts:
@@ -475,13 +478,13 @@ func _test_reg_18() -> void:
 
 func _test_reg_19() -> void:
 	var cols := LevelCatalog.get_collections()
-	_check(cols.size() == 12, "Expected 12 collections, got %d" % cols.size())
-	_check(LevelCatalog.count() == 264, "Expected 264 total patterns, got %d" % LevelCatalog.count())
+	_check(cols.size() == 14, "Expected 14 collections, got %d" % cols.size())
+	_check(LevelCatalog.count() == 308, "Expected 308 total patterns, got %d" % LevelCatalog.count())
 
 	var expected_counts := {
 		"romania": 36, "japan": 20, "norway": 20, "mexico": 20, "morocco": 20,
 		"ukraine": 20, "peru": 20, "greece": 20, "india": 20,
-		"italy": 20, "hungary": 20, "master": 28,
+		"italy": 20, "hungary": 20, "scotland": 20, "portugal": 20, "master": 32,
 	}
 	var var_total := 0
 	for col: Dictionary in cols:
@@ -505,21 +508,16 @@ func _test_reg_19() -> void:
 		_main.show_gallery(cid)
 		await _wait_frames(1)
 
-	# Solve all 59 new patterns end-to-end via HoopBoard.apply_hint(true)
-	var new_ids: Array[int] = [31, 32, 107, 108, 109, 110, 207, 208, 209, 210, 307, 308, 309, 310, 407, 408, 409, 410, 516]
-	for base_id: int in [600, 700, 800, 900]:
-		for offset in range(1, 11):
-			new_ids.append(base_id + offset)
+	# Solve ALL 308 world & Master Loom patterns end-to-end via HoopBoard.apply_hint(true)
 	_main.progress.in_progress.clear()
-	for lid: int in new_ids:
-		var lvl := LevelCatalog.get_level_by_id(lid)
-		_check(not lvl.is_empty(), "Missing new level #%d" % lid)
+	for lvl: Dictionary in LevelCatalog.get_all():
+		var lid := int(lvl["id"])
 		_main.show_play(int(lvl["global_idx"]))
 		var b := _main.play_view._board
 		for _step in range(int(lvl["solution_strokes"].size())):
 			var res := b.apply_hint(true)
-			_check(bool(res["ok"]), "New level #%d (%s) hint failed: %s" % [lid, String(lvl["title"]), String(res.get("message", ""))])
-		_check(b.won, "New level #%d (%s) did not reach won=true" % [lid, String(lvl["title"])])
+			_check(bool(res["ok"]), "Level #%d (%s) hint failed: %s" % [lid, String(lvl["title"]), String(res.get("message", ""))])
+		_check(b.won, "Level #%d (%s) did not reach won=true" % [lid, String(lvl["title"])])
 	await _wait_frames(1)
 
 
@@ -863,10 +861,10 @@ func _test_reg_31() -> void:
 
 
 func _test_reg_32() -> void:
-	# Verify 264-puzzle roster preserves all 128 legacy IDs, sorts every collection strictly
-	# monotonically by difficulty (zero Easy-after-Hard drops), solves all 92 expansion levels end-to-end,
+	# Verify 308-puzzle roster preserves all 128 legacy IDs, sorts every collection strictly
+	# monotonically by difficulty (zero Easy-after-Hard drops), solves expansion levels end-to-end,
 	# and covers all 7 locales + font glyphs cleanly.
-	_check(LevelCatalog.count() == 264, "Expected 264 total levels, got %d" % LevelCatalog.count())
+	_check(LevelCatalog.count() == 308, "Expected 308 total levels, got %d" % LevelCatalog.count())
 
 	# 1. Verify all 128 original IDs still exist (save compatibility)
 	var legacy_ids: Array[int] = []
@@ -962,12 +960,12 @@ func _test_reg_33() -> void:
 			for g: Dictionary in bg:
 				_check(int(g["len"]) >= 2, "Daily %s must not expose len-1 bobbin" % dkey)
 	_check(int(diff_counts[2]) > 0 and int(diff_counts[3]) > 0, "60-day Daily Stars must include both Medium and Hard")
-	for mode_name: String in ["quad", "mirror", "beads", "cutwork", "pins"]:
+	for mode_name: String in ["quad", "mirror", "beads", "cutwork", "pins", "contrast", "chalk"]:
 		_check(modes_seen.has(mode_name), "60-day Daily Stars must include mode '%s'" % mode_name)
 
-	# Solve 21 consecutive Daily Stars end-to-end through HoopBoard
+	# Solve 30 consecutive Daily Stars end-to-end through HoopBoard
 	_main.progress.in_progress.clear()
-	for d in range(1, 22):
+	for d in range(1, 31):
 		var dkey := "2026-12-%02d" % d
 		_main.play_view.load_daily_level(dkey)
 		var b := _main.play_view._board
@@ -1055,6 +1053,107 @@ func _test_reg_34() -> void:
 		"DAILY_SUB_CUTWORK", "DAILY_SUB_PINS",
 		"COL_italy_NAME", "COL_italy_CRAFT", "COL_italy_TAG",
 		"COL_hungary_NAME", "COL_hungary_CRAFT", "COL_hungary_TAG",
+	]
+	for loc: String in ["en", "ro", "de", "fr", "es", "it", "pt"]:
+		TranslationServer.set_locale(loc)
+		for k: String in req_keys:
+			var val := TranslationServer.translate(k)
+			_check(not val.is_empty() and val != k, "Missing %s for locale %s" % [k, loc])
+	TranslationServer.set_locale("en")
+	await _wait_frames(1)
+
+
+func _test_reg_35() -> void:
+	# Verify Contrast Beads (Scotland 1201..1220), Chalk Dye Dots (Portugal 1301..1320),
+	# and Master Loom Phase 2 Grandmasters (529..532): rule enforcement, rejection, and 7-locale i18n.
+	_main.progress.in_progress.clear()
+
+	# 1. Scotland Contrast Beads: every level has contrast_beads & same-color crossing is strictly rejected!
+	var tested_contrast_reject := false
+	for lid in range(1201, 1221):
+		var lvl := LevelCatalog.get_level_by_id(lid)
+		_check(not lvl.is_empty() and String(lvl["collection"]) == "scotland", "Missing Scotland level #%d" % lid)
+		var cbeads: Dictionary = lvl.get("contrast_beads", {})
+		_check(not cbeads.is_empty(), "Scotland #%d must have contrast_beads" % lid)
+		if not tested_contrast_reject:
+			_main.show_play(int(lvl["global_idx"]))
+			var b := _main.play_view._board
+			# Place one slash stroke across an open contrast bead, then cross it with the SAME color on bslash!
+			var occ_now := b._get_occupancy()
+			for st: Dictionary in lvl["solution_strokes"]:
+				if String(st["axis"]) == "slash":
+					var cs: Array = st["cells"]
+					var hit_cb := Vector2i(-99, -99)
+					for c: Vector2i in cs:
+						if (
+							cbeads.has(c)
+							and occ_now[c]["bslash"] == null
+							and lvl["cells"].has(c + Vector2i(0, 1))
+							and occ_now[c + Vector2i(0, 1)]["bslash"] == null
+						):
+							hit_cb = c
+							break
+					if hit_cb.x != -99:
+						var du := clampi(cs[1].x - cs[0].x, -1, 1)
+						var dv := clampi(cs[1].y - cs[0].y, -1, 1)
+						var col := String(st["color"])
+						var ev1 := b._evaluate_move(cs[0], du, dv, int(st["len"]), col)
+						if bool(ev1["valid"]):
+							b._commit_move(LevelCatalog.bobbin_key(col, int(st["len"])), ev1, true)
+							var same_c := LevelCatalog.color_at(col, cs.find(hit_cb))
+							var ev_bad := b._evaluate_move(hit_cb, 0, 1, 2, same_c)
+							_check(not bool(ev_bad["valid"]), "Same-color crossing on contrast bead %s must be rejected" % str(hit_cb))
+							_check(String(ev_bad["reason"]) == tr("UI_ERR_CONTRAST_SAME"), "Expected UI_ERR_CONTRAST_SAME, got '%s'" % String(ev_bad["reason"]))
+							tested_contrast_reject = true
+							break
+	_check(tested_contrast_reject, "Expected to verify Contrast Bead same-color rejection")
+
+	# 2. Portugal Chalk Dye Dots: every level has >= 3 chalk dots & wrong-color swipe is strictly rejected!
+	var tested_chalk_reject := false
+	for lid in range(1301, 1321):
+		var lvl := LevelCatalog.get_level_by_id(lid)
+		_check(not lvl.is_empty() and String(lvl["collection"]) == "portugal", "Missing Portugal level #%d" % lid)
+		var chalk: Dictionary = lvl.get("chalk", {})
+		_check(chalk.size() >= 3, "Portugal #%d must have >=3 chalk dots" % lid)
+		if not tested_chalk_reject:
+			_main.show_play(int(lvl["global_idx"]))
+			var b := _main.play_view._board
+			for ch_cell: Variant in chalk.keys():
+				var cc: Vector2i = ch_cell
+				var req_col := String(chalk[cc])
+				var wrong_col := "G" if req_col != "G" else "R"
+				for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+					var ax := "slash" if step.x != 0 else "bslash"
+					if (
+						lvl["cells"].has(cc + step)
+						and b._filigree_auto_axis(cc) != ax
+						and b._filigree_auto_axis(cc + step) != ax
+					):
+						var ev_bad := b._evaluate_move(cc, step.x, step.y, 2, wrong_col)
+						_check(not bool(ev_bad["valid"]), "Wrong color on chalk dot %s must be rejected" % str(cc))
+						_check(String(ev_bad["reason"]) == tr("UI_ERR_CHALK_COLOR"), "Expected UI_ERR_CHALK_COLOR, got '%s'" % String(ev_bad["reason"]))
+						tested_chalk_reject = true
+						break
+				if tested_chalk_reject:
+					break
+	_check(tested_chalk_reject, "Expected to verify Chalk Dye Dot wrong-color rejection")
+
+	# 3. Verify Master Loom #532 combines ALL 4 new mechanics (cutwork + pins + contrast_beads + chalk)
+	var lv532 := LevelCatalog.get_level_by_id(532)
+	_check(not lv532.is_empty(), "Missing Master #532 Four-Craft Grandmaster")
+	_check(not (lv532.get("cutwork", {}) as Dictionary).is_empty(), "#532 must include cutwork")
+	_check(not (lv532.get("pins", {}) as Dictionary).is_empty(), "#532 must include brass pins")
+	_check(not (lv532.get("contrast_beads", {}) as Dictionary).is_empty(), "#532 must include contrast beads")
+	_check(not (lv532.get("chalk", {}) as Dictionary).is_empty(), "#532 must include chalk dots")
+
+	# 4. Verify Phase 2 UI & collection keys across all 7 locales
+	var req_keys: Array[String] = [
+		"UI_BADGE_CONTRAST", "UI_BADGE_CHALK", "UI_TIP_CONTRAST", "UI_TIP_CHALK",
+		"UI_HINT_CONTRAST", "UI_HINT_CHALK", "UI_HINT_CONTRAST_CHALK",
+		"UI_ERR_CONTRAST_SAME", "UI_ERR_CHALK_COLOR",
+		"DAILY_SUB_CONTRAST", "DAILY_SUB_CHALK",
+		"COL_scotland_NAME", "COL_scotland_CRAFT", "COL_scotland_TAG",
+		"COL_portugal_NAME", "COL_portugal_CRAFT", "COL_portugal_TAG",
 	]
 	for loc: String in ["en", "ro", "de", "fr", "es", "it", "pt"]:
 		TranslationServer.set_locale(loc)
