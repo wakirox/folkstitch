@@ -95,18 +95,40 @@ static func draw_cutwork_eyelet(canvas: CanvasItem, center: Vector2, step: float
 			canvas.draw_line(a.lerp(b, t), oa.lerp(ob, t), Color("#7D5F3F", 0.62), 1.1, true)
 
 static func draw_brass_pin(canvas: CanvasItem, center: Vector2, step: float, locked: bool) -> void:
-	var r := maxf(6.2, step * (0.25 if locked else 0.23))
-	var shaft_tip := center + Vector2(0.0, r * 1.48)
-	canvas.draw_line(center + Vector2(0.8, r * 0.45), shaft_tip + Vector2(0.8, 1.0), Color(0.14, 0.08, 0.03, 0.30), 2.2, true)
-	canvas.draw_line(center + Vector2(0.0, r * 0.40), shaft_tip, Color("#6C5F52"), 2.0, true)
-	canvas.draw_line(center + Vector2(-0.5, r * 0.45), shaft_tip + Vector2(-0.4, -0.4), Color("#D8CFC4", 0.72), 0.9, true)
-	var head := center + Vector2(0.0, -r * 0.18)
-	canvas.draw_circle(head + Vector2(1.4, 2.6), r * 1.04, Color(0.14, 0.08, 0.03, 0.34))
-	canvas.draw_circle(head, r, Color("#8B5C12"))
-	canvas.draw_circle(head + Vector2(-r * 0.06, -r * 0.08), r * 0.86, Color("#D69E2E") if not locked else Color("#E5B13E"))
-	canvas.draw_circle(head + Vector2(-r * 0.20, -r * 0.24), r * 0.50, Color("#F6DA84", 0.88))
-	canvas.draw_circle(head + Vector2(-r * 0.30, -r * 0.32), r * 0.22, Color("#FFFDF0"))
-	canvas.draw_arc(head, r, 0.0, TAU, 20, Color("#563606"), 1.35, true)
+	# Authentic tilted tailor's pearl-headed steel sewing pin stuck diagonally into the linen:
+	# slim gleaming needle shaft + warm satin-pearl spherical head, 100% distinct from Gold Beads!
+	var r := maxf(4.8, step * (0.175 if locked else 0.165))
+	var head := center + Vector2(step * 0.27, -step * 0.38)
+	var shadow_head := center + Vector2(step * 0.40, -step * 0.08)
+
+	# 1. Grounded cast shadow along the linen (instant 3D "pin stuck into cloth" depth)
+	canvas.draw_line(center, shadow_head, Color(0.16, 0.10, 0.04, 0.25), maxf(1.6, step * 0.044), true)
+	canvas.draw_circle(shadow_head, r * 0.85, Color(0.16, 0.10, 0.04, 0.22))
+
+	# 2. Exact puncture dimple at cell center so player immediately reads which cell is pinned
+	canvas.draw_circle(center, maxf(2.2, step * 0.070), Color("#252C36", 0.92))
+	canvas.draw_arc(center, maxf(2.8, step * 0.090), 0.0, TAU, 14, Color("#E4E8EE", 0.58), 0.9, true)
+
+	# 3. Slim gleaming angled steel needle shaft tapering from puncture up into the pearl head
+	var shaft_w := maxf(1.8, step * 0.050)
+	var dir := (head - center).normalized()
+	var perp := Vector2(-dir.y, dir.x)
+	canvas.draw_line(center, head, Color("#333B47"), shaft_w + 1.4, true)
+	canvas.draw_line(center, head, Color("#D2D8E0"), shaft_w, true)
+	canvas.draw_line(
+		center + perp * (-shaft_w * 0.25),
+		head + perp * (-shaft_w * 0.25),
+		Color("#FFFFFF", 0.90),
+		maxf(0.8, shaft_w * 0.35),
+		true
+	)
+
+	# 4. Warm satin ivory-pearl pinhead (distinct from yellow gold beads & cold magnifying glass!)
+	canvas.draw_circle(head, r, Color("#B5A79A"))
+	canvas.draw_circle(head + Vector2(-r * 0.08, -r * 0.10), r * 0.88, Color("#EFE8DF") if not locked else Color("#F7F2EA"))
+	canvas.draw_circle(head + Vector2(-r * 0.22, -r * 0.24), r * 0.54, Color("#FFFDF9", 0.95))
+	canvas.draw_circle(head + Vector2(-r * 0.34, -r * 0.34), r * 0.22, Color("#FFFFFF"))
+	canvas.draw_arc(head, r, 0.0, TAU, 22, Color("#4A3F38"), 1.45, true)
 
 static func draw_contrast_bead(canvas: CanvasItem, center: Vector2, step: float, locked: bool) -> void:
 	# Bold silver-rimmed faceted obsidian diamond bead (prominent & unmistakable on phones!)

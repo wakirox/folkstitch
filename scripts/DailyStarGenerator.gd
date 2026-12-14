@@ -696,7 +696,7 @@ static func _build_daily_pins(
 		"chapter": "Daily Star",
 		"mechanic": "pins",
 		"title": title,
-		"subtitle": "Brass pins daily · %s" % date_key,
+		"subtitle": "Sewing pins daily · %s" % date_key,
 		"lore": lore,
 		"U": u_dim,
 		"V": v_dim,

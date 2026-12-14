@@ -328,15 +328,16 @@ func _draw() -> void:
 			draw_circle(bp + Vector2(-br * 0.25, -br * 0.25), br * 0.35, Color("#FFF7D6"))
 	var pins: Dictionary = level.get("pins", {})
 	if not pins.is_empty() and not solved:
-		var pr := maxf(2.1, step * 0.22)
+		var pr := maxf(2.0, step * 0.20)
 		for pcell: Variant in pins.keys():
 			var pp := Vector2(
 				c.x + (float(pcell.y - pcell.x) - mid_x) * step,
 				c.y + (float(pcell.x + pcell.y) - mid_y) * step
 			)
-			draw_circle(pp, pr, Color("#C98E24"))
-			draw_arc(pp, pr, 0.0, TAU, 12, Color("#563606"), 1.0, true)
-			draw_circle(pp + Vector2(-pr * 0.25, -pr * 0.25), pr * 0.32, Color("#FFF7D6"))
+			var head := pp + Vector2(step * 0.20, -step * 0.28)
+			draw_line(pp, head, Color("#495363"), maxf(1.2, step * 0.10), true)
+			draw_circle(head, pr, Color("#EEF3F8"))
+			draw_arc(head, pr, 0.0, TAU, 12, Color("#3A4454"), 1.0, true)
 	var cbeads: Dictionary = level.get("contrast_beads", {})
 	if not cbeads.is_empty():
 		var cr := maxf(2.4, step * 0.24)
