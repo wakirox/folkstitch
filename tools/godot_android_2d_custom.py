@@ -8,12 +8,14 @@
 #   - OGG Vorbis (BGM) + core WAV (SFX) + WebP / core PNG textures
 #
 # Build command (from a Godot 4.7.2-stable checkout):
+#   git apply path/to/half_stitch/tools/godot_android_jni_terminate_uaf.patch
 #   ANDROID_HOME="$ANDROID_HOME" \
 #   ANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
 #   JAVA_HOME="$JAVA_HOME" \
 #   scons platform=android target=template_release arch=arm64 \
 #     profile=path/to/half_stitch/tools/godot_android_2d_custom.py \
 #     generate_apk=yes -j$(nproc)
+#   python3 path/to/half_stitch/tools/patch_android_lifecycle.py
 
 target = "template_release"
 debug_symbols = "no"

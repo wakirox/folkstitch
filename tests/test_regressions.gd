@@ -72,6 +72,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_26_ios_audio_session_playback_and_focus_recovery", _test_reg_26)
 	await _run_test("test_reg_27_plain_language_hints_and_no_jargon", _test_reg_27)
 	await _run_test("test_reg_28_regional_bgm_tracks_loop_and_switch", _test_reg_28)
+	await _run_test("test_reg_29_android_reopen_lifecycle_and_audio_pause_reset", _test_reg_29)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -734,4 +735,41 @@ func _test_reg_28() -> void:
 	_check(_main.audio.current_theme == "romania", "Daily Star must switch to 'romania' theme")
 	_main.show_collections()
 	_check(_main.audio.current_theme == "home", "Collections must return to 'home' theme")
+	await _wait_frames(1)
+
+
+func _test_reg_29() -> void:
+	# Verify tracked Android lifecycle hardening artifacts exist and cover background config-change flags
+	_check(FileAccess.file_exists("res://tools/patch_android_lifecycle.py"), "Missing tools/patch_android_lifecycle.py")
+	_check(
+		FileAccess.file_exists("res://tools/godot_android_jni_terminate_uaf.patch"),
+		"Missing tools/godot_android_jni_terminate_uaf.patch"
+	)
+	var manifest_path := "res://android/build/src/main/AndroidManifest.xml"
+	if FileAccess.file_exists(manifest_path):
+		var mtxt := FileAccess.get_file_as_string(manifest_path)
+		for flag: String in ["mcc", "mnc", "fontScale", "colorMode", "fontWeightAdjustment", "touchscreen"]:
+			_check(mtxt.contains(flag), "AndroidManifest.xml configChanges missing '%s'" % flag)
+	var app_java_path := "res://android/build/src/main/java/com/godot/game/GodotApp.java"
+	if FileAccess.file_exists(app_java_path):
+		var jtxt := FileAccess.get_file_as_string(app_java_path)
+		_check(jtxt.contains("ProcessPhoenix.triggerRebirth"), "GodotApp.java must restart via ProcessPhoenix on recreation")
+		_check(jtxt.contains("Godot.RunStatus.TERMINATING"), "GodotApp.java must guard onCreate against TERMINATING engine")
+		_check(jtxt.contains("isChangingConfigurations()"), "GodotApp.java must guard onDestroy/onGodotForceQuit on config change")
+
+	# Verify background pause mid-crossfade kills pending tween and restores full BGM volume on resume
+	_main.audio._bgm_player.volume_db = -42.0
+	_main.audio._bgm_tween = _main.audio.create_tween()
+	_main.audio._bgm_tween.tween_property(_main.audio._bgm_player, "volume_db", StitchAudio.BGM_VOL_DB, 2.0)
+	_main._notification(Main.NOTIFICATION_APPLICATION_PAUSED)
+	_check(_main.audio._bgm_tween == null, "Pausing app must kill in-flight BGM crossfade tween")
+	_main._notification(Main.NOTIFICATION_APPLICATION_RESUMED)
+	_check(
+		is_equal_approx(_main.audio._bgm_player.volume_db, StitchAudio.BGM_VOL_DB),
+		"Resuming app must restore full BGM_VOL_DB"
+	)
+	for _i in range(5):
+		_main._notification(Main.NOTIFICATION_APPLICATION_PAUSED)
+		_main._notification(Main.NOTIFICATION_APPLICATION_RESUMED)
+	_check(not _main._app_paused and not _main.audio._app_paused, "Repeated pause/resume cycles must leave app active")
 	await _wait_frames(1)

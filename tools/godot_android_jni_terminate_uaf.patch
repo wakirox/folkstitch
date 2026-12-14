@@ -1,0 +1,95 @@
+diff --git a/platform/android/java_godot_lib_jni.cpp b/platform/android/java_godot_lib_jni.cpp
+index fe81516..d677331 100644
+--- a/platform/android/java_godot_lib_jni.cpp
++++ b/platform/android/java_godot_lib_jni.cpp
+@@ -103,9 +103,11 @@ static void _terminate(JNIEnv *env, bool p_restart = false) {
+ 
+ 	if (java_class_wrapper) {
+ 		memdelete(java_class_wrapper);
++		java_class_wrapper = nullptr;
+ 	}
+ 	if (input_handler) {
+ 		delete input_handler;
++		input_handler = nullptr;
+ 	}
+ 	// Whether restarting is handled by 'Main::cleanup()'
+ 	bool restart_on_cleanup = false;
+@@ -114,9 +116,11 @@ static void _terminate(JNIEnv *env, bool p_restart = false) {
+ 		os_android->main_loop_end();
+ 		Main::cleanup();
+ 		delete os_android;
++		os_android = nullptr;
+ 	}
+ 	if (godot_io_java) {
+ 		delete godot_io_java;
++		godot_io_java = nullptr;
+ 	}
+ 
+ 	TTS_Android::terminate();
+@@ -138,6 +142,7 @@ static void _terminate(JNIEnv *env, bool p_restart = false) {
+ 			}
+ 		}
+ 		delete godot_java;
++		godot_java = nullptr;
+ 	}
+ }
+ 
+@@ -159,6 +164,9 @@ static String rendering_source_to_string(OS::RenderingSource p_source) {
+ extern "C" {
+ 
+ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_setVirtualKeyboardHeight(JNIEnv *env, jclass clazz, jint p_height) {
++	if (step.get() == STEP_TERMINATED) {
++		return;
++	}
+ 	if (godot_io_java) {
+ 		godot_io_java->set_vk_height(p_height);
+ 	}
+@@ -242,6 +250,9 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_setup(JNIEnv *env
+ }
+ 
+ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_resize(JNIEnv *env, jclass clazz, jobject p_surface, jint p_width, jint p_height) {
++	if (step.get() == STEP_TERMINATED) {
++		return;
++	}
+ 	if (os_android) {
+ 		os_android->set_display_size(Size2i(p_width, p_height));
+ 
+@@ -261,6 +272,9 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_resize(JNIEnv *env, j
+ }
+ 
+ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_newcontext(JNIEnv *env, jclass clazz, jobject p_surface) {
++	if (step.get() == STEP_TERMINATED) {
++		return;
++	}
+ 	if (os_android) {
+ 		if (step.get() == STEP_SETUP) {
+ 			// During startup
+@@ -291,7 +305,7 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_ttsCallback(JNIEnv *e
+ 
+ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_step(JNIEnv *env, jclass clazz) {
+ 	if (step.get() == STEP_TERMINATED) {
+-		return true;
++		return false;
+ 	}
+ 
+ 	if (step.get() == STEP_SETUP) {
+@@ -465,6 +479,9 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyhat(JNIEnv *env, j
+ 
+ // Called on the UI thread
+ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_joyconnectionchanged(JNIEnv *env, jclass clazz, jint p_device, jboolean p_connected, jstring p_name) {
++	if (step.get() <= STEP_SETUP) {
++		return;
++	}
+ 	if (os_android) {
+ 		String name = jstring_to_string(p_name, env);
+ 		Input *input = Input::get_singleton();
+@@ -655,6 +672,9 @@ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_filePickerCallback(JN
+ }
+ 
+ JNIEXPORT void JNICALL Java_org_godotengine_godot_GodotLib_requestPermissionResult(JNIEnv *env, jclass clazz, jstring p_permission, jboolean p_result) {
++	if (step.get() <= STEP_SETUP || !os_android) {
++		return;
++	}
+ 	String permission = jstring_to_string(p_permission, env);
+ 	if (permission == "android.permission.RECORD_AUDIO" && p_result) {
+ 		AudioDriver::get_singleton()->input_start();

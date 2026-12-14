@@ -148,7 +148,11 @@ func set_app_paused(paused: bool) -> void:
 	if _bgm_player == null:
 		return
 	if paused:
+		if _bgm_tween != null and _bgm_tween.is_valid():
+			_bgm_tween.kill()
+		_bgm_tween = null
 		_bgm_player.stream_paused = true
+		_bgm_player.volume_db = BGM_VOL_DB
 		if _bgm_alt != null and _bgm_alt.playing:
 			_bgm_alt.stop()
 			_bgm_alt.stream = null
@@ -156,9 +160,9 @@ func set_app_paused(paused: bool) -> void:
 			if p.playing:
 				p.stop()
 	else:
+		_bgm_player.volume_db = BGM_VOL_DB
 		_bgm_player.stream_paused = false
 		if music_enabled and not _bgm_player.playing and not _is_dummy_audio():
-			_bgm_player.volume_db = BGM_VOL_DB
 			_bgm_player.play()
 
 func set_music_enabled(on: bool) -> void:
