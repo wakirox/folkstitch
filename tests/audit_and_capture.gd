@@ -490,13 +490,21 @@ func _infer_surface_bg(ctrl: Control) -> Color:
 	var p := ctrl.get_parent()
 	while p != null:
 		if p is LinenCardButton:
-			return CraftStyle.COL_LINEN
+			return LinenCardButton.COL_COMPLETED_BG if p.is_completed else CraftStyle.COL_LINEN
 		if p is PanelContainer:
 			var sb: StyleBox = p.get_theme_stylebox("panel")
 			if sb is StyleBoxFlat and sb.bg_color.a > 0.85:
 				return sb.bg_color
 		p = p.get_parent()
 	return Color("#E2CFAF")
+
+func _find_ancestor_card(node: Node) -> LinenCardButton:
+	var p := node.get_parent()
+	while p != null:
+		if p is LinenCardButton:
+			return p
+		p = p.get_parent()
+	return null
 
 func _is_inside_scroll(node: Node) -> bool:
 	var p := node.get_parent()
@@ -534,6 +542,24 @@ func _audit_tree(node: Node, vp: Vector2, label: String) -> int:
 				if cur._hoop_box.size.x < min_hoop:
 					print("  [AUDIT %s] Cramped hoop %.0fpx (<%.0fpx min) on %.0fx%.0f" % [label, cur._hoop_box.size.x, min_hoop, vp.x, vp.y])
 					issues += 1
+			if cur is Label or cur is StitchPill:
+				var card := _find_ancestor_card(cur)
+				if card != null and gr.size.x > 2.0 and gr.size.y > 2.0:
+					var cr_rect := card.get_global_rect()
+					if (
+						gr.position.x < cr_rect.position.x + 7.5
+						or gr.end.x > cr_rect.end.x - 7.5
+						or gr.position.y < cr_rect.position.y + 5.5
+						or gr.end.y > cr_rect.end.y - 5.5
+					):
+						var lbl_txt := String(cur.text) if cur is Label else String(cur.label_text)
+						print("  [AUDIT %s] Card overflow on '%s' rect=%s vs card=%s" % [label, lbl_txt, str(gr), str(cr_rect)])
+						issues += 1
+					if cur is Label and cur.autowrap_mode != TextServer.AUTOWRAP_OFF and cur.max_lines_visible > 0:
+						var exp_lines := mini(cur.max_lines_visible, cur.get_line_count())
+						if cur.get_visible_line_count() < exp_lines:
+							print("  [AUDIT %s] Card label clipped line on '%s' (%d of %d visible)" % [label, cur.text, cur.get_visible_line_count(), exp_lines])
+							issues += 1
 			if cur is Label or cur is Button:
 				var txt := String(cur.text)
 				if txt.contains("—"):

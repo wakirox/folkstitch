@@ -159,17 +159,17 @@ static func style_secondary_btn(btn: Button, height: int = 48, font_px: int = 16
 	btn.add_theme_color_override("font_hover_color", COL_INK)
 	btn.add_theme_color_override("font_pressed_color", COL_INK)
 	btn.add_theme_color_override("font_disabled_color", Color("#9B8974"))
-	btn.add_theme_stylebox_override("normal", make_panel(Color("#F6EBD6"), Color("#C8A776"), 16, 2, 6, 0.20, 18, 8))
-	btn.add_theme_stylebox_override("hover", make_panel(Color("#FCF5E6"), COL_GOLD, 16, 2, 8, 0.24, 18, 8))
-	btn.add_theme_stylebox_override("pressed", make_panel(COL_MAPLE_DARK, COL_WALNUT, 16, 2, 2, 0.14, 18, 8))
+	btn.add_theme_stylebox_override("normal", make_panel(Color("#F6EBD6"), Color("#C8A776"), 16, 2, 0, 0.0, 18, 8))
+	btn.add_theme_stylebox_override("hover", make_panel(Color("#FCF5E6"), COL_GOLD, 16, 2, 0, 0.0, 18, 8))
+	btn.add_theme_stylebox_override("pressed", make_panel(COL_MAPLE_DARK, COL_WALNUT, 16, 2, 0, 0.0, 18, 8))
 	btn.add_theme_stylebox_override("disabled", make_panel(Color("#E6D7BC"), Color(COL_WALNUT, 0.24), 16, 1, 0, 0.0, 18, 8))
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 static func style_card_surface(panel: PanelContainer, radius: int = 22, pad: int = 16) -> void:
-	panel.add_theme_stylebox_override("panel", make_panel(COL_LINEN, Color("#C9AA7D"), radius, 2, 12, 0.22, pad, pad))
+	panel.add_theme_stylebox_override("panel", make_panel(COL_LINEN, Color("#C9AA7D"), radius, 2, 0, 0.0, pad, pad))
 
 static func style_pill(panel: PanelContainer, bg: Color = Color(0.96, 0.92, 0.84, 0.72)) -> void:
-	panel.add_theme_stylebox_override("panel", make_panel(bg, Color("#C8A776"), 99, 1, 3, 0.12, 14, 5))
+	panel.add_theme_stylebox_override("panel", make_panel(bg, Color("#C8A776"), 99, 1, 0, 0.0, 14, 5))
 
 static func difficulty_style(tier: int) -> Dictionary:
 	# All foregrounds verified WCAG AA (>= 5.8:1) against COL_LINEN (#F7F1E4)

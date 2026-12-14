@@ -79,6 +79,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_33_daily_star_always_medium_or_hard", _test_reg_33)
 	await _run_test("test_reg_34_cutwork_bridges_and_brass_pins_mechanics", _test_reg_34)
 	await _run_test("test_reg_35_contrast_beads_and_chalk_dye_dots_mechanics", _test_reg_35)
+	await _run_test("test_reg_36_cards_no_text_overflow_and_glanceable_solved_state", _test_reg_36)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -1162,3 +1163,126 @@ func _test_reg_35() -> void:
 			_check(not val.is_empty() and val != k, "Missing %s for locale %s" % [k, loc])
 	TranslationServer.set_locale("en")
 	await _wait_frames(1)
+
+
+func _collect_cards(node: Node, out: Array[LinenCardButton]) -> void:
+	if node is LinenCardButton and node.is_visible_in_tree():
+		out.append(node)
+	for ch in node.get_children():
+		_collect_cards(ch, out)
+
+
+func _collect_card_children(node: Node, out: Array[Control]) -> void:
+	if (node is Label or node is StitchPill) and node.is_visible_in_tree():
+		out.append(node)
+	for ch in node.get_children():
+		_collect_card_children(ch, out)
+
+
+func _assert_cards_inside_bounds(root_ctrl: Control, ctx: String) -> Dictionary:
+	var cards: Array[LinenCardButton] = []
+	_collect_cards(root_ctrl, cards)
+	_check(not cards.is_empty(), "%s: expected visible LinenCardButton cards" % ctx)
+	var done_cnt := 0
+	var todo_cnt := 0
+	for card: LinenCardButton in cards:
+		if card.is_completed:
+			done_cnt += 1
+		else:
+			todo_cnt += 1
+		var cr := card.get_global_rect()
+		var children: Array[Control] = []
+		_collect_card_children(card, children)
+		for child: Control in children:
+			var gr := child.get_global_rect()
+			_check(
+				gr.position.x >= cr.position.x + 7.5 and gr.end.x <= cr.end.x - 7.5,
+				"%s: horizontal card overflow on %s (%s vs %s)" % [ctx, child.get_class(), str(gr), str(cr)]
+			)
+			_check(
+				gr.position.y >= cr.position.y + 5.5 and gr.end.y <= cr.end.y - 5.5,
+				"%s: vertical card overflow on %s (%s vs %s)" % [ctx, child.get_class(), str(gr), str(cr)]
+			)
+			if child is Label:
+				var ltxt := String(child.text)
+				_check(not ltxt.begins_with("01 · "), "%s: card title must not prepend '01 · ' prefix: %s" % [ctx, ltxt])
+	return {"cards": cards, "done": done_cnt, "todo": todo_cnt}
+
+
+func _test_reg_36() -> void:
+	# Verify zero text overflow in Gallery & Collections cards across narrow/standard viewports and locales,
+	# 2-line wrapped card titles without '01 · ' prefix, and unmistakable completed state (sage wash + seal + pill).
+	_reset_progress()
+	for lid: int in [1, 2, 501, 524, 532, 1320]:
+		_main.progress.solved_ids[str(lid)] = true
+	for lvl: Dictionary in LevelCatalog.get_collection_levels("japan"):
+		_main.progress.solved_ids[str(int(lvl["id"]))] = true
+
+	root.size = Vector2i(540, 960)
+	_main.show_collections()
+	await _wait_frames(4)
+	var col_res := _assert_cards_inside_bounds(_main.collections_view, "Collections 540 EN")
+	_check(int(col_res["done"]) >= 1 and int(col_res["todo"]) >= 1, "Collections must show both completed and incomplete books")
+	var found_japan_seal := false
+	for c: LinenCardButton in col_res["cards"]:
+		if c.is_completed and c.show_check_seal:
+			var has_pill := false
+			var kids: Array[Control] = []
+			_collect_card_children(c, kids)
+			for k: Control in kids:
+				if k is StitchPill:
+					has_pill = true
+			if has_pill:
+				found_japan_seal = true
+	_check(found_japan_seal, "Completed Country Book card must show checkmark seal + StitchPill")
+
+	for col_id: String in ["romania", "master", "portugal"]:
+		_main.show_gallery(col_id)
+		await _wait_frames(4)
+		var gres := _assert_cards_inside_bounds(_main.gallery_view, "Gallery %s 540 EN" % col_id)
+		_check(int(gres["done"]) >= 1 and int(gres["todo"]) >= 1, "Gallery %s must show both solved and unsolved cards" % col_id)
+		var solved_with_seal := 0
+		var wrapped_titles := 0
+		for c: LinenCardButton in gres["cards"]:
+			_check(not c.corner_index.is_empty(), "Gallery %s card must stamp corner_index" % col_id)
+			if c.is_completed:
+				_check(c.show_check_seal, "Solved gallery card must show checkmark seal")
+				var kids: Array[Control] = []
+				_collect_card_children(c, kids)
+				var has_woven_pill := false
+				for k: Control in kids:
+					if k is StitchPill:
+						has_woven_pill = true
+				_check(not has_woven_pill, "Solved gallery card should stay clean without redundant WOVEN pill")
+				solved_with_seal += 1
+			var all_k: Array[Control] = []
+			_collect_card_children(c, all_k)
+			for k: Control in all_k:
+				if k is Label and k.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and k.max_lines_visible == 2:
+					wrapped_titles += 1
+					if k.text in ["Master's Counterpoint", "Four-Craft Grandmaster", "Sovereign Grand Tapestry", "Grande Azulejo Lusitano"]:
+						var exp_vis := mini(2, k.get_line_count())
+						_check(
+							k.get_visible_line_count() == exp_vis,
+							"Long title '%s' dropped visible line (%d visible, expected %d of %d)" % [k.text, k.get_visible_line_count(), exp_vis, k.get_line_count()]
+						)
+		_check(solved_with_seal >= 1, "Gallery %s must verify >=1 solved card with seal" % col_id)
+		_check(wrapped_titles >= (gres["cards"] as Array).size(), "Every Gallery %s card title must allow 2-line word wrap" % col_id)
+
+	# Narrow viewport + verbose locales check (FR longest craft name, DE/RO verbose labels)
+	root.size = Vector2i(360, 780)
+	for loc: String in ["fr", "de", "ro", "it"]:
+		TranslationServer.set_locale(loc)
+		_main.collections_view.refresh_locale()
+		_main.show_collections()
+		await _wait_frames(3)
+		_assert_cards_inside_bounds(_main.collections_view, "Collections 360 %s" % loc)
+		_main.gallery_view.refresh_locale()
+		_main.show_gallery("master")
+		await _wait_frames(3)
+		_assert_cards_inside_bounds(_main.gallery_view, "Gallery master 360 %s" % loc)
+
+	root.size = Vector2i(540, 960)
+	TranslationServer.set_locale("en")
+	_reset_progress()
+	await _wait_frames(2)

@@ -105,11 +105,17 @@ func _build_ui() -> void:
 
 	_title_lbl = Label.new()
 	_title_lbl.text = "Romania"
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.custom_minimum_size = Vector2(1, 0)
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	CraftStyle.apply_serif(_title_lbl, 30, CraftStyle.COL_INK)
 	title_col.add_child(_title_lbl)
 
 	_subtitle_lbl = Label.new()
 	_subtitle_lbl.text = "Ia Românească"
+	_subtitle_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_subtitle_lbl.custom_minimum_size = Vector2(1, 0)
+	_subtitle_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	CraftStyle.apply_ui(_subtitle_lbl, 20, CraftStyle.COL_INK_SOFT, true)
 	title_col.add_child(_subtitle_lbl)
 
@@ -195,6 +201,7 @@ func refresh() -> void:
 	var cols := _calc_columns()
 	for ch in chapter_order:
 		var ch_row := HBoxContainer.new()
+		ch_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		ch_row.add_theme_constant_override("separation", 10)
 		_chapters_box.add_child(ch_row)
 
@@ -202,7 +209,8 @@ func refresh() -> void:
 		ch_lbl.text = _tr_chapter(ch)
 		ch_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ch_lbl.custom_minimum_size = Vector2(1, 0)
-		ch_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		ch_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ch_lbl.add_theme_constant_override("line_spacing", -2)
 		CraftStyle.apply_serif(ch_lbl, 22, CraftStyle.COL_WALNUT_DARK)
 		ch_row.add_child(ch_lbl)
 
@@ -248,6 +256,7 @@ func refresh() -> void:
 		if not badge_txt.is_empty():
 			var badge_panel := PanelContainer.new()
 			badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			CraftStyle.style_pill(badge_panel, Color(0.89, 0.62, 0.17, 0.22))
 			ch_row.add_child(badge_panel)
 			var blbl := Label.new()
@@ -273,21 +282,25 @@ func refresh() -> void:
 	_chapters_box.add_child(_bottom_spacer)
 
 func _make_level_card(global_idx: int, lvl: Dictionary) -> Button:
-	var solved := _progress.is_solved(int(lvl["id"]))
+	var lid := int(lvl["id"])
+	var solved := _progress.is_solved(lid)
+	var idx_txt := "%02d" % int(lvl["num"])
 	var btn := LinenCardButton.new()
-	btn.configure_card(solved, CraftStyle.COL_GOLD, Vector2(150, 266))
+	btn.configure_card(solved, CraftStyle.COL_GOOD if solved else CraftStyle.COL_GOLD, Vector2(150, 260), solved, idx_txt, true)
 	btn.pressed.connect(func() -> void: level_selected.emit(global_idx))
 
 	var pad := MarginContainer.new()
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad.clip_contents = true
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_theme_constant_override("margin_left", 12)
-	pad.add_theme_constant_override("margin_right", 12)
-	pad.add_theme_constant_override("margin_top", 10)
-	pad.add_theme_constant_override("margin_bottom", 10)
+	pad.add_theme_constant_override("margin_left", 18)
+	pad.add_theme_constant_override("margin_right", 18)
+	pad.add_theme_constant_override("margin_top", 12)
+	pad.add_theme_constant_override("margin_bottom", 12)
 	btn.add_child(pad)
 
 	var inner := VBoxContainer.new()
+	inner.clip_contents = true
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.alignment = BoxContainer.ALIGNMENT_CENTER
 	inner.add_theme_constant_override("separation", 6)
@@ -298,15 +311,22 @@ func _make_level_card(global_idx: int, lvl: Dictionary) -> Button:
 	inner.add_child(prev_center)
 
 	var prev := MiniPreview.new()
-	prev.custom_minimum_size = Vector2(106, 106)
-	var saved_st := _progress.get_saved_stitches(int(lvl["id"])) if solved else {}
-	prev.configure(lvl, solved, true, false, saved_st)
+	prev.custom_minimum_size = Vector2(108, 108)
+	var saved_st := _progress.get_saved_stitches(lid) if solved else {}
+	var in_prog := {} if solved else _progress.get_in_progress(str(lid))
+	prev.configure(lvl, solved, true, false, saved_st, in_prog, false)
 	prev_center.add_child(prev)
 
 	var name_lbl := Label.new()
-	name_lbl.text = "%02d · %s" % [int(lvl["num"]), lvl["title"]]
+	name_lbl.text = String(lvl["title"])
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.custom_minimum_size = Vector2(1, 56)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_lbl.max_lines_visible = 2
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.add_theme_constant_override("line_spacing", -2)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	CraftStyle.apply_ui(name_lbl, 20, CraftStyle.COL_INK, true)
 	inner.add_child(name_lbl)
@@ -331,13 +351,6 @@ func _make_level_card(global_idx: int, lvl: Dictionary) -> Button:
 	diff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	CraftStyle.apply_ui(diff_lbl, 20, dstyle["fg"], true)
 	diff_pill.add_child(diff_lbl)
-
-	var tag_lbl := Label.new()
-	tag_lbl.text = tr("UI_WOVEN") if solved else tr("UI_N_STITCHES") % lvl["cells"].size()
-	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	CraftStyle.apply_ui(tag_lbl, 20, CraftStyle.COL_GOOD if solved else CraftStyle.COL_INK_SOFT, solved)
-	inner.add_child(tag_lbl)
 
 	return btn
 

@@ -148,22 +148,24 @@ func _make_country_card(col: Dictionary) -> Button:
 	var accent: Color = col["accent"]
 
 	var btn := LinenCardButton.new()
-	btn.configure_card(completed, CraftStyle.COL_GOLD if completed else accent, Vector2(158, 284))
+	btn.configure_card(completed, CraftStyle.COL_GOOD if completed else accent, Vector2(154, 322), completed, "", true)
 	btn.pressed.connect(func() -> void: collection_selected.emit(cid))
 
 	var pad := MarginContainer.new()
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad.clip_contents = true
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_theme_constant_override("margin_left", 12)
-	pad.add_theme_constant_override("margin_right", 12)
-	pad.add_theme_constant_override("margin_top", 12)
-	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_theme_constant_override("margin_left", 16)
+	pad.add_theme_constant_override("margin_right", 16)
+	pad.add_theme_constant_override("margin_top", 10)
+	pad.add_theme_constant_override("margin_bottom", 10)
 	btn.add_child(pad)
 
 	var inner := VBoxContainer.new()
+	inner.clip_contents = true
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.alignment = BoxContainer.ALIGNMENT_CENTER
-	inner.add_theme_constant_override("separation", 6)
+	inner.add_theme_constant_override("separation", 4)
 	pad.add_child(inner)
 
 	# Subtle 5-stitch hand-embroidered cross-stitch trim in the country's signature silk dye
@@ -181,22 +183,33 @@ func _make_country_card(col: Dictionary) -> Button:
 
 	var showcase_lvl := LevelCatalog.get_level_by_id(int(col["showcase_level_id"]))
 	var prev := MiniPreview.new()
-	prev.custom_minimum_size = Vector2(114, 114)
+	prev.custom_minimum_size = Vector2(102, 102)
 	prev.configure(showcase_lvl, true, true, false)
 	prev_center.add_child(prev)
 
 	var name_lbl := Label.new()
 	name_lbl.text = _col_tr(cid, "NAME", String(col["name"]))
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.custom_minimum_size = Vector2(1, 0)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_lbl.max_lines_visible = 2
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.add_theme_constant_override("line_spacing", -3)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	CraftStyle.apply_serif(name_lbl, 25, CraftStyle.COL_INK)
+	CraftStyle.apply_serif(name_lbl, 24, CraftStyle.COL_INK)
 	inner.add_child(name_lbl)
 
 	var craft_lbl := Label.new()
 	craft_lbl.text = _col_tr(cid, "CRAFT", String(col["craft"]))
+	craft_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	craft_lbl.custom_minimum_size = Vector2(1, 56)
 	craft_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	craft_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	craft_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	craft_lbl.max_lines_visible = 2
 	craft_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	craft_lbl.add_theme_constant_override("line_spacing", -2)
 	craft_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	CraftStyle.apply_ui(craft_lbl, 20, CraftStyle.COL_INK_SOFT, false)
 	inner.add_child(craft_lbl)
@@ -206,12 +219,17 @@ func _make_country_card(col: Dictionary) -> Button:
 		badge_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.add_child(badge_c)
 		var comp_pill := StitchPill.new()
-		comp_pill.configure(tr("UI_COMPLETE"), CraftStyle.COL_GOOD, CraftStyle.COL_GOLD_LIGHT, CraftStyle.COL_INK_LIGHT)
+		comp_pill.configure(tr("UI_COMPLETE"), CraftStyle.COL_GOOD, CraftStyle.COL_GOLD_LIGHT, CraftStyle.COL_INK_LIGHT, true)
 		badge_c.add_child(comp_pill)
 	else:
 		var prog_lbl := Label.new()
 		prog_lbl.text = tr("UI_N_PATTERNS") % [solved, total]
+		prog_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		prog_lbl.custom_minimum_size = Vector2(1, 36)
 		prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		prog_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		prog_lbl.clip_text = true
 		prog_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		CraftStyle.apply_ui(prog_lbl, 20, accent, true)
 		inner.add_child(prog_lbl)
@@ -224,16 +242,17 @@ func _make_daily_banner() -> Button:
 	var solved := _progress.is_daily_solved(today)
 
 	var btn := LinenCardButton.new()
-	btn.configure_card(true, CraftStyle.COL_GOLD, Vector2(0, 122))
+	btn.configure_card(true, CraftStyle.COL_GOOD if solved else CraftStyle.COL_GOLD, Vector2(0, 144), solved, "", false)
 	btn.pressed.connect(func() -> void: daily_selected.emit())
 
 	var row_margin := MarginContainer.new()
 	row_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row_margin.clip_contents = true
 	row_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row_margin.add_theme_constant_override("margin_left", 16)
 	row_margin.add_theme_constant_override("margin_right", 16)
-	row_margin.add_theme_constant_override("margin_top", 12)
-	row_margin.add_theme_constant_override("margin_bottom", 12)
+	row_margin.add_theme_constant_override("margin_top", 10)
+	row_margin.add_theme_constant_override("margin_bottom", 10)
 	btn.add_child(row_margin)
 
 	var row := HBoxContainer.new()
@@ -252,7 +271,7 @@ func _make_daily_banner() -> Button:
 	col.clip_contents = true
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
 
 	var kicker := Label.new()
@@ -268,9 +287,12 @@ func _make_daily_banner() -> Button:
 	t_lbl.text = String(daily_lvl.get("daily_motif", daily_lvl["title"]))
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_lbl.custom_minimum_size = Vector2(1, 0)
+	t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t_lbl.max_lines_visible = 2
 	t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t_lbl.add_theme_constant_override("line_spacing", -3)
 	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	CraftStyle.apply_serif(t_lbl, 23, CraftStyle.COL_INK)
+	CraftStyle.apply_serif(t_lbl, 22, CraftStyle.COL_INK)
 	col.add_child(t_lbl)
 
 	var r_name := String(daily_lvl.get("daily_region", ""))

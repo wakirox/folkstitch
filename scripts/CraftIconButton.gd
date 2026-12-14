@@ -71,12 +71,7 @@ func _draw() -> void:
 	var center := c + Vector2(0.0, y_off)
 	var alpha := 0.44 if disabled else 1.0
 
-	# Tight warm tabletop shadow
-	if not disabled:
-		var sh_off := Vector2(0.8, 2.0 if _pressed_down else 3.4)
-		draw_circle(c + sh_off, r + 0.5, Color(0.20, 0.11, 0.04, 0.20))
-
-	# Outer carved maple bevel rim
+	# Outer carved maple rim
 	var rim_col := CraftStyle.COL_GOLD if (_hovered and not disabled) else Color("#C3A170")
 	if _attention_glow > 0.01 and not disabled:
 		draw_circle(center, r + 3.5 * _attention_glow, Color(CraftStyle.COL_GOLD_LIGHT, 0.52 * _attention_glow))
