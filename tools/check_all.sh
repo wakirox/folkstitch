@@ -11,7 +11,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 if [[ -n "${GODOT_BIN:-}" ]]; then
-    GODOT_CMD=("$GODOT_BIN")
+    GODOT_CMD=("${GODOT_BIN/#\~\//$HOME/}")
 elif command -v godot >/dev/null 2>&1; then
     GODOT_CMD=("godot")
 elif command -v flatpak >/dev/null 2>&1; then
