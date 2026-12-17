@@ -45,6 +45,4 @@ jobs:
         run: ~/.local/bin/godot --headless --path . --import
 
       - name: Run strict compile, regression suite & leak check
-        env:
-          GODOT_BIN: ~/.local/bin/godot
-        run: bash tools/check_all.sh
+        run: GODOT_BIN="$HOME/.local/bin/godot" bash tools/check_all.sh
