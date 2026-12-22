@@ -1,10 +1,12 @@
 extends SceneTree
 
-## Pattern uniqueness & perceptual-duplicate audit test for Folkstitch.
-## Catches patterns that look "different" by name/palette/orientation but are structurally the same:
+## Pattern uniqueness & Gold Bead engagement audit for Folkstitch.
+## Catches patterns that look "different" by name/palette/orientation but are structurally the same,
+## and ensures Gold Bead puzzles always mix selective beads with real non-beaded color constraints:
 ##   1. Exact D4 silhouette duplicates (same shape up to 90/180/270 deg rotation, flip, or transpose)
 ##   2. Exact D4 color-isomorphic duplicates (same shape + color-zone partition up to D4 & palette swap)
 ##   3. Near-duplicate D4 color-isomorphic patterns (default >= 90% match under best D4 + color bijection)
+##   4. Gold Bead engagement check (>= 4 non-beaded crossings & beaded crossing ratio <= 67%)
 ##
 ## Run headless:
 ##   godot --headless --path . --script res://tests/test_pattern_uniqueness.gd
@@ -20,7 +22,7 @@ func _initialize() -> void:
 	call_deferred("_run_audit")
 
 
-func _transform_pt(u: int, v: int, tid: int) -> Vector2i:
+static func _transform_pt(u: int, v: int, tid: int) -> Vector2i:
 	match tid:
 		0: return Vector2i(u, v)
 		1: return Vector2i(v, u)
@@ -32,7 +34,7 @@ func _transform_pt(u: int, v: int, tid: int) -> Vector2i:
 		_: return Vector2i(-v, -u)
 
 
-func _build_form(cells: Dictionary, tid: int) -> Dictionary:
+static func _build_form(cells: Dictionary, tid: int) -> Dictionary:
 	var min_u := 9999
 	var min_v := 9999
 	var pts: Array[Vector2i] = []
@@ -50,7 +52,6 @@ func _build_form(cells: Dictionary, tid: int) -> Dictionary:
 	for i in range(pts.size()):
 		var nu := pts[i].x - min_u
 		var nv := pts[i].y - min_v
-		# Pack coord (high bits) + color (low 4 bits) so a single sort orders by (nu, nv)
 		packed.append(((nu * 32 + nv) << 4) | cols[i])
 	packed.sort()
 
@@ -83,7 +84,7 @@ func _build_form(cells: Dictionary, tid: int) -> Dictionary:
 	}
 
 
-func _max_color_match(co: PackedInt32Array, used_a: Array[int], used_b: Array[int], idx: int, used_mask: int) -> int:
+static func _max_color_match(co: PackedInt32Array, used_a: Array[int], used_b: Array[int], idx: int, used_mask: int) -> int:
 	if idx >= used_a.size():
 		return 0
 	var ca := used_a[idx]
@@ -99,7 +100,7 @@ func _max_color_match(co: PackedInt32Array, used_a: Array[int], used_b: Array[in
 	return best
 
 
-func _best_d4_color_sim(entry_a: Dictionary, entry_b: Dictionary, min_sim: float) -> Dictionary:
+static func _best_d4_color_sim(entry_a: Dictionary, entry_b: Dictionary, min_sim: float) -> Dictionary:
 	var base_a: Dictionary = entry_a["forms"][0]
 	var coords_a: PackedInt32Array = base_a["coords"]
 	var cids_a: PackedInt32Array = base_a["cids"]
@@ -149,24 +150,28 @@ func _best_d4_color_sim(entry_a: Dictionary, entry_b: Dictionary, min_sim: float
 	return {"sim": best_sim, "diff": best_diff, "transform": best_t}
 
 
-func _fmt_lvl(lvl: Dictionary) -> String:
-	return "#%d %s:%02d '%s' [%s]" % [
-		int(lvl["id"]), String(lvl["collection"]), int(lvl["num"]), String(lvl["title"]), String(lvl.get("mechanic", "classic"))
-	]
+static func bead_crossing_stats(lvl: Dictionary) -> Dictionary:
+	var beads: Dictionary = lvl.get("beads", {})
+	var cells: Dictionary = lvl["cells"]
+	var filigree: Dictionary = lvl.get("filigree", {})
+	var knots: Dictionary = lvl.get("knots", {})
+	var crossings := 0
+	var non_beaded := 0
+	for cell: Variant in cells.keys():
+		if filigree.has(cell) or knots.has(cell):
+			continue
+		crossings += 1
+		if not beads.has(cell):
+			non_beaded += 1
+	var ratio := float(beads.size()) / float(crossings) if crossings > 0 else 0.0
+	return {"beads": beads.size(), "crossings": crossings, "non_beaded": non_beaded, "ratio": ratio}
 
 
-func _run_audit() -> void:
-	var thresh_env := OS.get_environment("NEAR_SIM_THRESHOLD")
-	var near_threshold := float(thresh_env) if not thresh_env.is_empty() else 0.90
-	var max_rep_env := OS.get_environment("MAX_REPORT")
-	var max_report := int(max_rep_env) if not max_rep_env.is_empty() else 30
-
-	var levels := LevelCatalog.get_all()
-	print("=== FOLKSTITCH PATTERN UNIQUENESS AUDIT (%d patterns, near-dup threshold=%.2f) ===" % [levels.size(), near_threshold])
-
+static func audit_levels(levels: Array[Dictionary], near_threshold: float = 0.90) -> Dictionary:
 	var entries: Array[Dictionary] = []
 	var by_d4_sil: Dictionary = {}
 	var by_d4_iso: Dictionary = {}
+	var over_beaded: Array[Dictionary] = []
 
 	for lvl: Dictionary in levels:
 		var cells: Dictionary = lvl["cells"]
@@ -201,8 +206,6 @@ func _run_audit() -> void:
 			"forms": forms,
 			"unique_forms": unique_forms,
 			"used_colors": used_colors,
-			"d4_sil": min_sil,
-			"d4_iso": min_iso,
 		})
 		if not by_d4_sil.has(min_sil):
 			by_d4_sil[min_sil] = []
@@ -211,34 +214,20 @@ func _run_audit() -> void:
 			by_d4_iso[min_iso] = []
 		(by_d4_iso[min_iso] as Array).append(lvl)
 
-	var d4_sil_dups := 0
-	print("\n[1] Exact D4 Silhouette Duplicates (rotation/flip/transpose, ignoring palette):")
+		var bstats := bead_crossing_stats(lvl)
+		if int(bstats["beads"]) > 0 and (int(bstats["non_beaded"]) < 4 or float(bstats["ratio"]) > 0.67):
+			over_beaded.append({"lvl": lvl, "stats": bstats})
+
+	var sil_dups: Array[Array] = []
 	for grp: Array in by_d4_sil.values():
 		if grp.size() > 1:
-			d4_sil_dups += 1
-			var names: PackedStringArray = []
-			for l: Dictionary in grp:
-				names.append(_fmt_lvl(l))
-			print("  [FAIL] (%dx) %s" % [grp.size(), "  <==>  ".join(names)])
-	print("  -> %d D4 silhouette duplicate group(s)" % d4_sil_dups)
-
-	var d4_iso_dups := 0
-	print("\n[2] Exact D4 Color-Isomorphic Duplicates (rotation/flip + palette swap):")
+			sil_dups.append(grp)
+	var iso_dups: Array[Array] = []
 	for grp: Array in by_d4_iso.values():
 		if grp.size() > 1:
-			d4_iso_dups += 1
-			var names: PackedStringArray = []
-			for l: Dictionary in grp:
-				names.append(_fmt_lvl(l))
-			var same_col := String(grp[0]["collection"]) == String(grp[1]["collection"])
-			var tag := " [SAME COLLECTION]" if same_col else ""
-			print("  [FAIL] (%dx) %s%s" % [grp.size(), "  <==>  ".join(names), tag])
-	print("  -> %d D4 color-isomorphic duplicate group(s)" % d4_iso_dups)
+			iso_dups.append(grp)
 
 	var near_pairs: Array[Dictionary] = []
-	var diff1_cnt := 0
-	var diff2_cnt := 0
-	var same_col_near := 0
 	if near_threshold < 1.0:
 		for i in range(entries.size()):
 			var ea := entries[i]
@@ -249,41 +238,84 @@ func _run_audit() -> void:
 				if minf(sa, sb) / maxf(sa, sb) < near_threshold:
 					continue
 				var res := _best_d4_color_sim(ea, eb, near_threshold)
-				var sim := float(res["sim"])
-				var diff := int(res["diff"])
-				if sim >= near_threshold and diff > 0:
-					var la: Dictionary = ea["lvl"]
-					var lb: Dictionary = eb["lvl"]
-					if diff == 1:
-						diff1_cnt += 1
-					elif diff == 2:
-						diff2_cnt += 1
-					if String(la["collection"]) == String(lb["collection"]):
-						same_col_near += 1
-					near_pairs.append({"sim": sim, "diff": diff, "t": String(res["transform"]), "a": la, "b": lb})
-
+				if float(res["sim"]) >= near_threshold and int(res["diff"]) > 0:
+					near_pairs.append({
+						"sim": float(res["sim"]),
+						"diff": int(res["diff"]),
+						"t": String(res["transform"]),
+						"a": ea["lvl"],
+						"b": eb["lvl"],
+					})
 		near_pairs.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
 			if not is_equal_approx(float(x["sim"]), float(y["sim"])):
 				return float(x["sim"]) > float(y["sim"])
 			return int(x["diff"]) < int(y["diff"])
 		)
-		print("\n[3] Near-Duplicate D4 Color-Isomorphic Pairs (sim >= %.2f, diff > 0):" % near_threshold)
-		for idx in range(mini(max_report, near_pairs.size())):
-			var p := near_pairs[idx]
-			var la: Dictionary = p["a"]
-			var lb: Dictionary = p["b"]
-			var tag := " [SAME COLLECTION]" if String(la["collection"]) == String(lb["collection"]) else ""
-			print("  [WARN] sim=%.3f diff=%d (%s): %s  <==>  %s%s" % [
-				float(p["sim"]), int(p["diff"]), String(p["t"]), _fmt_lvl(la), _fmt_lvl(lb), tag
-			])
-		if near_pairs.size() > max_report:
-			print("  ... and %d more near-duplicate pairs (set MAX_REPORT=%d to print all)" % [near_pairs.size() - max_report, near_pairs.size()])
-		print("  -> %d near-duplicate pair(s) total (%d with 1-cell diff, %d with 2-cell diff, %d within same collection)" % [
-			near_pairs.size(), diff1_cnt, diff2_cnt, same_col_near
-		])
 
-	var failures := d4_sil_dups + d4_iso_dups + near_pairs.size()
-	print("\n=== SUMMARY: d4_silhouette_dups=%d | d4_color_iso_dups=%d | near_dups=%d ===" % [
-		d4_sil_dups, d4_iso_dups, near_pairs.size()
+	return {
+		"sil_dups": sil_dups,
+		"iso_dups": iso_dups,
+		"near_pairs": near_pairs,
+		"over_beaded": over_beaded,
+	}
+
+
+static func _fmt_lvl(lvl: Dictionary) -> String:
+	return "#%d %s:%02d '%s' [%s]" % [
+		int(lvl["id"]), String(lvl["collection"]), int(lvl["num"]), String(lvl["title"]), String(lvl.get("mechanic", "classic"))
+	]
+
+
+func _run_audit() -> void:
+	var thresh_env := OS.get_environment("NEAR_SIM_THRESHOLD")
+	var near_threshold := float(thresh_env) if not thresh_env.is_empty() else 0.90
+	var max_rep_env := OS.get_environment("MAX_REPORT")
+	var max_report := int(max_rep_env) if not max_rep_env.is_empty() else 30
+
+	var levels := LevelCatalog.get_all()
+	print("=== FOLKSTITCH PATTERN UNIQUENESS & GOLD BEAD AUDIT (%d patterns, near-dup threshold=%.2f) ===" % [levels.size(), near_threshold])
+	var res := audit_levels(levels, near_threshold)
+	var sil_dups: Array = res["sil_dups"]
+	var iso_dups: Array = res["iso_dups"]
+	var near_pairs: Array = res["near_pairs"]
+	var over_beaded: Array = res["over_beaded"]
+
+	print("\n[1] Exact D4 Silhouette Duplicates:")
+	for grp: Array in sil_dups:
+		var names: PackedStringArray = []
+		for l: Dictionary in grp:
+			names.append(_fmt_lvl(l))
+		print("  [FAIL] (%dx) %s" % [grp.size(), "  <==>  ".join(names)])
+	print("  -> %d D4 silhouette duplicate group(s)" % sil_dups.size())
+
+	print("\n[2] Exact D4 Color-Isomorphic Duplicates:")
+	for grp: Array in iso_dups:
+		var names: PackedStringArray = []
+		for l: Dictionary in grp:
+			names.append(_fmt_lvl(l))
+		print("  [FAIL] (%dx) %s" % [grp.size(), "  <==>  ".join(names)])
+	print("  -> %d D4 color-isomorphic duplicate group(s)" % iso_dups.size())
+
+	print("\n[3] Near-Duplicate D4 Color-Isomorphic Pairs (sim >= %.2f, diff > 0):" % near_threshold)
+	for idx in range(mini(max_report, near_pairs.size())):
+		var p: Dictionary = near_pairs[idx]
+		print("  [FAIL] sim=%.3f diff=%d (%s): %s  <==>  %s" % [
+			float(p["sim"]), int(p["diff"]), String(p["t"]), _fmt_lvl(p["a"]), _fmt_lvl(p["b"])
+		])
+	if near_pairs.size() > max_report:
+		print("  ... and %d more (set MAX_REPORT=%d)" % [near_pairs.size() - max_report, near_pairs.size()])
+	print("  -> %d near-duplicate pair(s)" % near_pairs.size())
+
+	print("\n[4] Gold Bead Engagement Audit (>= 4 non-beaded crossings & ratio <= 67%):")
+	for item: Dictionary in over_beaded:
+		var st: Dictionary = item["stats"]
+		print("  [FAIL] Over-beaded %s -> %d/%d crossings beaded (%.0f%%, %d non-beaded)" % [
+			_fmt_lvl(item["lvl"]), int(st["beads"]), int(st["crossings"]), float(st["ratio"]) * 100.0, int(st["non_beaded"])
+		])
+	print("  -> %d over-beaded level(s)" % over_beaded.size())
+
+	var failures := sil_dups.size() + iso_dups.size() + near_pairs.size() + over_beaded.size()
+	print("\n=== SUMMARY: d4_silhouette_dups=%d | d4_color_iso_dups=%d | near_dups=%d | over_beaded=%d ===" % [
+		sil_dups.size(), iso_dups.size(), near_pairs.size(), over_beaded.size()
 	])
 	quit(0 if failures == 0 else 1)

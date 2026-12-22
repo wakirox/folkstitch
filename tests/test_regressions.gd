@@ -84,6 +84,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_38_win_timer_race_and_immediate_persistence", _test_reg_38)
 	await _run_test("test_reg_39_progress_store_compact_and_restore_validation", _test_reg_39)
 	await _run_test("test_reg_40_pin_split_guard_and_localized_tooltips", _test_reg_40)
+	await _run_test("test_reg_42_unique_patterns_and_engaging_gold_beads", _test_reg_42)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -1434,5 +1435,30 @@ func _test_reg_40() -> void:
 	_check(_main.gallery_view._back_btn.tooltip_text == TranslationServer.translate("UI_TOOLTIP_BACK_COLLECTIONS"), "GalleryView back tooltip must refresh")
 	TranslationServer.set_locale("en")
 	_main._refresh_all_locales()
+	await _wait_frames(1)
+
+
+func _test_reg_42() -> void:
+	# Enforce D4 rotation/flip uniqueness, <90% color-isomorphic near-duplicate ceiling,
+	# and engaging Gold Bead balance (>=4 non-beaded crossings, <=67% beaded) across all 308 levels & Daily Stars.
+	var audit_script := preload("res://tests/test_pattern_uniqueness.gd")
+	var res: Dictionary = audit_script.audit_levels(LevelCatalog.get_all(), 0.90)
+	_check((res["sil_dups"] as Array).is_empty(), "Expected 0 D4 silhouette duplicates, found %d" % (res["sil_dups"] as Array).size())
+	_check((res["iso_dups"] as Array).is_empty(), "Expected 0 D4 color-isomorphic duplicates, found %d" % (res["iso_dups"] as Array).size())
+	_check((res["near_pairs"] as Array).is_empty(), "Expected 0 >=90%% near-duplicate pairs, found %d" % (res["near_pairs"] as Array).size())
+	_check((res["over_beaded"] as Array).is_empty(), "Expected 0 over-beaded Gold Bead levels, found %d" % (res["over_beaded"] as Array).size())
+
+	# Also verify Daily Star Gold Beads mode mixes selective Gold Beads with >=4 non-beaded crossings!
+	var checked_daily_beads := 0
+	for d in range(1, 32):
+		var daily := DailyStarGenerator.build_daily("2026-12-%02d" % d)
+		if String(daily.get("daily_mode", "")) == "beads":
+			checked_daily_beads += 1
+			var st: Dictionary = audit_script.bead_crossing_stats(daily)
+			_check(
+				int(st["beads"]) >= 4 and int(st["non_beaded"]) >= 4 and float(st["ratio"]) <= 0.67,
+				"Daily Star Gold Beads 2026-12-%02d must mix beads & non-beaded crossings: %s" % [d, str(st)]
+			)
+	_check(checked_daily_beads >= 2, "Expected to verify >=2 Daily Star Gold Beads dates, saw %d" % checked_daily_beads)
 	await _wait_frames(1)
 
