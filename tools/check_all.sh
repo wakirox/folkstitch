@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unified local & CI verification gate for Half-Stitch (Godot 4.7.2).
+# Unified local & CI verification gate for Folkstitch (Godot 4.7.2).
 # Runs:
 #   1. gdlint static lint across scripts/ & tests/
 #   2. Godot 4.7.2 strict compile check (Error-level GDScript warnings)
@@ -41,4 +41,5 @@ if grep -nE "SCRIPT ERROR|^ERROR:|WARNING:.*leaked|resources still in use|Orphan
     echo "FAIL: Runtime errors or exit leaks detected!" >&2
     exit 1
 fi
-echo "ALL CHECKS PASSED (gdlint + strict compile + 14 regression tests + 0 leaks)!"
+PASSED_COUNT="$(grep -oE 'SUMMARY: [0-9]+ passed' "$REG_LOG" | grep -oE '[0-9]+' || echo '?')"
+echo "ALL CHECKS PASSED (gdlint + strict compile + ${PASSED_COUNT} regression tests + 0 leaks)!"

@@ -1434,6 +1434,6 @@ for s in SPECS:
     print(f"[{cid:7s} #{c['num']:02d}] id={c['id']:3d} [{c['mechanic']:7s}] {c['title']:20s} | {c['U']:2d}x{c['V']:<2d} | {xcount:2d} X | {len(bkeys)} trays | {bcount:2d} bobbins{extra}")
 
 os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
-with open(OUT_PATH, "w", encoding="utf-8") as f:
-    json.dump({"version": 4, "collections": COLLECTIONS, "levels": compiled}, f, indent=2, ensure_ascii=False)
+from levels_io import write_levels_json
+write_levels_json({"version": 4, "collections": COLLECTIONS, "levels": compiled}, Path(OUT_PATH))
 print(f"\nWrote {len(COLLECTIONS)} collections & {len(compiled)} verified world levels (v4) -> {OUT_PATH}")

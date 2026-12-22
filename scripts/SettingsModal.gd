@@ -190,5 +190,5 @@ func refresh() -> void:
 			break
 	_done_btn.text = tr("UI_CLOSE").to_upper()
 	if _about_lbl != null:
-		var ver := String(ProjectSettings.get_setting("application/config/version", "0.5.2"))
+		var ver := String(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 		_about_lbl.text = tr("UI_SETTINGS_ABOUT") % ver

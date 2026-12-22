@@ -1814,8 +1814,8 @@ def main():
             assert banned not in blob, f"Banned term '{banned}' in level #{lid}"
 
     out = {"version": 5, "collections": cols_out, "levels": final_levels}
-    with open(LEVELS_PATH, "w", encoding="utf-8") as f:
-        json.dump(out, f, indent=2, ensure_ascii=False)
+    from levels_io import write_levels_json
+    write_levels_json(out, Path(LEVELS_PATH))
 
     print(f"SUCCESS! Wrote {len(cols_out)} collections & {len(final_levels)} globally unique levels ({var_count} variegated) -> {LEVELS_PATH}")
     for c in cols_out:

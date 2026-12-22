@@ -965,7 +965,8 @@ def main() -> None:
             for st in lv["solution_strokes"]:
                 assert st["len"] >= 2 and st["axis"] != "knot", f"New level {lv['id']} has len=1/knot solution stroke!"
 
-    LEVELS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    from levels_io import write_levels_json
+    write_levels_json(data, LEVELS_PATH)
 
     print(f"SUCCESS: Expanded to {len(data['levels'])} puzzles across {len(data['collections'])} collections!")
     for cid in ("italy", "hungary", "master"):
