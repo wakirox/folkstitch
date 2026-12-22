@@ -7,6 +7,8 @@ extends RefCounted
 const SAVE_PATH := "user://progress.json"
 const SAVE_TMP_PATH := "user://progress.json.tmp"
 const SAVE_BAK_PATH := "user://progress.json.bak"
+const IN_PROGRESS_PATH := "user://in_progress.json"
+const IN_PROGRESS_TMP_PATH := "user://in_progress.json.tmp"
 
 var solved_ids: Dictionary = {}            # String(level_id) -> true
 var solved_dailies: Dictionary = {}        # "YYYY-MM-DD" -> true
@@ -46,10 +48,48 @@ func _try_load_file(path: String) -> bool:
 	locale_override = String(loc_v) if loc_v is String else ""
 	return true
 
-func load_data() -> void:
-	if _try_load_file(SAVE_PATH):
+func _load_in_progress_file() -> void:
+	if not FileAccess.file_exists(IN_PROGRESS_PATH):
 		return
-	_try_load_file(SAVE_BAK_PATH)
+	var f := FileAccess.open(IN_PROGRESS_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var raw := f.get_as_text()
+	f.close()
+	if raw.is_empty():
+		return
+	var json := JSON.new()
+	if json.parse(raw) == OK and json.data is Dictionary:
+		in_progress = json.data
+
+## Writes payload to tmp_path then renames over path. When bak_path is non-empty, the previous file is copied there first.
+func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, bak_path: String = "") -> void:
+	var json_str := JSON.stringify(payload)
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(json_str)
+	f.flush()
+	f.close()
+
+	var tmp_abs := ProjectSettings.globalize_path(tmp_path)
+	var save_abs := ProjectSettings.globalize_path(path)
+	if not bak_path.is_empty() and FileAccess.file_exists(path):
+		DirAccess.copy_absolute(save_abs, ProjectSettings.globalize_path(bak_path))
+	if DirAccess.rename_absolute(tmp_abs, save_abs) != OK:
+		var direct := FileAccess.open(path, FileAccess.WRITE)
+		if direct != null:
+			direct.store_string(json_str)
+			direct.flush()
+			direct.close()
+
+func _save_in_progress_only() -> void:
+	_write_json_atomic(IN_PROGRESS_PATH, IN_PROGRESS_TMP_PATH, in_progress)
+
+func load_data() -> void:
+	if not _try_load_file(SAVE_PATH):
+		_try_load_file(SAVE_BAK_PATH)
+	_load_in_progress_file()
 
 func save_data() -> void:
 	var payload := {
@@ -57,39 +97,21 @@ func save_data() -> void:
 		"solved_dailies": solved_dailies,
 		"saved_stitches": saved_stitches,
 		"saved_daily_stitches": saved_daily_stitches,
-		"in_progress": in_progress,
 		"seen_tips": seen_tips,
 		"music_enabled": music_enabled,
 		"sound_enabled": sound_enabled,
 		"haptics_enabled": haptics_enabled,
 		"locale_override": locale_override,
 	}
-	var json_str := JSON.stringify(payload, "\t")
-	var f := FileAccess.open(SAVE_TMP_PATH, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(json_str)
-	f.flush()
-	f.close()
-
-	var tmp_abs := ProjectSettings.globalize_path(SAVE_TMP_PATH)
-	var save_abs := ProjectSettings.globalize_path(SAVE_PATH)
-	var bak_abs := ProjectSettings.globalize_path(SAVE_BAK_PATH)
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.copy_absolute(save_abs, bak_abs)
-	if DirAccess.rename_absolute(tmp_abs, save_abs) != OK:
-		var direct := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-		if direct != null:
-			direct.store_string(json_str)
-			direct.flush()
-			direct.close()
+	_write_json_atomic(SAVE_PATH, SAVE_TMP_PATH, payload, SAVE_BAK_PATH)
+	_save_in_progress_only()
 
 func save_in_progress(key: String, state: Dictionary) -> void:
 	if state.is_empty():
 		in_progress.erase(key)
 	else:
 		in_progress[key] = state.duplicate(true)
-	save_data()
+	_save_in_progress_only()
 
 func get_in_progress(key: String) -> Dictionary:
 	var val: Variant = in_progress.get(key, {})
@@ -98,7 +120,15 @@ func get_in_progress(key: String) -> Dictionary:
 func clear_in_progress(key: String) -> void:
 	if in_progress.has(key):
 		in_progress.erase(key)
-		save_data()
+		_save_in_progress_only()
+
+func complete_level(level_id: int, stitches: Dictionary = {}, progress_key: String = "") -> void:
+	if not progress_key.is_empty():
+		in_progress.erase(progress_key)
+	solved_ids[str(level_id)] = true
+	if not stitches.is_empty():
+		saved_stitches[str(level_id)] = stitches.duplicate(true)
+	save_data()
 
 func mark_solved(level_id: int, stitches: Dictionary = {}) -> void:
 	solved_ids[str(level_id)] = true
@@ -112,6 +142,14 @@ func get_saved_stitches(level_id: int) -> Dictionary:
 
 func is_solved(level_id: int) -> bool:
 	return bool(solved_ids.get(str(level_id), false))
+
+func complete_daily(date_key: String, stitches: Dictionary = {}, progress_key: String = "") -> void:
+	if not progress_key.is_empty():
+		in_progress.erase(progress_key)
+	solved_dailies[date_key] = true
+	if not stitches.is_empty():
+		saved_daily_stitches[date_key] = stitches.duplicate(true)
+	save_data()
 
 func mark_daily_solved(date_key: String, stitches: Dictionary = {}) -> void:
 	solved_dailies[date_key] = true

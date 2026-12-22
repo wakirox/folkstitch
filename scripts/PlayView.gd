@@ -160,6 +160,7 @@ func _hide_victory_overlay() -> void:
 
 func _load_level_dict(lvl: Dictionary, allow_resume: bool = true) -> void:
 	_active_level = lvl
+	_last_win_stitches.clear()
 	_hide_victory_overlay()
 	_board.setup_services(_audio, _progress.haptics_enabled if _progress != null else true)
 	_board.load_level(lvl)
@@ -207,7 +208,8 @@ func close_victory_to_gallery() -> void:
 	_emit_gallery()
 
 func request_back() -> void:
-	cancel_active_drag()
+	if _board != null:
+		_board.cancel_pending_effects()
 	_emit_gallery()
 
 func refresh_locale() -> void:
@@ -253,7 +255,7 @@ func _build_ui() -> void:
 
 	var back_btn := CraftIconButton.new()
 	back_btn.configure("back", 50, "Pattern Gallery")
-	back_btn.pressed.connect(func() -> void: _emit_gallery())
+	back_btn.pressed.connect(request_back)
 	hud.add_child(back_btn)
 
 	var title_col := VBoxContainer.new()
@@ -625,6 +627,16 @@ func _set_status(msg: String, col: Color) -> void:
 	_status_lbl.text = msg
 	_status_lbl.add_theme_color_override("font_color", col)
 
+func _persist_win_immediately() -> void:
+	_last_win_stitches = _board.export_player_stitches()
+	if _progress == null or _active_level.is_empty():
+		return
+	var pkey := _progress_key()
+	if _is_daily:
+		_progress.complete_daily(String(_active_level.get("daily_key", "")), _last_win_stitches, pkey)
+	else:
+		_progress.complete_level(int(_active_level.get("id", 0)), _last_win_stitches, pkey)
+
 func _on_stroke_placed(_bkey: String, lock_count: int, total_locked: int, total_cells: int) -> void:
 	_update_progress_pill(total_locked, total_cells)
 	if lock_count > 0:
@@ -635,7 +647,10 @@ func _on_stroke_placed(_bkey: String, lock_count: int, total_locked: int, total_
 	else:
 		_set_status(tr("UI_STATUS_HALF"), CraftStyle.COL_INK_SOFT)
 	_rebuild_bobbins()
-	_save_mid_progress()
+	if _board.won:
+		_persist_win_immediately()
+	else:
+		_save_mid_progress()
 
 func _refresh_mechanic_tip(lvl: Dictionary) -> void:
 	_active_tip_key = ""
@@ -738,14 +753,11 @@ func _refresh_victory_text() -> void:
 		var has_next := LevelCatalog.next_index_in_collection(_current_idx) >= 0
 		_win_next_btn.text = tr("UI_NEXT_PATTERN") if has_next else tr("UI_VIEW_COLLECTION")
 
-func _on_level_completed(level_id: int, total_cells: int) -> void:
-	_last_win_stitches = _board.export_player_stitches()
-	if _progress != null:
-		_progress.clear_in_progress(_progress_key())
-		if _is_daily:
-			_progress.mark_daily_solved(String(_active_level.get("daily_key", "")), _last_win_stitches)
-		else:
-			_progress.mark_solved(level_id, _last_win_stitches)
+func _on_level_completed(_level_id: int, total_cells: int) -> void:
+	if not is_visible_in_tree():
+		return
+	if _last_win_stitches.is_empty():
+		_persist_win_immediately()
 	_win_preview.configure(_active_level, true, true, true, _last_win_stitches)
 	_win_metric_stitches.text = str(total_cells)
 	_refresh_victory_text()
@@ -761,8 +773,6 @@ func _on_hint_pressed() -> void:
 		var ok := bool(res.get("ok", false))
 		_set_status(msg, CraftStyle.COL_GOOD if ok else CraftStyle.COL_BAD)
 		_rebuild_bobbins()
-		if ok:
-			_save_mid_progress()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _play_split != null:
