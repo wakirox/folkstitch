@@ -400,28 +400,77 @@ LVL_I18N = {
     ),
 }
 
-with open(LEVELS_JSON) as f:
-    levels_data = json.load(f)
+def validate_translations(csv_path: str = OUT_CSV, levels_path: str = LEVELS_JSON) -> int:
+    import re
 
-rows = [["keys", "en", "ro", "de", "fr", "es", "it", "pt"]]
-rows.extend(UI_ROWS)
-rows.extend(COL_ROWS)
+    fmt_re = re.compile(r"%(?:\d+\$)?[-+#0 ]*(?:\d+)?(?:\.\d+)?[sdifxXo%]")
+    with open(levels_path, encoding="utf-8") as f:
+        levels_data = json.load(f)
+    with open(csv_path, encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f))
 
-for lvl in levels_data["levels"]:
-    lid = int(lvl["id"])
-    assert lid in LVL_I18N, f"Missing i18n for level {lid}"
-    subs, lores = LVL_I18N[lid]
-    assert len(subs) == 7 and len(lores) == 7
-    rows.append([f"LVL_{lid}_SUB"] + subs)
-    rows.append([f"LVL_{lid}_LORE"] + lores)
+    assert rows and rows[0] == ["keys", "en", "ro", "de", "fr", "es", "it", "pt"], "Invalid CSV header"
+    by_key = {}
+    for idx, row in enumerate(rows[1:], start=2):
+        assert len(row) == 8, f"Row {idx} has {len(row)} columns (expected 8)"
+        key = row[0]
+        assert key not in by_key, f"Duplicate translation key: {key}"
+        by_key[key] = row[1:]
+        en_fmts = [m for m in fmt_re.findall(row[1]) if m != "%%"]
+        for col_i, cell in enumerate(row[1:]):
+            assert cell.strip(), f"Empty translation cell for {key} col {col_i}"
+            assert "\u2014" not in cell, f"Em-dash found in {key}: {cell}"
+            assert "\\" not in cell, f"Raw backslash found in {key}: {cell}"
+            loc_fmts = [m for m in fmt_re.findall(cell) if m != "%%"]
+            assert loc_fmts == en_fmts, f"Format specifier mismatch in {key} col {col_i}: {loc_fmts} != {en_fmts}"
 
-# Guard: zero em-dashes anywhere!
-for r in rows:
-    for cell in r:
-        assert "—" not in cell, f"Em-dash found in {r[0]}: {cell}"
+    for col in levels_data.get("collections", []):
+        cid = col["id"]
+        for suf in ("NAME", "CRAFT", "TAG"):
+            assert f"COL_{cid}_{suf}" in by_key, f"Missing collection translation COL_{cid}_{suf}"
+    for lvl in levels_data.get("levels", []):
+        lid = int(lvl["id"])
+        assert f"LVL_{lid}_LORE" in by_key, f"Missing level lore LVL_{lid}_LORE"
+        assert f"LVL_{lid}_SUB" in by_key, f"Missing level subtitle LVL_{lid}_SUB"
 
-with open(OUT_CSV, "w", newline="", encoding="utf-8") as f:
-    w = csv.writer(f)
-    w.writerows(rows)
+    print(
+        f"OK: Validated {len(by_key)} 7-language keys covering {len(levels_data['collections'])} collections "
+        f"and {len(levels_data['levels'])} levels (0 em-dashes, 0 backslashes, 0 format mismatches)."
+    )
+    return 0
 
-print(f"Wrote {len(rows) - 1} 7-language translation keys -> {OUT_CSV} (0 em-dashes verified!)")
+
+def rebuild_base_64() -> int:
+    with open(LEVELS_JSON, encoding="utf-8") as f:
+        levels_data = json.load(f)
+    missing = [int(lvl["id"]) for lvl in levels_data["levels"] if int(lvl["id"]) not in LVL_I18N]
+    if missing:
+        raise SystemExit(
+            f"Refusing to overwrite {OUT_CSV}: {LEVELS_JSON} has {len(levels_data['levels'])} levels "
+            f"({len(missing)} added by append_*_translations.py). Run with --validate or edit the CSV directly."
+        )
+    rows = [["keys", "en", "ro", "de", "fr", "es", "it", "pt"]]
+    rows.extend(UI_ROWS)
+    rows.extend(COL_ROWS)
+    for lvl in levels_data["levels"]:
+        lid = int(lvl["id"])
+        subs, lores = LVL_I18N[lid]
+        assert len(subs) == 7 and len(lores) == 7
+        rows.append([f"LVL_{lid}_SUB"] + subs)
+        rows.append([f"LVL_{lid}_LORE"] + lores)
+    for r in rows:
+        for cell in r:
+            assert "\u2014" not in cell, f"Em-dash found in {r[0]}: {cell}"
+    with open(OUT_CSV, "w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(rows)
+    print(f"Wrote {len(rows) - 1} 7-language translation keys -> {OUT_CSV} (0 em-dashes verified!)")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+
+    if "--rebuild-base" in sys.argv:
+        raise SystemExit(rebuild_base_64())
+    raise SystemExit(validate_translations())
+

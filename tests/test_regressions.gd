@@ -84,6 +84,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_38_win_timer_race_and_immediate_persistence", _test_reg_38)
 	await _run_test("test_reg_39_progress_store_compact_and_restore_validation", _test_reg_39)
 	await _run_test("test_reg_40_pin_split_guard_and_localized_tooltips", _test_reg_40)
+	await _run_test("test_reg_41_packaging_and_export_version_hygiene", _test_reg_41)
 	await _run_test("test_reg_42_unique_patterns_and_engaging_gold_beads", _test_reg_42)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
@@ -1435,6 +1436,23 @@ func _test_reg_40() -> void:
 	_check(_main.gallery_view._back_btn.tooltip_text == TranslationServer.translate("UI_TOOLTIP_BACK_COLLECTIONS"), "GalleryView back tooltip must refresh")
 	TranslationServer.set_locale("en")
 	_main._refresh_all_locales()
+	await _wait_frames(1)
+
+
+func _test_reg_41() -> void:
+	# Verify packaging & tooling hygiene: compact levels.json (< 900 KB), no stale v0.5.8 export paths,
+	# and dynamic regression count in tools/check_all.sh.
+	var ver := String(ProjectSettings.get_setting("application/config/version", ""))
+	var cfg := FileAccess.get_file_as_string("res://export_presets.cfg")
+	_check(not cfg.contains("folkstitch-v0.5.8"), "export_presets.cfg must not keep stale v0.5.8 output filenames")
+	_check(cfg.contains("folkstitch-v%s-release.apk" % ver), "Android APK export_path must match config/version %s" % ver)
+	_check(cfg.contains("folkstitch-v%s-release.aab" % ver), "Android AAB export_path must match config/version %s" % ver)
+
+	var lvls_raw := FileAccess.get_file_as_string("res://assets/data/levels.json")
+	_check(lvls_raw.length() < 900000, "assets/data/levels.json should stay compact (< 900 KB), got %d bytes" % lvls_raw.length())
+
+	var chk := FileAccess.get_file_as_string("res://tools/check_all.sh")
+	_check(not chk.contains("14 regression tests"), "tools/check_all.sh must report regression count dynamically, not hardcoded 14")
 	await _wait_frames(1)
 
 
