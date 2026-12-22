@@ -150,7 +150,9 @@ func _test_reg_04() -> void:
 	var recovered := ProgressStore.new()
 	recovered.load_data()
 	_check(recovered.is_solved(1), "ProgressStore must recover from .bak when primary save is corrupt")
-	# Also verify non-dict JSON field never crashes
+	# Also verify non-dict JSON field never crashes. Remove the in_progress.json sidecar first so the
+	# legacy progress.json in_progress field is what actually gets coerced (not a leftover sidecar).
+	_remove_user_file(ProgressStore.IN_PROGRESS_PATH)
 	var bad_types := FileAccess.open(ProgressStore.SAVE_PATH, FileAccess.WRITE)
 	if bad_types != null:
 		bad_types.store_string('{"solved_ids": null, "in_progress": 123, "locale_override": 99}')
@@ -158,7 +160,30 @@ func _test_reg_04() -> void:
 	var safe_store := ProgressStore.new()
 	safe_store.load_data()
 	_check(safe_store.solved_ids is Dictionary and safe_store.in_progress is Dictionary, "Non-dict JSON fields must coerce safely")
+	_check(safe_store.in_progress.is_empty(), "Non-dict legacy in_progress must coerce to an empty Dictionary")
+
+	# Legacy migration: an old progress.json carrying in_progress (no sidecar) must load it,
+	# and the next save must move it into the in_progress.json sidecar.
+	_remove_user_file(ProgressStore.IN_PROGRESS_PATH)
+	var legacy := FileAccess.open(ProgressStore.SAVE_PATH, FileAccess.WRITE)
+	if legacy != null:
+		legacy.store_string('{"solved_ids": {"1": true}, "in_progress": {"7": {"moves": [], "hints_remaining": 2}}}')
+		legacy.close()
+	var migrated := ProgressStore.new()
+	migrated.load_data()
+	_check(migrated.is_solved(1) and migrated.in_progress.has("7"), "Legacy progress.json in_progress must load without a sidecar")
+	migrated.save_data()
+	_check(FileAccess.file_exists(ProgressStore.IN_PROGRESS_PATH), "First save after migration must write the in_progress.json sidecar")
+	_check(not FileAccess.get_file_as_string(ProgressStore.SAVE_PATH).contains("in_progress"), "Migrated progress.json must no longer embed in_progress")
+	var reloaded := ProgressStore.new()
+	reloaded.load_data()
+	_check(reloaded.in_progress.has("7"), "Migrated in_progress must reload from the sidecar")
 	_main.progress.save_data()
+
+
+func _remove_user_file(path: String) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func _test_reg_05() -> void:
@@ -1416,6 +1441,28 @@ func _test_reg_40() -> void:
 	var len4_run := {"axis": "slash", "color": "R", "len": 4, "cells": [[0, 0], [1, 0], [2, 0], [3, 0]]}
 	var pieces4 := DailyStarGenerator._split_run_at_pins(len4_run, {Vector2i(1, 0): true})
 	_check(pieces4.size() == 2 and int(pieces4[0]["len"]) == 2 and int(pieces4[1]["len"]) == 2, "Length-4 run with pin at idx 1 must split cleanly into 2+2")
+
+	# Every curated PIN_TEMPLATES layout must keep all pins at stroke endpoints (none dropped)
+	# and solve end to end, so template authoring mistakes fail here instead of in production.
+	var pal: Array = DailyStarGenerator.REGIONS[0]["pal"]
+	var pboard := HoopBoard.new()
+	pboard.size = Vector2(600, 600)
+	root.add_child(pboard)
+	for ti in range(DailyStarGenerator.PIN_TEMPLATES.size()):
+		var prng := RandomNumberGenerator.new()
+		prng.seed = 40 + ti
+		var pd := DailyStarGenerator._build_daily_pins("2026-01-01", "t", "l", 0, pal, prng, ti)
+		var tpl_pins: Array = DailyStarGenerator.PIN_TEMPLATES[ti]["pins"]
+		_check((pd["pins"] as Dictionary).size() == tpl_pins.size(), "PIN_TEMPLATES[%d] must keep all %d pins" % [ti, tpl_pins.size()])
+		for s: Dictionary in pd["solution_strokes"] + pd["clue_strokes"]:
+			var scs: Array = s["cells"]
+			for si in range(1, scs.size() - 1):
+				_check(not (pd["pins"] as Dictionary).has(scs[si]), "PIN_TEMPLATES[%d] stroke passes through a pin at %s" % [ti, str(scs[si])])
+		pboard.load_level(pd)
+		for _ps in range(int(pd["solution_strokes"].size())):
+			pboard.apply_hint(true)
+		_check(pboard.won, "PIN_TEMPLATES[%d] daily must solve end to end" % ti)
+	pboard.free()
 
 	# 2. All 6 HUD/navigation tooltips must translate across all 7 locales and refresh live on locale change.
 	var tip_keys: Array[String] = [

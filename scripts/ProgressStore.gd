@@ -62,7 +62,8 @@ func _load_in_progress_file() -> void:
 	if json.parse(raw) == OK and json.data is Dictionary:
 		in_progress = json.data
 
-func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, keep_bak: bool) -> void:
+## Writes payload to tmp_path then renames over path. When bak_path is non-empty, the previous file is copied there first.
+func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, bak_path: String = "") -> void:
 	var json_str := JSON.stringify(payload)
 	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
@@ -73,8 +74,8 @@ func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, kee
 
 	var tmp_abs := ProjectSettings.globalize_path(tmp_path)
 	var save_abs := ProjectSettings.globalize_path(path)
-	if keep_bak and FileAccess.file_exists(path):
-		DirAccess.copy_absolute(save_abs, ProjectSettings.globalize_path(SAVE_BAK_PATH))
+	if not bak_path.is_empty() and FileAccess.file_exists(path):
+		DirAccess.copy_absolute(save_abs, ProjectSettings.globalize_path(bak_path))
 	if DirAccess.rename_absolute(tmp_abs, save_abs) != OK:
 		var direct := FileAccess.open(path, FileAccess.WRITE)
 		if direct != null:
@@ -83,7 +84,7 @@ func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, kee
 			direct.close()
 
 func _save_in_progress_only() -> void:
-	_write_json_atomic(IN_PROGRESS_PATH, IN_PROGRESS_TMP_PATH, in_progress, false)
+	_write_json_atomic(IN_PROGRESS_PATH, IN_PROGRESS_TMP_PATH, in_progress)
 
 func load_data() -> void:
 	if not _try_load_file(SAVE_PATH):
@@ -102,7 +103,7 @@ func save_data() -> void:
 		"haptics_enabled": haptics_enabled,
 		"locale_override": locale_override,
 	}
-	_write_json_atomic(SAVE_PATH, SAVE_TMP_PATH, payload, true)
+	_write_json_atomic(SAVE_PATH, SAVE_TMP_PATH, payload, SAVE_BAK_PATH)
 	_save_in_progress_only()
 
 func save_in_progress(key: String, state: Dictionary) -> void:
