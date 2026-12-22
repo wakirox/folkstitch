@@ -4,8 +4,17 @@ extends Button
 ## Embroidered crimson heritage ribbon Hero Primary CTA with delicate golden running-stitch border.
 ## Passes the 1-Second Squint Test with >= 7.5:1 text contrast and unmistakable tactile craft warmth.
 
+var _accent_col: Color = CraftStyle.COL_CRIMSON
+var _cta_height: int = 60
+
 func _ready() -> void:
-	CraftStyle.style_hero_cta(self, 60)
+	CraftStyle.style_hero_cta(self, _cta_height, _accent_col)
+
+func set_accent(accent: Color, height: int = 60) -> void:
+	_accent_col = accent
+	_cta_height = height
+	CraftStyle.style_hero_cta(self, _cta_height, _accent_col)
+	queue_redraw()
 
 func _draw() -> void:
 	if size.x < 40.0 or size.y < 24.0:

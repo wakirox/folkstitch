@@ -137,7 +137,7 @@ static func make_panel(
 		sb.shadow_offset = Vector2(0, maxi(2, shadow_size / 2))
 	return sb
 
-static func style_hero_cta(btn: Button, height: int = 60) -> void:
+static func style_hero_cta(btn: Button, height: int = 60, accent: Color = COL_CRIMSON) -> void:
 	btn.custom_minimum_size.y = height
 	btn.add_theme_font_override("font", font_ui_bold())
 	btn.add_theme_font_size_override("font_size", 20)
@@ -145,9 +145,12 @@ static func style_hero_cta(btn: Button, height: int = 60) -> void:
 	btn.add_theme_color_override("font_hover_color", COL_INK_LIGHT)
 	btn.add_theme_color_override("font_pressed_color", COL_INK_LIGHT)
 	btn.add_theme_color_override("font_disabled_color", Color("#E4D8C5"))
-	btn.add_theme_stylebox_override("normal", make_panel(COL_CRIMSON, COL_GOLD_LIGHT, 20, 2, 12, 0.34, 24, 12))
-	btn.add_theme_stylebox_override("hover", make_panel(COL_CRIMSON_HOVER, COL_GOLD_LIGHT, 20, 2, 14, 0.38, 24, 12))
-	btn.add_theme_stylebox_override("pressed", make_panel(COL_CRIMSON_DARK, COL_GOLD, 20, 2, 4, 0.28, 24, 12))
+	var hover_col := COL_CRIMSON_HOVER if accent.is_equal_approx(COL_CRIMSON) else accent.lightened(0.10)
+	var press_col := COL_CRIMSON_DARK if accent.is_equal_approx(COL_CRIMSON) else accent.darkened(0.18)
+	# Keep shadow_size small (3px) so GL Compatibility StyleBoxFlat stays crisp with zero banding.
+	btn.add_theme_stylebox_override("normal", make_panel(accent, COL_GOLD_LIGHT, 20, 2, 3, 0.18, 24, 12))
+	btn.add_theme_stylebox_override("hover", make_panel(hover_col, COL_GOLD_LIGHT, 20, 2, 4, 0.22, 24, 12))
+	btn.add_theme_stylebox_override("pressed", make_panel(press_col, COL_GOLD, 20, 2, 0, 0.0, 24, 12))
 	btn.add_theme_stylebox_override("disabled", make_panel(Color("#7D6B59"), Color("#A7957E"), 20, 2, 0, 0.0, 24, 12))
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 

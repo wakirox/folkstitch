@@ -201,12 +201,13 @@ func _draw_pill() -> void:
 			draw_arc(lc, cap_r, da0, da1, 5, sc, 1.25, true)
 			draw_arc(rc, cap_r, da0 - PI, da1 - PI, 5, sc, 1.25, true)
 
-	# Centered [needlecraft glyph + crisp bold label]
+	# Centered [needlecraft glyph + crisp bold label] (or label-only when icon_kind is empty)
 	var fnt := CraftStyle.font_ui_bold()
 	var fsz := 20
+	var has_glyph := not icon_kind.is_empty()
 	var s := minf(rect.size.y * 0.22, 9.8)
-	var glyph_w := s * 2.1
-	var gap := 8.0
+	var glyph_w := s * 2.1 if has_glyph else 0.0
+	var gap := 8.0 if has_glyph else 0.0
 	var max_tw := maxf(32.0, rect.size.x - glyph_w - gap - 28.0)
 	var tw := fnt.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
 	while tw > max_tw and fsz > 15:
@@ -217,9 +218,10 @@ func _draw_pill() -> void:
 	var mid_y := rect.position.y + rect.size.y * 0.5
 	var ink := Color(CraftStyle.COL_INK, alpha)
 	var hi := Color(1.0, 0.98, 0.92, 0.65 * alpha)
-	var gc := Vector2(start_x + glyph_w * 0.5, mid_y)
-	_draw_glyph(gc + Vector2(0.0, 1.0), s, hi, 2.5, false)
-	_draw_glyph(gc, s, ink, 2.5, true)
+	if has_glyph:
+		var gc := Vector2(start_x + glyph_w * 0.5, mid_y)
+		_draw_glyph(gc + Vector2(0.0, 1.0), s, hi, 2.5, false)
+		_draw_glyph(gc, s, ink, 2.5, true)
 	draw_string(fnt, Vector2(start_x + glyph_w + gap, mid_y + fsz * 0.35), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, ink)
 	_draw_badge(y_off)
 
