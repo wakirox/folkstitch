@@ -83,6 +83,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_37_minipreview_variegated_showcase_colors", _test_reg_37)
 	await _run_test("test_reg_38_win_timer_race_and_immediate_persistence", _test_reg_38)
 	await _run_test("test_reg_39_progress_store_compact_and_restore_validation", _test_reg_39)
+	await _run_test("test_reg_40_pin_split_guard_and_localized_tooltips", _test_reg_40)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -1427,5 +1428,58 @@ func _test_reg_39() -> void:
 		}]}
 		_check(not pb.restore_in_progress_state(wrong_chalk), "Chalk color violation in saved state must be rejected")
 	_reset_progress()
+	await _wait_frames(1)
+
+
+func _test_reg_40() -> void:
+	# 1. _split_run_at_pins must never emit a length-1 fragment (which compile_entry strips, making a board unsolvable).
+	var len3_run := {"axis": "slash", "color": "R", "len": 3, "cells": [[0, 0], [1, 0], [2, 0]]}
+	var center_pin := {Vector2i(1, 0): true}
+	var pieces := DailyStarGenerator._split_run_at_pins(len3_run, center_pin)
+	_check(pieces.size() == 1 and int(pieces[0]["len"]) == 3, "Length-3 run with center pin must not split into a length-1 fragment")
+	var len4_run := {"axis": "slash", "color": "R", "len": 4, "cells": [[0, 0], [1, 0], [2, 0], [3, 0]]}
+	var pieces4 := DailyStarGenerator._split_run_at_pins(len4_run, {Vector2i(1, 0): true})
+	_check(pieces4.size() == 2 and int(pieces4[0]["len"]) == 2 and int(pieces4[1]["len"]) == 2, "Length-4 run with pin at idx 1 must split cleanly into 2+2")
+
+	# Every curated PIN_TEMPLATES layout must keep all pins at stroke endpoints (none dropped)
+	# and solve end to end, so template authoring mistakes fail here instead of in production.
+	var pal: Array = DailyStarGenerator.REGIONS[0]["pal"]
+	var pboard := HoopBoard.new()
+	pboard.size = Vector2(600, 600)
+	root.add_child(pboard)
+	for ti in range(DailyStarGenerator.PIN_TEMPLATES.size()):
+		var prng := RandomNumberGenerator.new()
+		prng.seed = 40 + ti
+		var pd := DailyStarGenerator._build_daily_pins("2026-01-01", "t", "l", 0, pal, prng, ti)
+		var tpl_pins: Array = DailyStarGenerator.PIN_TEMPLATES[ti]["pins"]
+		_check((pd["pins"] as Dictionary).size() == tpl_pins.size(), "PIN_TEMPLATES[%d] must keep all %d pins" % [ti, tpl_pins.size()])
+		for s: Dictionary in pd["solution_strokes"] + pd["clue_strokes"]:
+			var scs: Array = s["cells"]
+			for si in range(1, scs.size() - 1):
+				_check(not (pd["pins"] as Dictionary).has(scs[si]), "PIN_TEMPLATES[%d] stroke passes through a pin at %s" % [ti, str(scs[si])])
+		pboard.load_level(pd)
+		for _ps in range(int(pd["solution_strokes"].size())):
+			pboard.apply_hint(true)
+		_check(pboard.won, "PIN_TEMPLATES[%d] daily must solve end to end" % ti)
+	pboard.free()
+
+	# 2. All 6 HUD/navigation tooltips must translate across all 7 locales and refresh live on locale change.
+	var tip_keys: Array[String] = [
+		"UI_TOOLTIP_GALLERY", "UI_TOOLTIP_HINT", "UI_TOOLTIP_RESET",
+		"UI_TOOLTIP_UNDO", "UI_TOOLTIP_BACK_TITLE", "UI_TOOLTIP_BACK_COLLECTIONS",
+	]
+	for loc: String in ["en", "ro", "de", "fr", "es", "it", "pt"]:
+		TranslationServer.set_locale(loc)
+		for k: String in tip_keys:
+			var val := TranslationServer.translate(k)
+			_check(not val.is_empty() and val != k, "Missing tooltip translation %s for locale %s" % [k, loc])
+	TranslationServer.set_locale("de")
+	_main._refresh_all_locales()
+	_check(_main.play_view._hint_btn.tooltip_text == TranslationServer.translate("UI_TOOLTIP_HINT"), "PlayView hint tooltip must refresh on locale change")
+	_check(_main.play_view._back_btn.tooltip_text == TranslationServer.translate("UI_TOOLTIP_GALLERY"), "PlayView back tooltip must refresh on locale change")
+	_check(_main.collections_view._back_btn.tooltip_text == TranslationServer.translate("UI_TOOLTIP_BACK_TITLE"), "CollectionsView back tooltip must refresh")
+	_check(_main.gallery_view._back_btn.tooltip_text == TranslationServer.translate("UI_TOOLTIP_BACK_COLLECTIONS"), "GalleryView back tooltip must refresh")
+	TranslationServer.set_locale("en")
+	_main._refresh_all_locales()
 	await _wait_frames(1)
 
