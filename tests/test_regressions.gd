@@ -1588,10 +1588,11 @@ func _test_reg_44() -> void:
 	_main.show_play(0)
 	await _wait_frames(2)
 	var pv := _main.play_view
-	var rbtn: Button = pv._reset_btn
+	var rbtn: CraftIconButton = pv._reset_btn
 	_check(rbtn != null and rbtn.is_visible_in_tree(), "Restart button must be visible in PlayView")
 	_check(not rbtn.disabled, "Restart button must stay enabled at full contrast")
-	_check(rbtn.text == TranslationServer.translate("UI_RESTART"), "Restart button must show localized label")
+	_check(rbtn.label_text == TranslationServer.translate("UI_RESTART"), "Restart button must show localized label")
+	_check(rbtn.icon_kind == "reset", "Restart button must render the carved craft reset glyph")
 	_check(rbtn.size.y >= 48.0, "Restart button height must be >= 48px, got %.1f" % rbtn.size.y)
 
 	# Verify zero horizontal/vertical overflow across narrow cover, phone, and tablet landscape viewports
