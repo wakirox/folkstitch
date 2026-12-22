@@ -1033,7 +1033,8 @@ def main() -> None:
         bkeys = {bobbin_key(st["color"], st["len"]) for st in non_knot_sols}
         assert len(bkeys) <= 7, f"Level {lv['id']} exceeds 7 bobbin groups ({len(bkeys)})"
 
-    LEVELS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    from levels_io import write_levels_json
+    write_levels_json(data, LEVELS_PATH)
 
     # Summary printout
     print(f"SUCCESS: Expanded & sorted to {len(data['levels'])} globally unique puzzles!")

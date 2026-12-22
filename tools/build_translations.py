@@ -402,6 +402,7 @@ LVL_I18N = {
 
 def validate_translations(csv_path: str = OUT_CSV, levels_path: str = LEVELS_JSON) -> int:
     import re
+    import sys
 
     fmt_re = re.compile(r"%(?:\d+\$)?[-+#0 ]*(?:\d+)?(?:\.\d+)?[sdifxXo%]")
     with open(levels_path, encoding="utf-8") as f:
@@ -409,29 +410,48 @@ def validate_translations(csv_path: str = OUT_CSV, levels_path: str = LEVELS_JSO
     with open(csv_path, encoding="utf-8", newline="") as f:
         rows = list(csv.reader(f))
 
-    assert rows and rows[0] == ["keys", "en", "ro", "de", "fr", "es", "it", "pt"], "Invalid CSV header"
-    by_key = {}
+    errors: list[str] = []
+    if not rows or rows[0] != ["keys", "en", "ro", "de", "fr", "es", "it", "pt"]:
+        errors.append("Invalid CSV header")
+    by_key: dict[str, list[str]] = {}
     for idx, row in enumerate(rows[1:], start=2):
-        assert len(row) == 8, f"Row {idx} has {len(row)} columns (expected 8)"
+        if len(row) != 8:
+            errors.append(f"Row {idx} has {len(row)} columns (expected 8)")
+            continue
         key = row[0]
-        assert key not in by_key, f"Duplicate translation key: {key}"
+        if key in by_key:
+            errors.append(f"Duplicate translation key: {key}")
+            continue
         by_key[key] = row[1:]
         en_fmts = [m for m in fmt_re.findall(row[1]) if m != "%%"]
         for col_i, cell in enumerate(row[1:]):
-            assert cell.strip(), f"Empty translation cell for {key} col {col_i}"
-            assert "\u2014" not in cell, f"Em-dash found in {key}: {cell}"
-            assert "\\" not in cell, f"Raw backslash found in {key}: {cell}"
+            if not cell.strip():
+                errors.append(f"Empty translation cell for {key} col {col_i}")
+            if "\u2014" in cell:
+                errors.append(f"Em-dash found in {key}: {cell}")
+            if "\\" in cell:
+                errors.append(f"Raw backslash found in {key}: {cell}")
             loc_fmts = [m for m in fmt_re.findall(cell) if m != "%%"]
-            assert loc_fmts == en_fmts, f"Format specifier mismatch in {key} col {col_i}: {loc_fmts} != {en_fmts}"
+            if loc_fmts != en_fmts:
+                errors.append(f"Format specifier mismatch in {key} col {col_i}: {loc_fmts} != {en_fmts}")
 
     for col in levels_data.get("collections", []):
         cid = col["id"]
         for suf in ("NAME", "CRAFT", "TAG"):
-            assert f"COL_{cid}_{suf}" in by_key, f"Missing collection translation COL_{cid}_{suf}"
+            if f"COL_{cid}_{suf}" not in by_key:
+                errors.append(f"Missing collection translation COL_{cid}_{suf}")
     for lvl in levels_data.get("levels", []):
         lid = int(lvl["id"])
-        assert f"LVL_{lid}_LORE" in by_key, f"Missing level lore LVL_{lid}_LORE"
-        assert f"LVL_{lid}_SUB" in by_key, f"Missing level subtitle LVL_{lid}_SUB"
+        if f"LVL_{lid}_LORE" not in by_key:
+            errors.append(f"Missing level lore LVL_{lid}_LORE")
+        if f"LVL_{lid}_SUB" not in by_key:
+            errors.append(f"Missing level subtitle LVL_{lid}_SUB")
+
+    if errors:
+        print(f"FAIL: {len(errors)} translation validation error(s):", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
 
     print(
         f"OK: Validated {len(by_key)} 7-language keys covering {len(levels_data['collections'])} collections "

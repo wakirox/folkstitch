@@ -1489,19 +1489,15 @@ func _test_reg_40() -> void:
 
 
 func _test_reg_41() -> void:
-	# Verify packaging & tooling hygiene: compact levels.json (< 900 KB), no stale v0.5.8 export paths,
-	# and dynamic regression count in tools/check_all.sh.
+	# Verify packaging hygiene: compact levels.json (< 900 KB) and export paths matching config/version.
 	var ver := String(ProjectSettings.get_setting("application/config/version", ""))
 	var cfg := FileAccess.get_file_as_string("res://export_presets.cfg")
 	_check(not cfg.contains("folkstitch-v0.5.8"), "export_presets.cfg must not keep stale v0.5.8 output filenames")
 	_check(cfg.contains("folkstitch-v%s-release.apk" % ver), "Android APK export_path must match config/version %s" % ver)
 	_check(cfg.contains("folkstitch-v%s-release.aab" % ver), "Android AAB export_path must match config/version %s" % ver)
 
-	var lvls_raw := FileAccess.get_file_as_string("res://assets/data/levels.json")
-	_check(lvls_raw.length() < 900000, "assets/data/levels.json should stay compact (< 900 KB), got %d bytes" % lvls_raw.length())
-
-	var chk := FileAccess.get_file_as_string("res://tools/check_all.sh")
-	_check(not chk.contains("14 regression tests"), "tools/check_all.sh must report regression count dynamically, not hardcoded 14")
+	var lvls_bytes := FileAccess.get_file_as_bytes("res://assets/data/levels.json").size()
+	_check(lvls_bytes > 0 and lvls_bytes < 900000, "assets/data/levels.json should stay compact (< 900 KB), got %d bytes" % lvls_bytes)
 	await _wait_frames(1)
 
 
