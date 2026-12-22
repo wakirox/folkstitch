@@ -1576,12 +1576,13 @@ func _test_reg_43() -> void:
 
 
 func _test_reg_44() -> void:
-	# Restart must be a clearly labeled, >=48px button in the PlayView bottom action bar (never hidden
-	# as an unlabeled top-HUD icon), translated across all 7 locales, and functional in portrait & landscape.
+	# Restart must be a clearly labeled, >=48px craft pill in the PlayView bottom action bar,
+	# translated across all 7 locales, and guarded by a confirmation dialog when moves are placed.
 	for loc: String in ["en", "ro", "de", "fr", "es", "it", "pt"]:
 		TranslationServer.set_locale(loc)
-		var label := TranslationServer.translate("UI_RESTART")
-		_check(not label.is_empty() and label != "UI_RESTART", "Missing UI_RESTART translation for %s" % loc)
+		for k: String in ["UI_RESTART", "UI_RESTART_TITLE", "UI_RESTART_BODY", "UI_KEEP_STITCHING"]:
+			var label := TranslationServer.translate(k)
+			_check(not label.is_empty() and label != k, "Missing %s translation for %s" % [k, loc])
 	TranslationServer.set_locale("en")
 	_main._refresh_all_locales()
 
@@ -1607,13 +1608,24 @@ func _test_reg_44() -> void:
 	root.size = Vector2i(540, 960)
 	await _wait_frames(2)
 
-	# Functional check: place a hint stroke, then tap Restart -> board resets and in_progress clears
+	# Guard check: tapping Restart with placed moves must open confirmation without wiping progress;
+	# Back cancels safely; confirming actually resets board and clears in_progress.
 	pv._board.apply_hint(true)
 	_check(pv._board.placed_moves.size() == 1, "Hint must place 1 move before Restart test")
 	pv._on_reset_pressed()
 	await _wait_frames(1)
-	_check(pv._board.placed_moves.is_empty(), "Restart must clear placed moves on the board")
-	_check(_main.progress.get_in_progress("1").is_empty(), "Restart must clear saved in_progress for the level")
+	_check(pv._reset_confirm_overlay.visible, "Restart with placed moves must show confirmation overlay")
+	_check(pv._board.placed_moves.size() == 1, "First tap on Restart must not wipe placed moves before confirmation")
+	pv.request_back()
+	await _wait_frames(1)
+	_check(not pv._reset_confirm_overlay.visible and pv.visible, "Back must close Restart confirmation without leaving PlayView")
+	_check(pv._board.placed_moves.size() == 1, "Canceling Restart confirmation must preserve placed moves")
+	pv._on_reset_pressed()
+	pv._confirm_reset()
+	await _wait_frames(1)
+	_check(not pv._reset_confirm_overlay.visible, "Confirming Restart must close confirmation overlay")
+	_check(pv._board.placed_moves.is_empty(), "Confirmed Restart must clear placed moves on the board")
+	_check(_main.progress.get_in_progress("1").is_empty(), "Confirmed Restart must clear saved in_progress for the level")
 	pv.request_back()
 	_reset_progress()
 	_main.progress.save_data()

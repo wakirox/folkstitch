@@ -817,3 +817,6 @@ UI_TOOLTIP_UNDO,Undo last thread,Anulează ultimul fir,Letzten Faden rückgängi
 UI_TOOLTIP_BACK_TITLE,Back to Title,Înapoi la titlu,Zurück zum Titel,Retour à l'accueil,Volver al inicio,Torna al titolo,Voltar ao início
 UI_TOOLTIP_BACK_COLLECTIONS,World Collections,Colecții din Lume,Weltsammlungen,Collections du Monde,Colecciones del Mundo,Collezioni dal Mondo,Coleções do Mundo
 UI_RESTART,Restart,Reîncepe,Neu starten,Recommencer,Reiniciar,Riavvia,Reiniciar
+UI_RESTART_TITLE,Restart pattern?,Reîncepi modelul?,Muster neu starten?,Recommencer le motif ?,¿Reiniciar el patrón?,Riavviare il motivo?,Reiniciar o padrão?
+UI_RESTART_BODY,This clears all threads you placed on this pattern.,Vei șterge toate firele cusute pe acest model.,Alle gesetzten Fäden auf diesem Muster werden entfernt.,Tous les fils posés sur ce motif seront effacés.,Se borrarán todos los hilos colocados en este patrón.,Tutti i fili posati su questo motivo verranno rimossi.,Todos os fios colocados neste padrão serão removidos.
+UI_KEEP_STITCHING,Keep Stitching,Continuă,Weiternähen,Continuer,Seguir cosiendo,Continua,Continuar

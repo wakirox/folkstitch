@@ -50,6 +50,12 @@ var _win_next_btn: StitchedCtaButton
 var _win_replay_btn: Button
 var _win_gallery_btn: Button
 
+var _reset_confirm_overlay: ColorRect
+var _reset_confirm_title: Label
+var _reset_confirm_body: Label
+var _reset_cancel_btn: Button
+var _reset_ok_btn: StitchedCtaButton
+
 var _is_landscape_layout: bool = false
 
 func setup(progress: ProgressStore, audio: StitchAudio) -> void:
@@ -162,6 +168,7 @@ func _load_level_dict(lvl: Dictionary, allow_resume: bool = true) -> void:
 	_active_level = lvl
 	_last_win_stitches.clear()
 	_hide_victory_overlay()
+	_hide_reset_confirm()
 	_board.setup_services(_audio, _progress.haptics_enabled if _progress != null else true)
 	_board.load_level(lvl)
 	if _audio != null:
@@ -208,6 +215,9 @@ func close_victory_to_gallery() -> void:
 	_emit_gallery()
 
 func request_back() -> void:
+	if _reset_confirm_overlay != null and _reset_confirm_overlay.visible:
+		_hide_reset_confirm()
+		return
 	if _board != null:
 		_board.cancel_pending_effects()
 	_emit_gallery()
@@ -232,6 +242,11 @@ func refresh_locale() -> void:
 		_win_replay_btn.text = tr("UI_REPLAY")
 	if _win_gallery_btn != null:
 		_win_gallery_btn.text = tr("UI_GALLERY")
+	if _reset_confirm_title != null:
+		_reset_confirm_title.text = tr("UI_RESTART_TITLE")
+		_reset_confirm_body.text = tr("UI_RESTART_BODY")
+		_reset_cancel_btn.text = tr("UI_KEEP_STITCHING")
+		_reset_ok_btn.text = tr("UI_RESTART")
 	if not _active_level.is_empty():
 		if _is_daily:
 			_title_lbl.text = "%s · %s" % [tr("UI_DAILY_STAR"), String(_active_level["title"])]
@@ -355,11 +370,23 @@ func _build_ui() -> void:
 	_bobbin_flow.add_theme_constant_override("v_separation", 8)
 	_tray_vbox.add_child(_bobbin_flow)
 
+	# Generous visual & physical separation between frequent bobbin taps and Undo / Restart
+	var dock_sep := MarginContainer.new()
+	dock_sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_sep.add_theme_constant_override("margin_top", 10)
+	dock_sep.add_theme_constant_override("margin_bottom", 4)
+	dock_sep.add_theme_constant_override("margin_left", 24)
+	dock_sep.add_theme_constant_override("margin_right", 24)
+	_tray_vbox.add_child(dock_sep)
+	var trim := StitchTrim.new()
+	trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_sep.add_child(trim)
+
 	# Clear, labeled thumb-zone action bar (Undo + Restart side by side in both Portrait and Landscape)
 	_action_row = HBoxContainer.new()
 	_action_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_action_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_action_row.add_theme_constant_override("separation", 10)
+	_action_row.add_theme_constant_override("separation", 14)
 	_tray_vbox.add_child(_action_row)
 
 	_undo_btn = CraftIconButton.new()
@@ -509,6 +536,78 @@ func _build_victory_overlay() -> void:
 		_emit_gallery()
 	)
 	sec_row.add_child(_win_gallery_btn)
+	_build_reset_confirm_overlay()
+
+func _build_reset_confirm_overlay() -> void:
+	_reset_confirm_overlay = ColorRect.new()
+	_reset_confirm_overlay.color = Color(0.14, 0.08, 0.04, 0.62)
+	_reset_confirm_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_reset_confirm_overlay.visible = false
+	_reset_confirm_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_reset_confirm_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_reset_confirm_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(360, 0)
+	card.add_theme_stylebox_override("panel", CraftStyle.make_panel(CraftStyle.COL_LINEN, CraftStyle.COL_GOLD, 24, 2, 16, 0.30, 24, 22))
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	card.add_child(vb)
+
+	_reset_confirm_title = Label.new()
+	_reset_confirm_title.text = tr("UI_RESTART_TITLE")
+	_reset_confirm_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	CraftStyle.apply_serif(_reset_confirm_title, 26, CraftStyle.COL_INK)
+	vb.add_child(_reset_confirm_title)
+
+	var divider := StitchTrim.new()
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(divider)
+
+	_reset_confirm_body = Label.new()
+	_reset_confirm_body.text = tr("UI_RESTART_BODY")
+	_reset_confirm_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reset_confirm_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reset_confirm_body.custom_minimum_size = Vector2(280, 0)
+	CraftStyle.apply_ui(_reset_confirm_body, 20, CraftStyle.COL_INK_SOFT, true)
+	vb.add_child(_reset_confirm_body)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 12)
+	vb.add_child(btn_row)
+
+	_reset_cancel_btn = Button.new()
+	_reset_cancel_btn.text = tr("UI_KEEP_STITCHING")
+	_reset_cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reset_cancel_btn.custom_minimum_size = Vector2(1, 52)
+	_reset_cancel_btn.clip_text = true
+	_reset_cancel_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	CraftStyle.style_secondary_btn(_reset_cancel_btn, 52, 20, 12)
+	_reset_cancel_btn.pressed.connect(func() -> void:
+		if _audio:
+			_audio.play_ui_tap()
+		_hide_reset_confirm()
+	)
+	btn_row.add_child(_reset_cancel_btn)
+
+	_reset_ok_btn = StitchedCtaButton.new()
+	_reset_ok_btn.text = tr("UI_RESTART")
+	_reset_ok_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reset_ok_btn.custom_minimum_size = Vector2(1, 52)
+	_reset_ok_btn.clip_text = true
+	_reset_ok_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	CraftStyle.style_hero_cta(_reset_ok_btn, 52)
+	_reset_ok_btn.pressed.connect(_confirm_reset)
+	btn_row.add_child(_reset_ok_btn)
+
+func _hide_reset_confirm() -> void:
+	if _reset_confirm_overlay != null:
+		_reset_confirm_overlay.visible = false
 
 func _emit_gallery() -> void:
 	if _is_daily or _active_level.is_empty():
@@ -722,6 +821,15 @@ func _on_stroke_rejected(reason: String) -> void:
 func _on_reset_pressed() -> void:
 	if _audio:
 		_audio.play_ui_tap()
+	if _board == null or _board.placed_moves.is_empty():
+		return
+	if _reset_confirm_overlay != null:
+		_reset_confirm_overlay.visible = true
+
+func _confirm_reset() -> void:
+	if _audio:
+		_audio.play_ui_tap()
+	_hide_reset_confirm()
 	if _progress != null:
 		_progress.clear_in_progress(_progress_key())
 	_load_level_dict(_active_level, false)
