@@ -88,6 +88,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_42_unique_patterns_and_engaging_gold_beads", _test_reg_42)
 	await _run_test("test_reg_43_saved_stitches_ignored_after_pattern_redesign", _test_reg_43)
 	await _run_test("test_reg_44_visible_restart_button_in_play_view", _test_reg_44)
+	await _run_test("test_reg_45_android_monochrome_themed_icon", _test_reg_45)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -1616,4 +1617,35 @@ func _test_reg_44() -> void:
 	pv.request_back()
 	_reset_progress()
 	_main.progress.save_data()
+	await _wait_frames(1)
+
+
+func _test_reg_45() -> void:
+	# Android 13-16+ Material You themed icon compliance: all 3 Android presets must declare
+	# adaptive_monochrome_432x432 pointing to a transparent white silhouette inside the 66/108dp safe zone.
+	var cfg := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var mono_line := 'launcher_icons/adaptive_monochrome_432x432="res://assets/icons/app_icon_mono.png"'
+	_check(cfg.count(mono_line) == 3, "All 3 Android presets must set %s (found %d)" % [mono_line, cfg.count(mono_line)])
+
+	var img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/icons/app_icon_mono.png"))
+	_check(img != null and not img.is_empty(), "app_icon_mono.png must load cleanly")
+	if img != null and not img.is_empty():
+		var w := img.get_width()
+		var h := img.get_height()
+		_check(w >= 432 and h >= 432 and w == h, "Monochrome icon must be square >= 432px, got %dx%d" % [w, h])
+		_check(img.get_pixel(0, 0).a < 0.05, "Monochrome icon background must be transparent")
+		var r_safe_sq := pow(float(w) * 33.0 / 108.0, 2.0)
+		var cx := float(w) * 0.5
+		var cy := float(h) * 0.5
+		var outside := 0
+		var opaque := 0
+		for y in range(0, h, 2):
+			for x in range(0, w, 2):
+				var p := img.get_pixel(x, y)
+				if p.a > 0.1:
+					opaque += 1
+					if pow(float(x) - cx, 2.0) + pow(float(y) - cy, 2.0) > r_safe_sq:
+						outside += 1
+		_check(opaque > 1000, "Monochrome icon must contain visible silhouette pixels")
+		_check(outside == 0, "Monochrome icon must keep 100%% of pixels inside 66/108dp safe circle (found %d outside)" % outside)
 	await _wait_frames(1)
