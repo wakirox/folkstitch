@@ -81,6 +81,8 @@ func _run_suite() -> void:
 	await _run_test("test_reg_35_contrast_beads_and_chalk_dye_dots_mechanics", _test_reg_35)
 	await _run_test("test_reg_36_cards_no_text_overflow_and_glanceable_solved_state", _test_reg_36)
 	await _run_test("test_reg_37_minipreview_variegated_showcase_colors", _test_reg_37)
+	await _run_test("test_reg_38_win_timer_race_and_immediate_persistence", _test_reg_38)
+	await _run_test("test_reg_39_progress_store_compact_and_restore_validation", _test_reg_39)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -1325,4 +1327,80 @@ func _test_reg_37() -> void:
 			saw_y = true
 	_check(saw_t and saw_y, "Portugal showcase #1312 must preserve turquoise (T) and gold (Y) variegated bands")
 	mp.free()
+
+
+func _test_reg_38() -> void:
+	# Winning stroke must persist solved state immediately (zero 0.55s data-loss window)
+	# and leaving PlayView during the 0.55s celebration delay must cancel the victory overlay.
+	_reset_progress()
+	_main.show_play(0)
+	await _wait_frames(2)
+	var b := _main.play_view._board
+	for _s in range(int(b.level["solution_strokes"].size())):
+		var hres := b.apply_hint(true)
+		_check(bool(hres["ok"]), "Hint step must succeed on level 1")
+	_check(b.won, "Board must be won immediately on final stroke")
+	_check(_main.progress.is_solved(1), "Level 1 must be persisted solved immediately before 0.55s delay")
+	_check(not _main.progress.get_saved_stitches(1).is_empty(), "Saved stitches must be persisted immediately on win")
+	_check(_main.progress.get_in_progress("1").is_empty(), "In-progress entry must be cleared on win")
+
+	# Navigate back immediately (during the 0.55s win animation window)
+	_main.play_view.request_back()
+	await _wait_frames(2)
+	_check(not _main.play_view.visible and _main.gallery_view.visible, "Back must reveal GalleryView")
+	await create_timer(0.65).timeout
+	_check(not _main.play_view.is_victory_open(), "Win timer must not open victory overlay after leaving PlayView")
+
+
+func _test_reg_39() -> void:
+	# 1. ProgressStore must write compact JSON (no pretty-print tab bloat) and round-trip cleanly.
+	_reset_progress()
+	_main.progress.complete_level(1, {"0,0": ["R", "R"]}, "1")
+	var raw := FileAccess.get_file_as_string(ProgressStore.SAVE_PATH)
+	_check(not raw.contains("\t") and not raw.contains("\n"), "progress.json must use compact JSON serialization")
+	var reloaded := ProgressStore.new()
+	reloaded.load_data()
+	_check(reloaded.is_solved(1) and reloaded.get_saved_stitches(1).has("0,0"), "Compact progress.json must reload cleanly")
+
+	# 2. restore_in_progress_state must reject rule-violating saves (key/len mismatch, double diagonal, chalk clash).
+	_main.show_play(0)
+	var b := _main.play_view._board
+	var s0: Dictionary = b.level["solution_strokes"][0]
+	var c0: Array = []
+	for p: Vector2i in s0["cells"]:
+		c0.append([p.x, p.y])
+	var bkey := LevelCatalog.bobbin_key(String(s0["color"]), int(s0["len"]))
+	var dup_diag := {"moves": [
+		{"key": bkey, "color": String(s0["color"]), "len": int(s0["len"]), "strokes": [{"axis": String(s0["axis"]), "cells": c0}]},
+		{"key": bkey, "color": String(s0["color"]), "len": int(s0["len"]), "strokes": [{"axis": String(s0["axis"]), "cells": c0}]},
+	]}
+	_check(not b.restore_in_progress_state(dup_diag), "Duplicate diagonal overlap in saved state must be rejected")
+	var bad_len := {"moves": [{"key": bkey, "color": String(s0["color"]), "len": int(s0["len"]), "strokes": [{"axis": String(s0["axis"]), "cells": [c0[0]]}]}]}
+	_check(not b.restore_in_progress_state(bad_len), "Cell count mismatch against move len must be rejected")
+
+	# Chalk color violation on Portugal #1301 using a real bobbin with non-matching dye
+	var pt_lvl := LevelCatalog.get_level_by_id(1301)
+	_main.show_play(int(pt_lvl["global_idx"]))
+	var pb := _main.play_view._board
+	var chalk_cell: Vector2i = pb.level["chalk"].keys()[0]
+	var req_col := String(pb.level["chalk"][chalk_cell])
+	var wrong_grp: Dictionary = {}
+	for g: Dictionary in pb.level["bobbin_groups"]:
+		if LevelCatalog.color_at(String(g["color"]), 0) != req_col:
+			wrong_grp = g
+			break
+	if not wrong_grp.is_empty():
+		var wlen := int(wrong_grp["len"])
+		var wcells: Array = []
+		for _i in range(wlen):
+			wcells.append([chalk_cell.x, chalk_cell.y])
+		var wrong_chalk := {"moves": [{
+			"key": String(wrong_grp["key"]),
+			"color": String(wrong_grp["color"]),
+			"len": wlen,
+			"strokes": [{"axis": "slash", "cells": wcells}],
+		}]}
+		_check(not pb.restore_in_progress_state(wrong_chalk), "Chalk color violation in saved state must be rejected")
+	_reset_progress()
+	await _wait_frames(1)
 

@@ -98,6 +98,10 @@ func cancel_drag() -> void:
 	_sync_process()
 	queue_redraw()
 
+func cancel_pending_effects() -> void:
+	_session_token += 1
+	cancel_drag()
+
 func setup_services(audio: StitchAudio, haptics: bool) -> void:
 	_audio = audio
 	_haptics_enabled = haptics
@@ -174,6 +178,10 @@ func _parse_saved_move(sm: Variant, valid_cells: Dictionary) -> Dictionary:
 	var bkey := String(sm.get("key", ""))
 	if int(remaining.get(bkey, 0)) <= 0:
 		return {}
+	var mcol := String(sm.get("color", ""))
+	var mlen := int(sm.get("len", 0))
+	if mlen <= 0 or LevelCatalog.bobbin_key(mcol, mlen) != bkey:
+		return {}
 	var raw_strokes: Variant = sm.get("strokes", [])
 	if not (raw_strokes is Array) or raw_strokes.is_empty():
 		return {}
@@ -185,7 +193,7 @@ func _parse_saved_move(sm: Variant, valid_cells: Dictionary) -> Dictionary:
 		if ax != "slash" and ax != "bslash" and ax != "knot":
 			return {}
 		var raw_cs: Variant = sst.get("cells", [])
-		if not (raw_cs is Array) or raw_cs.is_empty():
+		if not (raw_cs is Array) or raw_cs.size() != mlen:
 			return {}
 		var cs: Array[Vector2i] = []
 		for pt: Variant in raw_cs:
@@ -196,13 +204,40 @@ func _parse_saved_move(sm: Variant, valid_cells: Dictionary) -> Dictionary:
 				return {}
 			cs.append(cell)
 		strokes.append({"axis": ax, "cells": cs})
-	return {
-		"key": bkey,
-		"color": String(sm.get("color", "R")),
-		"len": int(sm.get("len", 2)),
-		"strokes": strokes,
-		"anim_t": 2.0,
-	}
+	return {"key": bkey, "color": mcol, "len": mlen, "strokes": strokes, "anim_t": 2.0}
+
+func _validate_and_apply_saved_move(parsed: Dictionary, temp_occ: Dictionary) -> bool:
+	var mcol := String(parsed["color"])
+	for st: Dictionary in parsed["strokes"]:
+		var ax := String(st["axis"])
+		var other_ax := "bslash" if ax == "slash" else "slash"
+		var cs: Array = st["cells"]
+		for idx in range(cs.size()):
+			var c: Vector2i = cs[idx]
+			var cell_col := LevelCatalog.color_at(mcol, idx)
+			var entry: Dictionary = temp_occ[c]
+			if ax == "knot":
+				if not _is_knot_cell(c) or entry["slash"] != null or entry["bslash"] != null:
+					return false
+				entry["slash"] = {"color": cell_col}
+				entry["bslash"] = {"color": cell_col}
+				continue
+			var auto_ax := _filigree_auto_axis(c)
+			var req_chalk := _chalk_color(c)
+			if auto_ax == ax or (idx > 0 and idx < cs.size() - 1 and _is_pin(c)):
+				return false
+			if (not req_chalk.is_empty() and cell_col != req_chalk) or entry[ax] != null:
+				return false
+			if auto_ax == other_ax:
+				entry[ax] = {"color": cell_col}
+				entry[other_ax] = {"color": cell_col}
+				continue
+			if entry[other_ax] != null:
+				var same_col: bool = String(entry[other_ax]["color"]) == cell_col
+				if (_is_contrast_bead(c) and same_col) or (not _is_contrast_bead(c) and not same_col and not _is_bead(c)):
+					return false
+			entry[ax] = {"color": cell_col}
+	return true
 
 ## Restores saved mid-puzzle moves cleanly; returns true if at least one move was restored.
 func restore_in_progress_state(state: Dictionary) -> bool:
@@ -216,9 +251,14 @@ func restore_in_progress_state(state: Dictionary) -> bool:
 	remaining.clear()
 	for g: Dictionary in level["bobbin_groups"]:
 		remaining[g["key"]] = int(g["total"])
+	var temp_occ: Dictionary = {}
+	for cell: Vector2i in valid_cells.keys():
+		temp_occ[cell] = {"slash": null, "bslash": null}
+	for clue: Dictionary in level["clue_strokes"]:
+		_apply_stroke_to_occ(temp_occ, String(clue["axis"]), clue["cells"], {"color": clue["color"], "clue": true})
 	for sm: Variant in ser_moves:
 		var parsed := _parse_saved_move(sm, valid_cells)
-		if parsed.is_empty():
+		if parsed.is_empty() or not _validate_and_apply_saved_move(parsed, temp_occ):
 			load_level(level)
 			return false
 		placed_moves.append(parsed)
@@ -374,7 +414,7 @@ func _notification(what: int) -> void:
 		queue_redraw()
 	elif what == NOTIFICATION_VISIBILITY_CHANGED:
 		if not is_visible_in_tree():
-			cancel_drag()
+			cancel_pending_effects()
 		_sync_process()
 
 func _update_layout_metrics() -> void:
@@ -953,34 +993,30 @@ func _commit_move(bkey: String, ev: Dictionary, is_hint: bool = false) -> void:
 	var tok := _session_token
 	var primary_cells: Array = move["strokes"][0]["cells"]
 	for i in range(primary_cells.size()):
-		var step_cells: Array[Vector2i] = []
+		var locked_step_cells: Array[Vector2i] = []
 		for st: Variant in move["strokes"]:
 			if i < st["cells"].size():
-				step_cells.append(st["cells"][i])
-		var any_lock := false
-		for sc in step_cells:
-			var e: Dictionary = occ[sc]
-			if e["slash"] != null and e["bslash"] != null:
-				any_lock = true
+				var sc: Vector2i = st["cells"][i]
+				var e: Dictionary = occ[sc]
+				if e["slash"] != null and e["bslash"] != null:
+					locked_step_cells.append(sc)
+		var any_lock := not locked_step_cells.is_empty()
 		var delay := float(i) * 0.038
 		var chain_idx := lock_chain
 		if any_lock:
 			lock_chain += 1
 		get_tree().create_timer(delay).timeout.connect(func() -> void:
-			if not is_inside_tree() or _session_token != tok:
+			if not is_inside_tree() or not is_visible_in_tree() or _session_token != tok:
 				return
 			if any_lock:
 				if _audio:
 					_audio.play_cross_pop(chain_idx)
 				if _haptics_enabled:
 					Input.vibrate_handheld(12)
-				for sc in step_cells:
-					var e2: Dictionary = occ[sc]
-					if e2["slash"] != null and e2["bslash"] != null:
-						_spawn_sparkles(sc)
-			else:
-				if _audio:
-					_audio.play_zip(i)
+				for sc in locked_step_cells:
+					_spawn_sparkles(sc)
+			elif _audio:
+				_audio.play_zip(i)
 		)
 
 	var locked_total := count_locked_x()
@@ -993,7 +1029,7 @@ func _commit_move(bkey: String, ev: Dictionary, is_hint: bool = false) -> void:
 	if won:
 		var lvl_id := int(level["id"])
 		get_tree().create_timer(0.55).timeout.connect(func() -> void:
-			if not is_inside_tree() or _session_token != tok:
+			if not is_inside_tree() or not is_visible_in_tree() or _session_token != tok:
 				return
 			if _audio:
 				_audio.play_win()
