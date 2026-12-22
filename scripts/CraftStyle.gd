@@ -151,7 +151,7 @@ static func style_hero_cta(btn: Button, height: int = 60) -> void:
 	btn.add_theme_stylebox_override("disabled", make_panel(Color("#7D6B59"), Color("#A7957E"), 20, 2, 0, 0.0, 24, 12))
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
-static func style_secondary_btn(btn: Button, height: int = 48, font_px: int = 16) -> void:
+static func style_secondary_btn(btn: Button, height: int = 48, font_px: int = 16, pad_x: int = 18) -> void:
 	btn.custom_minimum_size.y = height
 	btn.add_theme_font_override("font", font_ui_bold())
 	btn.add_theme_font_size_override("font_size", font_px)
@@ -159,10 +159,10 @@ static func style_secondary_btn(btn: Button, height: int = 48, font_px: int = 16
 	btn.add_theme_color_override("font_hover_color", COL_INK)
 	btn.add_theme_color_override("font_pressed_color", COL_INK)
 	btn.add_theme_color_override("font_disabled_color", Color("#9B8974"))
-	btn.add_theme_stylebox_override("normal", make_panel(Color("#F6EBD6"), Color("#C8A776"), 16, 2, 0, 0.0, 18, 8))
-	btn.add_theme_stylebox_override("hover", make_panel(Color("#FCF5E6"), COL_GOLD, 16, 2, 0, 0.0, 18, 8))
-	btn.add_theme_stylebox_override("pressed", make_panel(COL_MAPLE_DARK, COL_WALNUT, 16, 2, 0, 0.0, 18, 8))
-	btn.add_theme_stylebox_override("disabled", make_panel(Color("#E6D7BC"), Color(COL_WALNUT, 0.24), 16, 1, 0, 0.0, 18, 8))
+	btn.add_theme_stylebox_override("normal", make_panel(Color("#F6EBD6"), Color("#C8A776"), 16, 2, 0, 0.0, pad_x, 8))
+	btn.add_theme_stylebox_override("hover", make_panel(Color("#FCF5E6"), COL_GOLD, 16, 2, 0, 0.0, pad_x, 8))
+	btn.add_theme_stylebox_override("pressed", make_panel(COL_MAPLE_DARK, COL_WALNUT, 16, 2, 0, 0.0, pad_x, 8))
+	btn.add_theme_stylebox_override("disabled", make_panel(Color("#E6D7BC"), Color(COL_WALNUT, 0.24), 16, 1, 0, 0.0, pad_x, 8))
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 static func style_card_surface(panel: PanelContainer, radius: int = 22, pad: int = 16) -> void:

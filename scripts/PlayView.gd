@@ -25,10 +25,10 @@ var _tip_ok_btn: Button
 var _active_tip_key: String = ""
 var _back_btn: CraftIconButton
 var _hint_btn: CraftIconButton
-var _reset_btn: CraftIconButton
+var _reset_btn: Button
 var _settings_btn: CraftIconButton
-var _undo_icon_btn: CraftIconButton
-var _undo_wide_btn: Button
+var _undo_btn: Button
+var _reset_pulse_tween: Tween = null
 
 var _play_split: BoxContainer
 var _board: HoopBoard
@@ -36,7 +36,7 @@ var _tray_card: PanelContainer
 var _bobbin_flow: HFlowContainer
 var _bobbin_btns: Dictionary = {}
 var _tray_vbox: VBoxContainer
-var _dock_row: HBoxContainer
+var _action_row: HBoxContainer
 
 var _win_overlay: ColorRect
 var _win_kicker_lbl: Label
@@ -219,9 +219,10 @@ func refresh_locale() -> void:
 	if _hint_btn != null:
 		_hint_btn.tooltip_text = tr("UI_TOOLTIP_HINT")
 	if _reset_btn != null:
+		_reset_btn.text = tr("UI_RESTART")
 		_reset_btn.tooltip_text = tr("UI_TOOLTIP_RESET")
-	if _undo_icon_btn != null:
-		_undo_icon_btn.tooltip_text = tr("UI_TOOLTIP_UNDO")
+	if _undo_btn != null:
+		_undo_btn.tooltip_text = tr("UI_TOOLTIP_UNDO")
 	if _settings_btn != null:
 		_settings_btn.configure("settings", 50, tr("UI_SETTINGS"))
 	if _tip_ok_btn != null:
@@ -297,17 +298,6 @@ func _build_ui() -> void:
 	_hint_btn.pressed.connect(_on_hint_pressed)
 	hud.add_child(_hint_btn)
 
-	_reset_btn = CraftIconButton.new()
-	_reset_btn.configure("reset", 50, tr("UI_TOOLTIP_RESET"))
-	_reset_btn.pressed.connect(func() -> void:
-		if _audio:
-			_audio.play_ui_tap()
-		if _progress != null:
-			_progress.clear_in_progress(_progress_key())
-		_load_level_dict(_active_level, false)
-	)
-	hud.add_child(_reset_btn)
-
 	_settings_btn = CraftIconButton.new()
 	_settings_btn.configure("settings", 50, tr("UI_SETTINGS"))
 	_settings_btn.pressed.connect(func() -> void: settings_requested.emit())
@@ -359,30 +349,41 @@ func _build_ui() -> void:
 	_tray_vbox.add_theme_constant_override("separation", 8)
 	_tray_card.add_child(_tray_vbox)
 
-	_dock_row = HBoxContainer.new()
-	_dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_dock_row.add_theme_constant_override("separation", 8)
-	_tray_vbox.add_child(_dock_row)
-
 	_bobbin_flow = HFlowContainer.new()
 	_bobbin_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bobbin_flow.alignment = FlowContainer.ALIGNMENT_CENTER
 	_bobbin_flow.add_theme_constant_override("h_separation", 8)
 	_bobbin_flow.add_theme_constant_override("v_separation", 8)
-	_dock_row.add_child(_bobbin_flow)
+	_tray_vbox.add_child(_bobbin_flow)
 
-	_undo_icon_btn = CraftIconButton.new()
-	_undo_icon_btn.configure("undo", 52, tr("UI_TOOLTIP_UNDO"))
-	_undo_icon_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_undo_icon_btn.pressed.connect(_on_undo_pressed)
-	_dock_row.add_child(_undo_icon_btn)
+	# Clear, labeled thumb-zone action bar (Undo + Restart side by side in both Portrait and Landscape)
+	_action_row = HBoxContainer.new()
+	_action_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_action_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_action_row.add_theme_constant_override("separation", 10)
+	_tray_vbox.add_child(_action_row)
 
-	_undo_wide_btn = Button.new()
-	_undo_wide_btn.text = "Undo Thread"
-	_undo_wide_btn.visible = false
-	CraftStyle.style_secondary_btn(_undo_wide_btn, 50, 20)
-	_undo_wide_btn.pressed.connect(_on_undo_pressed)
-	_tray_vbox.add_child(_undo_wide_btn)
+	_undo_btn = Button.new()
+	_undo_btn.text = tr("UI_UNDO")
+	_undo_btn.tooltip_text = tr("UI_TOOLTIP_UNDO")
+	_undo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_undo_btn.custom_minimum_size = Vector2(1, 50)
+	_undo_btn.clip_text = true
+	_undo_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	CraftStyle.style_secondary_btn(_undo_btn, 50, 20, 10)
+	_undo_btn.pressed.connect(_on_undo_pressed)
+	_action_row.add_child(_undo_btn)
+
+	_reset_btn = Button.new()
+	_reset_btn.text = tr("UI_RESTART")
+	_reset_btn.tooltip_text = tr("UI_TOOLTIP_RESET")
+	_reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reset_btn.custom_minimum_size = Vector2(1, 50)
+	_reset_btn.clip_text = true
+	_reset_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	CraftStyle.style_secondary_btn(_reset_btn, 50, 20, 10)
+	_reset_btn.pressed.connect(_on_reset_pressed)
+	_action_row.add_child(_reset_btn)
 
 	# --- FLOATING FIRST-TIME MECHANIC TIP RIBBON (overlays below HUD so the hoop NEVER shifts!) ---
 	_tip_banner = PanelContainer.new()
@@ -585,15 +586,13 @@ func _rebuild_bobbins(force_recreate: bool = false) -> void:
 			var b: BobbinButton = _bobbin_btns[bkey]
 			b.configure(bkey, String(g["color"]), int(g["len"]), left, _board.selected_key == bkey)
 	var can_u := _board.can_undo()
-	_undo_icon_btn.disabled = not can_u
-	_undo_icon_btn.set_badge("1" if can_u else "")
-	_undo_wide_btn.disabled = not can_u
+	_undo_btn.disabled = not can_u
 	if can_u:
-		_undo_wide_btn.text = tr("UI_UNDO_ARMED")
+		_undo_btn.text = tr("UI_UNDO_ARMED")
 	elif _board.placed_moves.is_empty():
-		_undo_wide_btn.text = tr("UI_UNDO")
+		_undo_btn.text = tr("UI_UNDO")
 	else:
-		_undo_wide_btn.text = tr("UI_UNDO_USED")
+		_undo_btn.text = tr("UI_UNDO_USED")
 	if _hint_btn != null:
 		_hint_btn.set_badge(str(_board.hints_remaining))
 		_hint_btn.disabled = _board.won or _board.hints_remaining <= 0
@@ -729,8 +728,32 @@ func _on_stroke_unpicked(_bkey: String, total_locked: int, total_cells: int) -> 
 
 func _on_stroke_rejected(reason: String) -> void:
 	_set_status(reason, CraftStyle.COL_BAD)
-	if reason == tr("UI_ERR_UNDO_LIMIT") and _reset_btn != null:
-		_reset_btn.pulse_attention()
+	if reason == tr("UI_ERR_UNDO_LIMIT"):
+		_pulse_reset_attention()
+
+func _pulse_reset_attention() -> void:
+	if _reset_btn == null or not is_inside_tree():
+		return
+	if _reset_pulse_tween != null and _reset_pulse_tween.is_valid():
+		_reset_pulse_tween.kill()
+	_reset_btn.modulate = Color.WHITE
+	_reset_pulse_tween = create_tween()
+	var glow := Color(1.06, 0.96, 0.74, 1.0)
+	for _i in range(2):
+		_reset_pulse_tween.tween_property(_reset_btn, "modulate", glow, 0.20).set_trans(Tween.TRANS_SINE)
+		_reset_pulse_tween.tween_property(_reset_btn, "modulate", Color.WHITE, 0.26).set_trans(Tween.TRANS_SINE)
+
+func _exit_tree() -> void:
+	if _reset_pulse_tween != null and _reset_pulse_tween.is_valid():
+		_reset_pulse_tween.kill()
+	_reset_pulse_tween = null
+
+func _on_reset_pressed() -> void:
+	if _audio:
+		_audio.play_ui_tap()
+	if _progress != null:
+		_progress.clear_in_progress(_progress_key())
+	_load_level_dict(_active_level, false)
 
 func _refresh_victory_text() -> void:
 	if _active_level.is_empty():
@@ -806,12 +829,8 @@ func _update_orientation_layout() -> void:
 		_tray_card.custom_minimum_size = Vector2(368, 0)
 		_tray_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		CraftStyle.style_card_surface(_tray_card, 22, 14)
-		_undo_icon_btn.visible = false
-		_undo_wide_btn.visible = true
 	else:
 		_tray_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_tray_card.custom_minimum_size = Vector2(0, 0)
 		_tray_card.size_flags_vertical = Control.SIZE_SHRINK_END
 		_tray_card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		_undo_icon_btn.visible = true
-		_undo_wide_btn.visible = false
