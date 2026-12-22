@@ -5,11 +5,13 @@ extends Button
 ## and crisp needlecraft-inspired glyphs ("back", "hint", "reset", "undo", "settings").
 
 var icon_kind: String = "back"
+var label_text: String = ""
 var badge_text: String = ""
 var _hovered: bool = false
 var _pressed_down: bool = false
 var _attention_glow: float = 0.0
 var _attention_tween: Tween = null
+var _pill_sb: StyleBoxFlat = null
 
 func pulse_attention() -> void:
 	if _attention_tween != null and _attention_tween.is_valid():
@@ -36,17 +38,38 @@ func set_badge(txt: String) -> void:
 
 func configure(kind: String, diameter: int = 50, tip: String = "") -> void:
 	icon_kind = kind
+	label_text = ""
 	text = ""
 	tooltip_text = tip
 	custom_minimum_size = Vector2(diameter, diameter)
 	flat = true
 	focus_mode = Control.FOCUS_NONE
+	_connect_signals()
+	queue_redraw()
+
+## Pill variant pairing the carved maple running-stitch frame and needlecraft glyph with a crisp label.
+func configure_pill(kind: String, lbl: String, height: int = 50, tip: String = "") -> void:
+	icon_kind = kind
+	label_text = lbl
+	text = ""
+	tooltip_text = tip
+	custom_minimum_size = Vector2(1, height)
+	flat = true
+	focus_mode = Control.FOCUS_NONE
+	_connect_signals()
+	queue_redraw()
+
+func set_label(lbl: String) -> void:
+	if label_text != lbl:
+		label_text = lbl
+		queue_redraw()
+
+func _connect_signals() -> void:
 	if not mouse_entered.is_connected(_on_enter):
 		mouse_entered.connect(_on_enter)
 		mouse_exited.connect(_on_exit)
 		button_down.connect(_on_down)
 		button_up.connect(_on_up)
-	queue_redraw()
 
 func _on_enter() -> void:
 	_hovered = true
@@ -65,6 +88,9 @@ func _on_up() -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if not label_text.is_empty():
+		_draw_pill()
+		return
 	var c := size * 0.5
 	var r := minf(size.x, size.y) * 0.5 - 3.0
 	var y_off := 1.5 if _pressed_down else 0.0
@@ -104,17 +130,98 @@ func _draw() -> void:
 	_draw_glyph(center, s, ink, w, true)
 
 	# Optional corner counter badge (e.g. "3" helps left, "1" undo ready)
-	if not badge_text.is_empty():
-		var br := 10.5
-		var bc := Vector2(size.x - br - 1.0, br + 1.0 + y_off * 0.5)
-		var bg_col := CraftStyle.COL_WALNUT_DARK if disabled else CraftStyle.COL_CRIMSON
-		draw_circle(bc + Vector2(0.5, 1.2), br, Color(0.16, 0.08, 0.03, 0.28))
-		draw_circle(bc, br, Color(bg_col, 0.76 if disabled else 1.0))
-		draw_arc(bc, br, 0.0, TAU, 18, Color("#FFF7E8", 0.92), 1.4, true)
-		var fnt := CraftStyle.font_ui_bold()
-		var fsz := 13
-		var tw := fnt.get_string_size(badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-		draw_string(fnt, bc + Vector2(-tw * 0.5, fsz * 0.36), badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, CraftStyle.COL_INK_LIGHT)
+	_draw_badge(y_off)
+
+func _draw_badge(y_off: float) -> void:
+	if badge_text.is_empty():
+		return
+	var br := 10.5
+	var bc := Vector2(size.x - br - 1.0, br + 1.0 + y_off * 0.5)
+	var bg_col := CraftStyle.COL_WALNUT_DARK if disabled else CraftStyle.COL_CRIMSON
+	draw_circle(bc + Vector2(0.5, 1.2), br, Color(0.16, 0.08, 0.03, 0.28))
+	draw_circle(bc, br, Color(bg_col, 0.76 if disabled else 1.0))
+	draw_arc(bc, br, 0.0, TAU, 18, Color("#FFF7E8", 0.92), 1.4, true)
+	var fnt := CraftStyle.font_ui_bold()
+	var fsz := 13
+	var tw := fnt.get_string_size(badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+	draw_string(fnt, bc + Vector2(-tw * 0.5, fsz * 0.36), badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, CraftStyle.COL_INK_LIGHT)
+
+func _draw_pill() -> void:
+	if _pill_sb == null:
+		_pill_sb = StyleBoxFlat.new()
+	var y_off := 1.5 if _pressed_down else 0.0
+	var alpha := 0.48 if disabled else 1.0
+	var pad := 3.0
+	var rect := Rect2(Vector2(pad, pad + y_off), size - Vector2(pad * 2.0, pad * 2.0 + y_off * 0.5))
+	var rad := int(rect.size.y * 0.5)
+
+	# Attention aura (same golden glow as circular CraftIconButton)
+	if _attention_glow > 0.01 and not disabled:
+		_pill_sb.bg_color = Color(CraftStyle.COL_GOLD_LIGHT, 0.48 * _attention_glow)
+		_pill_sb.set_border_width_all(0)
+		_pill_sb.set_corner_radius_all(rad + 3)
+		_pill_sb.shadow_size = 0
+		draw_style_box(_pill_sb, rect.grow(3.0 * _attention_glow))
+
+	# Carved maple rim + warm ivory-maple face (matching circular CraftIconButton)
+	var rim_col := CraftStyle.COL_GOLD if (_hovered and not disabled) else Color("#C3A170")
+	if _attention_glow > 0.01 and not disabled:
+		rim_col = rim_col.lerp(CraftStyle.COL_GOLD, _attention_glow)
+	var face_col := Color("#FCF5E6") if (_hovered and not disabled) else Color("#F6EBD6")
+	if _pressed_down and not disabled:
+		face_col = Color("#EBDAC0")
+	_pill_sb.bg_color = Color(face_col, alpha)
+	_pill_sb.border_color = Color(rim_col, alpha)
+	_pill_sb.set_border_width_all(2)
+	_pill_sb.set_corner_radius_all(rad)
+	_pill_sb.shadow_color = Color(0.18, 0.10, 0.04, 0.14 * alpha)
+	_pill_sb.shadow_size = 0 if _pressed_down else 3
+	_pill_sb.shadow_offset = Vector2(0.0, 2.0)
+	draw_style_box(_pill_sb, rect)
+
+	# Delicate top ivory highlight + inset dashed running-stitch trim (matching CraftIconButton & StitchedCtaButton)
+	var ir := rect.grow(-4.8)
+	var cap_r := ir.size.y * 0.5
+	var x0 := ir.position.x + cap_r
+	var x1 := ir.end.x - cap_r
+	if x1 > x0:
+		draw_line(
+			Vector2(x0, rect.position.y + 2.5),
+			Vector2(x1, rect.position.y + 2.5),
+			Color(1.0, 0.99, 0.95, 0.72 * alpha), 1.4, true
+		)
+		var sc := Color(CraftStyle.COL_WALNUT, 0.30 * alpha)
+		draw_dashed_line(Vector2(x0, ir.position.y), Vector2(x1, ir.position.y), sc, 1.25, 4.5)
+		draw_dashed_line(Vector2(x0, ir.end.y), Vector2(x1, ir.end.y), sc, 1.25, 4.5)
+		var lc := Vector2(x0, ir.position.y + cap_r)
+		var rc := Vector2(x1, ir.position.y + cap_r)
+		for seg_i in range(4):
+			var da0 := PI * 0.5 + (PI * float(seg_i) / 4.0) + 0.10
+			var da1 := PI * 0.5 + (PI * (float(seg_i) + 0.56) / 4.0)
+			draw_arc(lc, cap_r, da0, da1, 5, sc, 1.25, true)
+			draw_arc(rc, cap_r, da0 - PI, da1 - PI, 5, sc, 1.25, true)
+
+	# Centered [needlecraft glyph + crisp bold label]
+	var fnt := CraftStyle.font_ui_bold()
+	var fsz := 20
+	var s := minf(rect.size.y * 0.22, 9.8)
+	var glyph_w := s * 2.1
+	var gap := 8.0
+	var max_tw := maxf(32.0, rect.size.x - glyph_w - gap - 28.0)
+	var tw := fnt.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+	while tw > max_tw and fsz > 15:
+		fsz -= 1
+		tw = fnt.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+	var total_w := glyph_w + gap + tw
+	var start_x := rect.position.x + (rect.size.x - total_w) * 0.5
+	var mid_y := rect.position.y + rect.size.y * 0.5
+	var ink := Color(CraftStyle.COL_INK, alpha)
+	var hi := Color(1.0, 0.98, 0.92, 0.65 * alpha)
+	var gc := Vector2(start_x + glyph_w * 0.5, mid_y)
+	_draw_glyph(gc + Vector2(0.0, 1.0), s, hi, 2.5, false)
+	_draw_glyph(gc, s, ink, 2.5, true)
+	draw_string(fnt, Vector2(start_x + glyph_w + gap, mid_y + fsz * 0.35), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, ink)
+	_draw_badge(y_off)
 
 func _draw_glyph(c: Vector2, s: float, col: Color, w: float, with_holes: bool) -> void:
 	match icon_kind:

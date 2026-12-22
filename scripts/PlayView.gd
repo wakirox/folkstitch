@@ -25,10 +25,9 @@ var _tip_ok_btn: Button
 var _active_tip_key: String = ""
 var _back_btn: CraftIconButton
 var _hint_btn: CraftIconButton
-var _reset_btn: Button
+var _reset_btn: CraftIconButton
 var _settings_btn: CraftIconButton
-var _undo_btn: Button
-var _reset_pulse_tween: Tween = null
+var _undo_btn: CraftIconButton
 
 var _play_split: BoxContainer
 var _board: HoopBoard
@@ -219,7 +218,7 @@ func refresh_locale() -> void:
 	if _hint_btn != null:
 		_hint_btn.tooltip_text = tr("UI_TOOLTIP_HINT")
 	if _reset_btn != null:
-		_reset_btn.text = tr("UI_RESTART")
+		_reset_btn.set_label(tr("UI_RESTART"))
 		_reset_btn.tooltip_text = tr("UI_TOOLTIP_RESET")
 	if _undo_btn != null:
 		_undo_btn.tooltip_text = tr("UI_TOOLTIP_UNDO")
@@ -363,25 +362,15 @@ func _build_ui() -> void:
 	_action_row.add_theme_constant_override("separation", 10)
 	_tray_vbox.add_child(_action_row)
 
-	_undo_btn = Button.new()
-	_undo_btn.text = tr("UI_UNDO")
-	_undo_btn.tooltip_text = tr("UI_TOOLTIP_UNDO")
+	_undo_btn = CraftIconButton.new()
+	_undo_btn.configure_pill("undo", tr("UI_UNDO"), 52, tr("UI_TOOLTIP_UNDO"))
 	_undo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_undo_btn.custom_minimum_size = Vector2(1, 50)
-	_undo_btn.clip_text = true
-	_undo_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	CraftStyle.style_secondary_btn(_undo_btn, 50, 20, 10)
 	_undo_btn.pressed.connect(_on_undo_pressed)
 	_action_row.add_child(_undo_btn)
 
-	_reset_btn = Button.new()
-	_reset_btn.text = tr("UI_RESTART")
-	_reset_btn.tooltip_text = tr("UI_TOOLTIP_RESET")
+	_reset_btn = CraftIconButton.new()
+	_reset_btn.configure_pill("reset", tr("UI_RESTART"), 52, tr("UI_TOOLTIP_RESET"))
 	_reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_reset_btn.custom_minimum_size = Vector2(1, 50)
-	_reset_btn.clip_text = true
-	_reset_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	CraftStyle.style_secondary_btn(_reset_btn, 50, 20, 10)
 	_reset_btn.pressed.connect(_on_reset_pressed)
 	_action_row.add_child(_reset_btn)
 
@@ -587,12 +576,11 @@ func _rebuild_bobbins(force_recreate: bool = false) -> void:
 			b.configure(bkey, String(g["color"]), int(g["len"]), left, _board.selected_key == bkey)
 	var can_u := _board.can_undo()
 	_undo_btn.disabled = not can_u
-	if can_u:
-		_undo_btn.text = tr("UI_UNDO_ARMED")
-	elif _board.placed_moves.is_empty():
-		_undo_btn.text = tr("UI_UNDO")
+	_undo_btn.set_badge("1" if can_u else "")
+	if can_u or _board.placed_moves.is_empty():
+		_undo_btn.set_label(tr("UI_UNDO"))
 	else:
-		_undo_btn.text = tr("UI_UNDO_USED")
+		_undo_btn.set_label(tr("UI_UNDO_USED"))
 	if _hint_btn != null:
 		_hint_btn.set_badge(str(_board.hints_remaining))
 		_hint_btn.disabled = _board.won or _board.hints_remaining <= 0
@@ -728,25 +716,8 @@ func _on_stroke_unpicked(_bkey: String, total_locked: int, total_cells: int) -> 
 
 func _on_stroke_rejected(reason: String) -> void:
 	_set_status(reason, CraftStyle.COL_BAD)
-	if reason == tr("UI_ERR_UNDO_LIMIT"):
-		_pulse_reset_attention()
-
-func _pulse_reset_attention() -> void:
-	if _reset_btn == null or not is_inside_tree():
-		return
-	if _reset_pulse_tween != null and _reset_pulse_tween.is_valid():
-		_reset_pulse_tween.kill()
-	_reset_btn.modulate = Color.WHITE
-	_reset_pulse_tween = create_tween()
-	var glow := Color(1.06, 0.96, 0.74, 1.0)
-	for _i in range(2):
-		_reset_pulse_tween.tween_property(_reset_btn, "modulate", glow, 0.20).set_trans(Tween.TRANS_SINE)
-		_reset_pulse_tween.tween_property(_reset_btn, "modulate", Color.WHITE, 0.26).set_trans(Tween.TRANS_SINE)
-
-func _exit_tree() -> void:
-	if _reset_pulse_tween != null and _reset_pulse_tween.is_valid():
-		_reset_pulse_tween.kill()
-	_reset_pulse_tween = null
+	if reason == tr("UI_ERR_UNDO_LIMIT") and _reset_btn != null:
+		_reset_btn.pulse_attention()
 
 func _on_reset_pressed() -> void:
 	if _audio:
