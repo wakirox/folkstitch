@@ -87,6 +87,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_41_packaging_and_export_version_hygiene", _test_reg_41)
 	await _run_test("test_reg_42_unique_patterns_and_engaging_gold_beads", _test_reg_42)
 	await _run_test("test_reg_43_saved_stitches_ignored_after_pattern_redesign", _test_reg_43)
+	await _run_test("test_reg_44_visible_restart_button_in_play_view", _test_reg_44)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -1568,6 +1569,50 @@ func _test_reg_43() -> void:
 	reloaded.load_data()
 	_check(not reloaded.get_saved_stitches(1, lvl).is_empty(), "Fingerprinted stitches must survive a save/load round-trip")
 	_main.play_view.request_back()
+	_reset_progress()
+	_main.progress.save_data()
+	await _wait_frames(1)
+
+
+func _test_reg_44() -> void:
+	# Restart must be a clearly labeled, >=48px button in the PlayView bottom action bar (never hidden
+	# as an unlabeled top-HUD icon), translated across all 7 locales, and functional in portrait & landscape.
+	for loc: String in ["en", "ro", "de", "fr", "es", "it", "pt"]:
+		TranslationServer.set_locale(loc)
+		var label := TranslationServer.translate("UI_RESTART")
+		_check(not label.is_empty() and label != "UI_RESTART", "Missing UI_RESTART translation for %s" % loc)
+	TranslationServer.set_locale("en")
+	_main._refresh_all_locales()
+
+	_reset_progress()
+	_main.show_play(0)
+	await _wait_frames(2)
+	var pv := _main.play_view
+	var rbtn: Button = pv._reset_btn
+	_check(rbtn != null and rbtn.is_visible_in_tree(), "Restart button must be visible in PlayView")
+	_check(not rbtn.disabled, "Restart button must stay enabled at full contrast")
+	_check(rbtn.text == TranslationServer.translate("UI_RESTART"), "Restart button must show localized label")
+	_check(rbtn.size.y >= 48.0, "Restart button height must be >= 48px, got %.1f" % rbtn.size.y)
+
+	# Verify zero horizontal/vertical overflow across narrow cover, phone, and tablet landscape viewports
+	for sz: Vector2i in [Vector2i(320, 800), Vector2i(360, 640), Vector2i(540, 960), Vector2i(1024, 768)]:
+		root.size = sz
+		await _wait_frames(3)
+		var vp := pv.get_viewport_rect().size
+		var rrect := rbtn.get_global_rect()
+		_check(rrect.position.x >= 0.0 and rrect.end.x <= vp.x + 1.0, "Restart button overflows X on %s (vp=%s): %s" % [str(sz), str(vp), str(rrect)])
+		_check(rrect.position.y >= 0.0 and rrect.end.y <= vp.y + 1.0, "Restart button overflows Y on %s (vp=%s): %s" % [str(sz), str(vp), str(rrect)])
+	root.size = Vector2i(540, 960)
+	await _wait_frames(2)
+
+	# Functional check: place a hint stroke, then tap Restart -> board resets and in_progress clears
+	pv._board.apply_hint(true)
+	_check(pv._board.placed_moves.size() == 1, "Hint must place 1 move before Restart test")
+	pv._on_reset_pressed()
+	await _wait_frames(1)
+	_check(pv._board.placed_moves.is_empty(), "Restart must clear placed moves on the board")
+	_check(_main.progress.get_in_progress("1").is_empty(), "Restart must clear saved in_progress for the level")
+	pv.request_back()
 	_reset_progress()
 	_main.progress.save_data()
 	await _wait_frames(1)
