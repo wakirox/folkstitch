@@ -315,7 +315,7 @@ func _make_level_card(global_idx: int, lvl: Dictionary) -> Button:
 
 	var prev := MiniPreview.new()
 	prev.custom_minimum_size = Vector2(108, 108)
-	var saved_st := _progress.get_saved_stitches(lid) if solved else {}
+	var saved_st := _progress.get_saved_stitches(lid, lvl) if solved else {}
 	var in_prog := {} if solved else _progress.get_in_progress(str(lid))
 	prev.configure(lvl, solved, true, false, saved_st, in_prog, false)
 	prev_center.add_child(prev)

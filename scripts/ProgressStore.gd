@@ -14,6 +14,7 @@ var solved_ids: Dictionary = {}            # String(level_id) -> true
 var solved_dailies: Dictionary = {}        # "YYYY-MM-DD" -> true
 var saved_stitches: Dictionary = {}        # String(level_id) -> { "u,v": [slash_col, bslash_col] }
 var saved_daily_stitches: Dictionary = {}  # "YYYY-MM-DD" -> { "u,v": [slash_col, bslash_col] }
+var stitch_fps: Dictionary = {}            # "L<level_id>" / "D<YYYY-MM-DD>" -> LevelCatalog.level_fingerprint() at save time
 var in_progress: Dictionary = {}           # progress_key -> { moves, hints_remaining, undo_available }
 var seen_tips: Dictionary = {}             # tip_key -> true
 var music_enabled: bool = true
@@ -40,6 +41,7 @@ func _try_load_file(path: String) -> bool:
 	saved_stitches = d.get("saved_stitches", {}) if d.get("saved_stitches") is Dictionary else {}
 	saved_daily_stitches = d.get("saved_daily_stitches", {}) if d.get("saved_daily_stitches") is Dictionary else {}
 	in_progress = d.get("in_progress", {}) if d.get("in_progress") is Dictionary else {}
+	stitch_fps = d.get("stitch_fps", {}) if d.get("stitch_fps") is Dictionary else {}
 	seen_tips = d.get("seen_tips", {}) if d.get("seen_tips") is Dictionary else {}
 	music_enabled = bool(d.get("music_enabled", true))
 	sound_enabled = bool(d.get("sound_enabled", true))
@@ -62,7 +64,8 @@ func _load_in_progress_file() -> void:
 	if json.parse(raw) == OK and json.data is Dictionary:
 		in_progress = json.data
 
-func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, keep_bak: bool) -> void:
+## Writes payload to tmp_path then renames over path. When bak_path is non-empty, the previous file is copied there first.
+func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, bak_path: String = "") -> void:
 	var json_str := JSON.stringify(payload)
 	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
@@ -73,8 +76,8 @@ func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, kee
 
 	var tmp_abs := ProjectSettings.globalize_path(tmp_path)
 	var save_abs := ProjectSettings.globalize_path(path)
-	if keep_bak and FileAccess.file_exists(path):
-		DirAccess.copy_absolute(save_abs, ProjectSettings.globalize_path(SAVE_BAK_PATH))
+	if not bak_path.is_empty() and FileAccess.file_exists(path):
+		DirAccess.copy_absolute(save_abs, ProjectSettings.globalize_path(bak_path))
 	if DirAccess.rename_absolute(tmp_abs, save_abs) != OK:
 		var direct := FileAccess.open(path, FileAccess.WRITE)
 		if direct != null:
@@ -83,7 +86,7 @@ func _write_json_atomic(path: String, tmp_path: String, payload: Dictionary, kee
 			direct.close()
 
 func _save_in_progress_only() -> void:
-	_write_json_atomic(IN_PROGRESS_PATH, IN_PROGRESS_TMP_PATH, in_progress, false)
+	_write_json_atomic(IN_PROGRESS_PATH, IN_PROGRESS_TMP_PATH, in_progress)
 
 func load_data() -> void:
 	if not _try_load_file(SAVE_PATH):
@@ -96,13 +99,14 @@ func save_data() -> void:
 		"solved_dailies": solved_dailies,
 		"saved_stitches": saved_stitches,
 		"saved_daily_stitches": saved_daily_stitches,
+		"stitch_fps": stitch_fps,
 		"seen_tips": seen_tips,
 		"music_enabled": music_enabled,
 		"sound_enabled": sound_enabled,
 		"haptics_enabled": haptics_enabled,
 		"locale_override": locale_override,
 	}
-	_write_json_atomic(SAVE_PATH, SAVE_TMP_PATH, payload, true)
+	_write_json_atomic(SAVE_PATH, SAVE_TMP_PATH, payload, SAVE_BAK_PATH)
 	_save_in_progress_only()
 
 func save_in_progress(key: String, state: Dictionary) -> void:
@@ -121,44 +125,74 @@ func clear_in_progress(key: String) -> void:
 		in_progress.erase(key)
 		_save_in_progress_only()
 
-func complete_level(level_id: int, stitches: Dictionary = {}, progress_key: String = "") -> void:
+func complete_level(level_id: int, stitches: Dictionary = {}, progress_key: String = "", pattern_fp: String = "") -> void:
 	if not progress_key.is_empty():
 		in_progress.erase(progress_key)
 	solved_ids[str(level_id)] = true
 	if not stitches.is_empty():
 		saved_stitches[str(level_id)] = stitches.duplicate(true)
+		_set_fp("L%d" % level_id, pattern_fp)
 	save_data()
 
 func mark_solved(level_id: int, stitches: Dictionary = {}) -> void:
 	solved_ids[str(level_id)] = true
 	if not stitches.is_empty():
 		saved_stitches[str(level_id)] = stitches.duplicate(true)
+		stitch_fps.erase("L%d" % level_id)
 	save_data()
 
-func get_saved_stitches(level_id: int) -> Dictionary:
+func get_saved_stitches(level_id: int, lvl: Dictionary = {}) -> Dictionary:
 	var val: Variant = saved_stitches.get(str(level_id), {})
-	return val if val is Dictionary else {}
+	var st: Dictionary = val if val is Dictionary else {}
+	if lvl.is_empty():
+		return st
+	return _stitches_if_current(st, String(stitch_fps.get("L%d" % level_id, "")), lvl)
 
 func is_solved(level_id: int) -> bool:
 	return bool(solved_ids.get(str(level_id), false))
 
-func complete_daily(date_key: String, stitches: Dictionary = {}, progress_key: String = "") -> void:
+func complete_daily(date_key: String, stitches: Dictionary = {}, progress_key: String = "", pattern_fp: String = "") -> void:
 	if not progress_key.is_empty():
 		in_progress.erase(progress_key)
 	solved_dailies[date_key] = true
 	if not stitches.is_empty():
 		saved_daily_stitches[date_key] = stitches.duplicate(true)
+		_set_fp("D%s" % date_key, pattern_fp)
 	save_data()
 
 func mark_daily_solved(date_key: String, stitches: Dictionary = {}) -> void:
 	solved_dailies[date_key] = true
 	if not stitches.is_empty():
 		saved_daily_stitches[date_key] = stitches.duplicate(true)
+		stitch_fps.erase("D%s" % date_key)
 	save_data()
 
-func get_saved_daily_stitches(date_key: String) -> Dictionary:
+func get_saved_daily_stitches(date_key: String, lvl: Dictionary = {}) -> Dictionary:
 	var val: Variant = saved_daily_stitches.get(date_key, {})
-	return val if val is Dictionary else {}
+	var st: Dictionary = val if val is Dictionary else {}
+	if lvl.is_empty():
+		return st
+	return _stitches_if_current(st, String(stitch_fps.get("D%s" % date_key, "")), lvl)
+
+func _set_fp(fp_key: String, pattern_fp: String) -> void:
+	if pattern_fp.is_empty():
+		stitch_fps.erase(fp_key)
+	else:
+		stitch_fps[fp_key] = pattern_fp
+
+static func _stitches_if_current(st: Dictionary, fp: String, lvl: Dictionary) -> Dictionary:
+	if st.is_empty() or lvl.is_empty():
+		return {}
+	if not fp.is_empty():
+		return st if fp == LevelCatalog.level_fingerprint(lvl) else {}
+	# Legacy saves (before fingerprints): only trust them when they cover exactly the current cell set.
+	var cells: Dictionary = lvl["cells"]
+	if st.size() != cells.size():
+		return {}
+	for cell: Vector2i in cells.keys():
+		if not st.has("%d,%d" % [cell.x, cell.y]):
+			return {}
+	return st
 
 func is_daily_solved(date_key: String) -> bool:
 	return bool(solved_dailies.get(date_key, false))
