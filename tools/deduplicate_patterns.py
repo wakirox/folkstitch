@@ -10,8 +10,12 @@ assets/data/levels.json so all 308 levels across 14 collections satisfy:
        (beaded ratio <= 67% across all 308 levels, <= 58% on redesigned levels, and >= 4 non-beaded
        crossings per level; zero 100%-beaded wildcard lattices!)
   3. Full Invariant Preservation:
-     - Exact level IDs, num, collection, chapter, title, subtitle, lore, monotonic difficulty,
-       mechanic requirements, <= 7 bobbin groups, and 100% HoopBoard solvability.
+     - Exact level IDs, num, collection, chapter, title, subtitle, lore, mechanic requirements,
+       <= 7 bobbin groups, and 100% HoopBoard solvability.
+     - Thread palette: every redesigned candidate keeps every original color its localized SUB/LORE
+       copy names and adds no new colors (single-color originals may gain one).
+     - Difficulty: every redesigned candidate must score the same tier with
+       tools/compute_difficulty.py as the level it replaces (so stored tiers stay accurate).
 """
 
 from __future__ import annotations
@@ -38,8 +42,38 @@ from expand_to_264_mechanics import (  # noqa: E402
     has_bridge_jump,
 )
 from expand_to_308_phase2 import pick_chalk_dots  # noqa: E402
+from compute_difficulty import compute_level_difficulty  # noqa: E402
+from levels_io import write_levels_json  # noqa: E402
 
 LEVELS_PATH = ROOT / "assets" / "data" / "levels.json"
+
+TRANSLATIONS_CSV = ROOT / "assets" / "i18n" / "translations.csv"
+_COLOR_WORDS = {
+    "R": r"crimson|scarlet|ruby|madder|cochineal|paprika|terracotta|\bred\b",
+    "B": r"indigo|cobalt|\bblue",
+    "G": r"\bpine\b|emerald|green|forest",
+    "Y": r"\bgold\b|golden|marigold|saffron|amber|wheat|ochre|lemon",
+    "K": r"charcoal|black|obsidian",
+    "T": r"turquoise|teal",
+    "W": r"\bwine\b|mulberry",
+}
+_EN_COPY: dict[int, str] = {}
+
+
+def named_colors(lid: int) -> set[str]:
+    """Thread colors named by a level's English SUB/LORE (gold *beads* are a marker, not a thread color)."""
+    import csv
+    import re
+
+    if not _EN_COPY:
+        with open(TRANSLATIONS_CSV, encoding="utf-8", newline="") as f:
+            for row in csv.reader(f):
+                mm = re.match(r"LVL_(\d+)_(SUB|LORE)$", row[0])
+                if mm:
+                    _EN_COPY[int(mm.group(1))] = _EN_COPY.get(int(mm.group(1)), "") + " " + row[1].lower()
+    txt = re.sub(r"(gold|golden|gilded)[\s-]+beads?|gold-bead", " ", _EN_COPY.get(lid, ""))
+    return {c for c, rx in _COLOR_WORDS.items() if re.search(rx, txt)}
+
 
 # Levels with specific cell/stroke assertions in regression tests that must stay untouched
 PINNED_IDS = {1, 2, 3, 30, 304, 401, 506, 510, 511, 512, 513, 514, 515, 532, 910}
@@ -839,6 +873,19 @@ def build_candidate_level(orig: dict, rng: random.Random) -> dict | None:
         "solution_strokes": sols,
     })
 
+    # The redesigned puzzle must land in the same solver-based tier as the slot it replaces,
+    # otherwise the stored difficulty label (and collection progression) would be stale.
+    if compute_level_difficulty(candidate)[0] != int(orig.get("difficulty", 2)):
+        return None
+    # Keep the thread palette honest to the copy: every original color the level's SUB/LORE (7 locales)
+    # names must stay on the board, and no new colors appear. Single-color originals may gain the second
+    # color build_candidate_level() adds (beads need two colors).
+    new_cols = {ch for row in uv_out for ch in row if ch != "."}
+    orig_cols = {ch for row in orig["uv"] for ch in row if ch != "."}
+    if not (named_colors(lid) & orig_cols) <= new_cols:
+        return None
+    if not new_cols <= orig_cols and not (len(orig_cols) < 2 and orig_cols < new_cols):
+        return None
     if not verify_full_level(candidate):
         return None
     return candidate
@@ -899,7 +946,7 @@ def main() -> int:
         orig = by_id[lid]
         cid = str(orig["collection"])
         found = None
-        for _attempt in range(8000):
+        for _attempt in range(60000):
             cand = build_candidate_level(orig, rng)
             if cand is None:
                 continue
@@ -943,7 +990,7 @@ def main() -> int:
             min_non_bead = min(min_non_bead, non_b)
     print(f"Post-redesign Gold Bead stats across all 308 levels: max_ratio={worst_ratio*100:.1f}%, min_non_beaded_crossings={min_non_bead}")
 
-    LEVELS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_levels_json(data, LEVELS_PATH)
     print(f"Updated {LEVELS_PATH}")
     return 0
 

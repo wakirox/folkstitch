@@ -12,6 +12,11 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+import sys
+
+sys.path.insert(0, str(ROOT / "tools"))
+from levels_io import write_levels_json  # noqa: E402
+
 LEVELS_PATH = ROOT / "assets" / "data" / "levels.json"
 
 
@@ -292,9 +297,30 @@ def main():
         tier, _score = compute_level_difficulty(lv)
         lv["difficulty"] = tier
         counts[tier] += 1
-    LEVELS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_levels_json(data, LEVELS_PATH)
     print("Stamped difficulty tiers across", len(data["levels"]), "levels:", sorted(counts.items()))
 
 
+def check() -> int:
+    """Exit non-zero if any stored difficulty tier disagrees with the solver-based score."""
+    data = json.loads(LEVELS_PATH.read_text(encoding="utf-8"))
+    stale = []
+    for lv in data["levels"]:
+        tier, score = compute_level_difficulty(lv)
+        if tier != lv.get("difficulty"):
+            stale.append(f"#{lv['id']} {lv['title']}: stored {lv.get('difficulty')}, computed {tier} (score {score})")
+    if stale:
+        print(f"FAIL: {len(stale)} stale difficulty tier(s) in {LEVELS_PATH.name}:")
+        for line in stale:
+            print("  " + line)
+        return 1
+    print(f"OK: all {len(data['levels'])} stored difficulty tiers match tools/compute_difficulty.py")
+    return 0
+
+
 if __name__ == "__main__":
+    import sys
+
+    if "--check" in sys.argv:
+        raise SystemExit(check())
     main()

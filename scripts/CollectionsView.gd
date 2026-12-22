@@ -265,7 +265,7 @@ func _make_daily_banner() -> Button:
 
 	var prev := MiniPreview.new()
 	prev.custom_minimum_size = Vector2(76, 76)
-	var daily_st := _progress.get_saved_daily_stitches(today) if solved else {}
+	var daily_st := _progress.get_saved_daily_stitches(today, daily_lvl) if solved else {}
 	prev.configure(daily_lvl, solved, true, false, daily_st)
 	row.add_child(prev)
 
