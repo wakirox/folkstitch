@@ -34,6 +34,20 @@ static func canon_bobbin_color(color_spec: String) -> String:
 	var rev := reverse_color(color_spec)
 	return color_spec if color_spec <= rev else rev
 
+## Stable fingerprint of a compiled level's stitchable pattern (cell colors + bead/contrast/chalk markers).
+## Saved player stitches are tagged with it so a redesigned level never renders stale stitches.
+static func level_fingerprint(lvl: Dictionary) -> String:
+	var parts := PackedStringArray()
+	var cells: Dictionary = lvl.get("cells", {})
+	for cell: Vector2i in cells.keys():
+		parts.append("%d,%d=%s" % [cell.x, cell.y, String(cells[cell])])
+	for marker: String in ["beads", "contrast_beads", "chalk"]:
+		var md: Dictionary = lvl.get(marker, {})
+		for mc: Vector2i in md.keys():
+			parts.append("%s:%d,%d" % [marker, mc.x, mc.y])
+	parts.sort()
+	return "|".join(parts).md5_text()
+
 static func bobbin_key(color_spec: String, length: int) -> String:
 	return "%s:%d" % [canon_bobbin_color(color_spec), length]
 

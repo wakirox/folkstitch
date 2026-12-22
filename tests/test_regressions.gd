@@ -84,6 +84,8 @@ func _run_suite() -> void:
 	await _run_test("test_reg_38_win_timer_race_and_immediate_persistence", _test_reg_38)
 	await _run_test("test_reg_39_progress_store_compact_and_restore_validation", _test_reg_39)
 	await _run_test("test_reg_40_pin_split_guard_and_localized_tooltips", _test_reg_40)
+	await _run_test("test_reg_42_unique_patterns_and_engaging_gold_beads", _test_reg_42)
+	await _run_test("test_reg_43_saved_stitches_ignored_after_pattern_redesign", _test_reg_43)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -101,6 +103,7 @@ func _reset_progress() -> void:
 	_main.progress.solved_dailies.clear()
 	_main.progress.saved_stitches.clear()
 	_main.progress.saved_daily_stitches.clear()
+	_main.progress.stitch_fps.clear()
 	_main.progress.in_progress.clear()
 	_main.progress.seen_tips.clear()
 
@@ -1483,3 +1486,74 @@ func _test_reg_40() -> void:
 	_main._refresh_all_locales()
 	await _wait_frames(1)
 
+
+func _test_reg_42() -> void:
+	# Enforce D4 rotation/flip uniqueness, <90% color-isomorphic near-duplicate ceiling,
+	# and engaging Gold Bead balance (>=4 non-beaded crossings, <=67% beaded) across all 308 levels & Daily Stars.
+	var audit_script := preload("res://tests/test_pattern_uniqueness.gd")
+	var res: Dictionary = audit_script.audit_levels(LevelCatalog.get_all(), 0.90)
+	_check((res["sil_dups"] as Array).is_empty(), "Expected 0 D4 silhouette duplicates, found %d" % (res["sil_dups"] as Array).size())
+	_check((res["iso_dups"] as Array).is_empty(), "Expected 0 D4 color-isomorphic duplicates, found %d" % (res["iso_dups"] as Array).size())
+	_check((res["near_pairs"] as Array).is_empty(), "Expected 0 >=90%% near-duplicate pairs, found %d" % (res["near_pairs"] as Array).size())
+	_check((res["over_beaded"] as Array).is_empty(), "Expected 0 over-beaded Gold Bead levels, found %d" % (res["over_beaded"] as Array).size())
+
+	# Also verify Daily Star Gold Beads mode mixes selective Gold Beads with >=4 non-beaded crossings!
+	# Sample a full year so every BEAD_TEMPLATES entry is covered, not just one month.
+	var checked_daily_beads := 0
+	var day0 := int(Time.get_unix_time_from_datetime_string("2027-01-01T00:00:00"))
+	for d in range(365):
+		var dkey := Time.get_date_string_from_unix_time(day0 + d * 86400)
+		var daily := DailyStarGenerator.build_daily(dkey)
+		if String(daily.get("daily_mode", "")) == "beads":
+			checked_daily_beads += 1
+			var st: Dictionary = audit_script.bead_crossing_stats(daily)
+			_check(
+				int(st["beads"]) >= 4 and int(st["non_beaded"]) >= 4 and float(st["ratio"]) <= 0.67,
+				"Daily Star Gold Beads %s must mix beads & non-beaded crossings: %s" % [dkey, str(st)]
+			)
+	_check(checked_daily_beads >= 20, "Expected to verify >=20 Daily Star Gold Beads dates, saw %d" % checked_daily_beads)
+	await _wait_frames(1)
+
+
+func _test_reg_43() -> void:
+	# Saved player stitches recorded against an older version of a pattern must not be drawn
+	# over a redesigned level (e.g. the 97 patterns redesigned by the uniqueness pass).
+	_reset_progress()
+	var lvl := LevelCatalog.get_level_by_id(1)
+	var fp := LevelCatalog.level_fingerprint(lvl)
+	_check(fp == LevelCatalog.level_fingerprint(LevelCatalog.get_level_by_id(1)), "Level fingerprint must be stable")
+	_check(fp != LevelCatalog.level_fingerprint(LevelCatalog.get_level_by_id(2)), "Different patterns must fingerprint differently")
+	var full := {}
+	for cell: Vector2i in (lvl["cells"] as Dictionary).keys():
+		full["%d,%d" % [cell.x, cell.y]] = [String(lvl["cells"][cell]), String(lvl["cells"][cell])]
+
+	# 1. Fresh save tagged with the current fingerprint is used.
+	_main.progress.complete_level(1, full, "1", fp)
+	_check(_main.progress.get_saved_stitches(1, lvl).size() == full.size(), "Stitches saved with the current fingerprint must be used")
+	# 2. Same save tagged with a stale fingerprint (pattern redesigned since) is ignored.
+	_main.progress.stitch_fps["L1"] = "stale-fingerprint"
+	_check(_main.progress.get_saved_stitches(1, lvl).is_empty(), "Stitches saved against an older pattern must be ignored")
+	# 3. Legacy saves (no fingerprint) are trusted only if they cover exactly the current cell set.
+	_main.progress.stitch_fps.erase("L1")
+	_check(_main.progress.get_saved_stitches(1, lvl).size() == full.size(), "Legacy stitches matching the cell set must still be used")
+	var shifted := {"99,99": ["R", "R"]}
+	for k: String in full.keys():
+		shifted[k] = full[k]
+	_main.progress.saved_stitches["1"] = shifted
+	_check(_main.progress.get_saved_stitches(1, lvl).is_empty(), "Legacy stitches for a different cell set must be ignored")
+
+	# 4. Winning in PlayView records the fingerprint, and it round-trips through progress.json.
+	_reset_progress()
+	_main.show_play(0)
+	await _wait_frames(1)
+	var b := _main.play_view._board
+	for _s in range(int(b.level["solution_strokes"].size())):
+		b.apply_hint(true)
+	_check(String(_main.progress.stitch_fps.get("L1", "")) == fp, "Winning must tag saved stitches with the level fingerprint")
+	var reloaded := ProgressStore.new()
+	reloaded.load_data()
+	_check(not reloaded.get_saved_stitches(1, lvl).is_empty(), "Fingerprinted stitches must survive a save/load round-trip")
+	_main.play_view.request_back()
+	_reset_progress()
+	_main.progress.save_data()
+	await _wait_frames(1)

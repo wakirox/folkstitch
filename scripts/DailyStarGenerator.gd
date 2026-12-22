@@ -442,21 +442,29 @@ static func _build_daily_beads(
 		s_grid.append(sr)
 		b_grid.append(br)
 
-	for u_v: Variant in spec["u_bars"]:
-		var u: int = int(u_v)
+	var u_bars: Array = spec["u_bars"]
+	for idx in range(u_bars.size()):
+		var u: int = int(u_bars[idx])
+		var bar_col := c_bslash
+		if not as_contrast and (idx == 0 or idx == u_bars.size() - 1):
+			bar_col = c_slash
 		for v in range(v_dim):
 			if not cuts.has(Vector2i(u, v)):
-				b_grid[u][v] = c_bslash
+				b_grid[u][v] = bar_col
 				if s_grid[u][v] == ".":
-					s_grid[u][v] = c_bslash
+					s_grid[u][v] = bar_col
 
-	for v_v: Variant in spec["v_bars"]:
-		var v: int = int(v_v)
+	var v_bars: Array = spec["v_bars"]
+	for idx in range(v_bars.size()):
+		var v: int = int(v_bars[idx])
+		var bar_col := c_slash
+		if not as_contrast and idx % 2 == 1:
+			bar_col = c_bslash
 		for u in range(u_dim):
 			if not cuts.has(Vector2i(u, v)):
-				s_grid[u][v] = c_slash
+				s_grid[u][v] = bar_col
 				if b_grid[u][v] == ".":
-					b_grid[u][v] = c_slash
+					b_grid[u][v] = bar_col
 
 	for pt: Variant in spec["accents"]:
 		var au: int = int(pt[0])

@@ -24,6 +24,9 @@ fi
 echo "=== 1. GDLINT (scripts/ & tests/) ==="
 gdlint scripts tests
 
+echo "=== 1b. LEVEL DIFFICULTY TIERS MATCH SOLVER SCORE ==="
+python3 tools/compute_difficulty.py --check
+
 echo "=== 2. GODOT STRICT COMPILE CHECK ==="
 "${GODOT_CMD[@]}" --headless --path "$ROOT" --script res://tests/check_scripts_compile.gd
 

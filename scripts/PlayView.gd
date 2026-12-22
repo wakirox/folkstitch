@@ -643,10 +643,11 @@ func _persist_win_immediately() -> void:
 	if _progress == null or _active_level.is_empty():
 		return
 	var pkey := _progress_key()
+	var fp := LevelCatalog.level_fingerprint(_active_level)
 	if _is_daily:
-		_progress.complete_daily(String(_active_level.get("daily_key", "")), _last_win_stitches, pkey)
+		_progress.complete_daily(String(_active_level.get("daily_key", "")), _last_win_stitches, pkey, fp)
 	else:
-		_progress.complete_level(int(_active_level.get("id", 0)), _last_win_stitches, pkey)
+		_progress.complete_level(int(_active_level.get("id", 0)), _last_win_stitches, pkey, fp)
 
 func _on_stroke_placed(_bkey: String, lock_count: int, total_locked: int, total_cells: int) -> void:
 	_update_progress_pill(total_locked, total_cells)

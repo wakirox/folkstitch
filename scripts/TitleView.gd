@@ -167,7 +167,7 @@ func refresh() -> void:
 	if all_solved:
 		var daily_lvl := DailyStarGenerator.build_daily(today)
 		if daily_done:
-			_hero_preview.configure(daily_lvl, true, true, true, _progress.get_saved_daily_stitches(today))
+			_hero_preview.configure(daily_lvl, true, true, true, _progress.get_saved_daily_stitches(today, daily_lvl))
 			_play_btn.text = "%s · %s" % [tr("UI_REPLAY").to_upper(), tr("UI_DAILY_STAR").to_upper()]
 		else:
 			var daily_prog := _progress.get_in_progress("daily:" + today)
