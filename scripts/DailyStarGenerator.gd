@@ -655,9 +655,10 @@ static func _build_daily_cutwork(
 
 static func _build_daily_pins(
 	date_key: String, title: String, lore: String, region_idx: int,
-	pal: Array, rng: RandomNumberGenerator
+	pal: Array, rng: RandomNumberGenerator, forced_tpl_idx: int = -1
 ) -> Dictionary:
-	var spec: Dictionary = PIN_TEMPLATES[rng.randi() % PIN_TEMPLATES.size()]
+	var tpl_roll := rng.randi() % PIN_TEMPLATES.size()
+	var spec: Dictionary = PIN_TEMPLATES[forced_tpl_idx if forced_tpl_idx >= 0 else tpl_roll]
 	var uv := _map_palette_grid(spec["grid"] as Array, pal)
 	var u_dim := uv.size()
 	var v_dim := uv[0].length()
@@ -679,6 +680,24 @@ static func _build_daily_pins(
 			continue
 		for piece: Dictionary in _split_run_at_pins(r, pin_set):
 			non_knots.append(piece)
+
+	# A pin that no split could move to a stroke endpoint would block its own solution stroke
+	# (HoopBoard rejects interior pins). That is a template authoring error: report it loudly
+	# and drop the pin so the shipped daily stays solvable.
+	var blocked := {}
+	for piece: Dictionary in non_knots:
+		var pcs: Array = piece["cells"]
+		for i in range(1, pcs.size() - 1):
+			var pc := Vector2i(int(pcs[i][0]), int(pcs[i][1]))
+			if pin_set.has(pc):
+				blocked[pc] = true
+	if not blocked.is_empty():
+		push_error("DailyStarGenerator: PIN_TEMPLATES pins %s sit inside a stroke; dropping them" % str(blocked.keys()))
+		var kept_pins := []
+		for pt: Variant in pins_raw:
+			if not blocked.has(Vector2i(int(pt[0]), int(pt[1]))):
+				kept_pins.append(pt)
+		pins_raw = kept_pins
 
 	var clue_opts: Array = spec["clues"]
 	var clue_cnt: int = int(clue_opts[rng.randi() % clue_opts.size()])
@@ -745,6 +764,8 @@ static func _split_run_at_pins(run: Dictionary, pin_set: Dictionary) -> Array:
 		left_c = cs.slice(0, split_idx)
 		right_c = cs.slice(split_idx)
 	else:
+		# No split leaves both halves >= 2 cells; keep the run whole. _build_daily_pins() reports
+		# and drops any pin left inside a stroke, so this never ships an unsolvable board.
 		return [run]
 	var r_left := {"axis": run["axis"], "color": run["color"], "len": left_c.size(), "cells": left_c}
 	var r_right := {"axis": run["axis"], "color": run["color"], "len": right_c.size(), "cells": right_c}

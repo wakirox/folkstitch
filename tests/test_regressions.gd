@@ -1441,6 +1441,28 @@ func _test_reg_40() -> void:
 	var pieces4 := DailyStarGenerator._split_run_at_pins(len4_run, {Vector2i(1, 0): true})
 	_check(pieces4.size() == 2 and int(pieces4[0]["len"]) == 2 and int(pieces4[1]["len"]) == 2, "Length-4 run with pin at idx 1 must split cleanly into 2+2")
 
+	# Every curated PIN_TEMPLATES layout must keep all pins at stroke endpoints (none dropped)
+	# and solve end to end, so template authoring mistakes fail here instead of in production.
+	var pal: Array = DailyStarGenerator.REGIONS[0]["pal"]
+	var pboard := HoopBoard.new()
+	pboard.size = Vector2(600, 600)
+	root.add_child(pboard)
+	for ti in range(DailyStarGenerator.PIN_TEMPLATES.size()):
+		var prng := RandomNumberGenerator.new()
+		prng.seed = 40 + ti
+		var pd := DailyStarGenerator._build_daily_pins("2026-01-01", "t", "l", 0, pal, prng, ti)
+		var tpl_pins: Array = DailyStarGenerator.PIN_TEMPLATES[ti]["pins"]
+		_check((pd["pins"] as Dictionary).size() == tpl_pins.size(), "PIN_TEMPLATES[%d] must keep all %d pins" % [ti, tpl_pins.size()])
+		for s: Dictionary in pd["solution_strokes"] + pd["clue_strokes"]:
+			var scs: Array = s["cells"]
+			for si in range(1, scs.size() - 1):
+				_check(not (pd["pins"] as Dictionary).has(scs[si]), "PIN_TEMPLATES[%d] stroke passes through a pin at %s" % [ti, str(scs[si])])
+		pboard.load_level(pd)
+		for _ps in range(int(pd["solution_strokes"].size())):
+			pboard.apply_hint(true)
+		_check(pboard.won, "PIN_TEMPLATES[%d] daily must solve end to end" % ti)
+	pboard.free()
+
 	# 2. All 6 HUD/navigation tooltips must translate across all 7 locales and refresh live on locale change.
 	var tip_keys: Array[String] = [
 		"UI_TOOLTIP_GALLERY", "UI_TOOLTIP_HINT", "UI_TOOLTIP_RESET",
