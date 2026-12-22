@@ -23,6 +23,7 @@ var _tip_banner: PanelContainer
 var _tip_lbl: Label
 var _tip_ok_btn: Button
 var _active_tip_key: String = ""
+var _back_btn: CraftIconButton
 var _hint_btn: CraftIconButton
 var _reset_btn: CraftIconButton
 var _settings_btn: CraftIconButton
@@ -213,6 +214,14 @@ func request_back() -> void:
 	_emit_gallery()
 
 func refresh_locale() -> void:
+	if _back_btn != null:
+		_back_btn.tooltip_text = tr("UI_TOOLTIP_GALLERY")
+	if _hint_btn != null:
+		_hint_btn.tooltip_text = tr("UI_TOOLTIP_HINT")
+	if _reset_btn != null:
+		_reset_btn.tooltip_text = tr("UI_TOOLTIP_RESET")
+	if _undo_icon_btn != null:
+		_undo_icon_btn.tooltip_text = tr("UI_TOOLTIP_UNDO")
 	if _settings_btn != null:
 		_settings_btn.configure("settings", 50, tr("UI_SETTINGS"))
 	if _tip_ok_btn != null:
@@ -229,6 +238,8 @@ func refresh_locale() -> void:
 		_update_progress_pill(_board.count_locked_x(), _active_level["cells"].size())
 		if _board.placed_moves.is_empty():
 			_set_status(_level_subtitle(_active_level), CraftStyle.COL_INK_SOFT)
+		else:
+			_set_status("", CraftStyle.COL_INK_SOFT)
 		if _tip_banner.visible and not _active_tip_key.is_empty():
 			_tip_lbl.text = tr("UI_TIP_%s" % _active_tip_key.to_upper())
 		_rebuild_bobbins()
@@ -253,10 +264,10 @@ func _build_ui() -> void:
 	hud.add_theme_constant_override("separation", 10)
 	root.add_child(hud)
 
-	var back_btn := CraftIconButton.new()
-	back_btn.configure("back", 50, "Pattern Gallery")
-	back_btn.pressed.connect(request_back)
-	hud.add_child(back_btn)
+	_back_btn = CraftIconButton.new()
+	_back_btn.configure("back", 50, tr("UI_TOOLTIP_GALLERY"))
+	_back_btn.pressed.connect(request_back)
+	hud.add_child(_back_btn)
 
 	var title_col := VBoxContainer.new()
 	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -282,12 +293,12 @@ func _build_ui() -> void:
 	title_col.add_child(_prog_lbl)
 
 	_hint_btn = CraftIconButton.new()
-	_hint_btn.configure("hint", 50, "Place a help thread (max 3)")
+	_hint_btn.configure("hint", 50, tr("UI_TOOLTIP_HINT"))
 	_hint_btn.pressed.connect(_on_hint_pressed)
 	hud.add_child(_hint_btn)
 
 	_reset_btn = CraftIconButton.new()
-	_reset_btn.configure("reset", 50, "Restart pattern")
+	_reset_btn.configure("reset", 50, tr("UI_TOOLTIP_RESET"))
 	_reset_btn.pressed.connect(func() -> void:
 		if _audio:
 			_audio.play_ui_tap()
@@ -361,7 +372,7 @@ func _build_ui() -> void:
 	_dock_row.add_child(_bobbin_flow)
 
 	_undo_icon_btn = CraftIconButton.new()
-	_undo_icon_btn.configure("undo", 52, "Undo last thread")
+	_undo_icon_btn.configure("undo", 52, tr("UI_TOOLTIP_UNDO"))
 	_undo_icon_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_undo_icon_btn.pressed.connect(_on_undo_pressed)
 	_dock_row.add_child(_undo_icon_btn)

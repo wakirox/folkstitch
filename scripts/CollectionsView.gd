@@ -9,6 +9,7 @@ signal collection_selected(col_id: String)
 signal daily_selected()
 
 var _progress: ProgressStore
+var _back_btn: CraftIconButton
 var _header_title_lbl: Label
 var _content_box: VBoxContainer
 var _progress_lbl: Label
@@ -44,10 +45,10 @@ func _build_ui() -> void:
 	header.add_theme_constant_override("separation", 12)
 	vbox.add_child(header)
 
-	var back_btn := CraftIconButton.new()
-	back_btn.configure("back", 50, "Back to Title")
-	back_btn.pressed.connect(func() -> void: back_requested.emit())
-	header.add_child(back_btn)
+	_back_btn = CraftIconButton.new()
+	_back_btn.configure("back", 50, tr("UI_TOOLTIP_BACK_TITLE"))
+	_back_btn.pressed.connect(func() -> void: back_requested.emit())
+	header.add_child(_back_btn)
 
 	_header_title_lbl = Label.new()
 	_header_title_lbl.text = tr("UI_WORLD_COLLECTIONS")
@@ -91,6 +92,8 @@ func _col_tr(cid: String, suffix: String, fallback: String) -> String:
 func refresh() -> void:
 	if _progress == null:
 		return
+	if _back_btn != null:
+		_back_btn.tooltip_text = tr("UI_TOOLTIP_BACK_TITLE")
 	if _header_title_lbl != null:
 		_header_title_lbl.text = tr("UI_WORLD_COLLECTIONS")
 	_progress_lbl.text = "%d / %d" % [_progress.solved_count(), LevelCatalog.count()]

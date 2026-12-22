@@ -43,6 +43,7 @@ const CHAPTER_KEYS := {
 
 var _progress: ProgressStore
 var _collection_id: String = "romania"
+var _back_btn: CraftIconButton
 var _title_lbl: Label
 var _subtitle_lbl: Label
 var _tagline_lbl: Label
@@ -92,10 +93,10 @@ func _build_ui() -> void:
 	header.add_theme_constant_override("separation", 12)
 	vbox.add_child(header)
 
-	var back_btn := CraftIconButton.new()
-	back_btn.configure("back", 50, "World Collections")
-	back_btn.pressed.connect(func() -> void: back_requested.emit())
-	header.add_child(back_btn)
+	_back_btn = CraftIconButton.new()
+	_back_btn.configure("back", 50, tr("UI_TOOLTIP_BACK_COLLECTIONS"))
+	_back_btn.pressed.connect(func() -> void: back_requested.emit())
+	header.add_child(_back_btn)
 
 	var title_col := VBoxContainer.new()
 	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -175,6 +176,8 @@ func _col_tr(cid: String, suffix: String, fallback: String) -> String:
 func refresh() -> void:
 	if _progress == null:
 		return
+	if _back_btn != null:
+		_back_btn.tooltip_text = tr("UI_TOOLTIP_BACK_COLLECTIONS")
 	var col := LevelCatalog.get_collection(_collection_id)
 	var lvls := LevelCatalog.get_collection_levels(_collection_id)
 	var solved_in_col := _progress.solved_count_for_collection(_collection_id)

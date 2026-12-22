@@ -726,7 +726,7 @@ static func _stroke_has_bridge(cells: Array) -> bool:
 static func _split_run_at_pins(run: Dictionary, pin_set: Dictionary) -> Array:
 	var cs: Array = run["cells"]
 	var length := cs.size()
-	if length <= 2:
+	if length < 4:
 		return [run]
 	var split_idx := -1
 	for i in range(1, length - 1):
@@ -741,9 +741,11 @@ static func _split_run_at_pins(run: Dictionary, pin_set: Dictionary) -> Array:
 	if split_idx + 1 >= 2 and length - (split_idx + 1) >= 2:
 		left_c = cs.slice(0, split_idx + 1)
 		right_c = cs.slice(split_idx + 1)
-	else:
+	elif split_idx >= 2 and length - split_idx >= 2:
 		left_c = cs.slice(0, split_idx)
 		right_c = cs.slice(split_idx)
+	else:
+		return [run]
 	var r_left := {"axis": run["axis"], "color": run["color"], "len": left_c.size(), "cells": left_c}
 	var r_right := {"axis": run["axis"], "color": run["color"], "len": right_c.size(), "cells": right_c}
 	var out := _split_run_at_pins(r_left, pin_set)
