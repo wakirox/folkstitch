@@ -13,11 +13,12 @@ var _progress: ProgressStore
 var _outer: MarginContainer
 var _root_box: BoxContainer
 var _kicker_lbl: Label
+var _title_trim: StitchTrim
 var _tagline_lbl: Label
 var _hero_preview: MiniPreview
 var _play_btn: StitchedCtaButton
-var _daily_btn: Button
-var _gallery_btn: Button
+var _daily_btn: CraftIconButton
+var _gallery_btn: CraftIconButton
 var _settings_btn: CraftIconButton
 var _featured_lbl: Label
 
@@ -72,9 +73,9 @@ func _build_ui() -> void:
 	var trim_center := CenterContainer.new()
 	top_zone.add_child(trim_center)
 
-	var title_trim := StitchTrim.new()
-	title_trim.configure(CraftStyle.COL_CRIMSON, 5, "flourish", CraftStyle.COL_GOLD)
-	trim_center.add_child(title_trim)
+	_title_trim = StitchTrim.new()
+	_title_trim.configure(CraftStyle.COL_CRIMSON, 5, "flourish", CraftStyle.COL_GOLD)
+	trim_center.add_child(_title_trim)
 
 	_tagline_lbl = Label.new()
 	_tagline_lbl.text = tr("UI_TAGLINE")
@@ -124,17 +125,15 @@ func _build_ui() -> void:
 	footer_strip.add_theme_constant_override("separation", 10)
 	dock.add_child(footer_strip)
 
-	_daily_btn = Button.new()
-	_daily_btn.text = "Daily Star"
+	_daily_btn = CraftIconButton.new()
+	_daily_btn.configure_pill("", tr("UI_DAILY_STAR"), 54)
 	_daily_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	CraftStyle.style_secondary_btn(_daily_btn, 54, 20)
 	_daily_btn.pressed.connect(func() -> void: daily_requested.emit())
 	footer_strip.add_child(_daily_btn)
 
-	_gallery_btn = Button.new()
-	_gallery_btn.text = "Patterns (0/30)"
+	_gallery_btn = CraftIconButton.new()
+	_gallery_btn.configure_pill("", "Collections", 54)
 	_gallery_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	CraftStyle.style_secondary_btn(_gallery_btn, 54, 20)
 	_gallery_btn.pressed.connect(func() -> void: gallery_requested.emit())
 	footer_strip.add_child(_gallery_btn)
 
@@ -164,6 +163,7 @@ func refresh() -> void:
 	var daily_done := _progress.is_daily_solved(today)
 	var all_solved := solved >= total
 
+	var theme_col := CraftStyle.COL_CRIMSON
 	if all_solved:
 		var daily_lvl := DailyStarGenerator.build_daily(today)
 		if daily_done:
@@ -185,6 +185,8 @@ func refresh() -> void:
 
 		var next_cid := String(next_lvl["collection"])
 		var next_col := LevelCatalog.get_collection(next_cid)
+		var acc: Variant = next_col.get("accent", CraftStyle.COL_CRIMSON)
+		theme_col = acc if acc is Color else Color(String(acc))
 		var next_cname := _col_name(next_cid, String(next_col["name"]))
 		_featured_lbl.text = "%s · %s" % [next_cname, next_lvl["title"]]
 
@@ -193,9 +195,13 @@ func refresh() -> void:
 		else:
 			_play_btn.text = tr("UI_CONTINUE") % [next_cname.to_upper(), int(next_lvl["num"])]
 		_daily_btn.visible = true
-		_daily_btn.text = tr("UI_DAILY_DONE") if daily_done else tr("UI_DAILY_STAR")
+		_daily_btn.set_label(tr("UI_DAILY_DONE") if daily_done else tr("UI_DAILY_STAR"))
 
-	_gallery_btn.text = tr("UI_COLLECTIONS_BTN") % [solved, total]
+	_kicker_lbl.add_theme_color_override("font_color", theme_col)
+	if _title_trim != null:
+		_title_trim.configure(theme_col, 5, "flourish", CraftStyle.COL_GOLD)
+	_play_btn.set_accent(theme_col, 60)
+	_gallery_btn.set_label(tr("UI_COLLECTIONS_BTN") % [solved, total])
 	_settings_btn.configure("settings", 50, tr("UI_SETTINGS"))
 	_apply_responsive_sizing()
 

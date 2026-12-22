@@ -89,6 +89,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_43_saved_stitches_ignored_after_pattern_redesign", _test_reg_43)
 	await _run_test("test_reg_44_visible_restart_button_in_play_view", _test_reg_44)
 	await _run_test("test_reg_45_android_monochrome_themed_icon", _test_reg_45)
+	await _run_test("test_reg_46_home_theme_colors_and_crisp_cta_shadow", _test_reg_46)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -1660,4 +1661,35 @@ func _test_reg_45() -> void:
 						outside += 1
 		_check(opaque > 1000, "Monochrome icon must contain visible silhouette pixels")
 		_check(outside == 0, "Monochrome icon must keep 100%% of pixels inside 66/108dp safe circle (found %d outside)" % outside)
+	await _wait_frames(1)
+
+
+func _test_reg_46() -> void:
+	# Home screen (TitleView) must adopt the active collection's theme accent color on its
+	# kicker, stitched flourish, and Continue CTA, and keep the CTA shadow crisp (<= 4px)
+	# to avoid GL Compatibility StyleBoxFlat shadow banding.
+	_reset_progress()
+	# Mark all Romania levels solved so the next collection is Japan (#21417A indigo)
+	for lvl: Dictionary in LevelCatalog.get_collection_levels("romania"):
+		_main.progress.solved_ids[str(int(lvl["id"]))] = true
+	_main.show_title()
+	await _wait_frames(2)
+	var tv := _main.title_view
+	var jp_acc: Variant = LevelCatalog.get_collection("japan")["accent"]
+	var jp_accent: Color = jp_acc if jp_acc is Color else Color(String(jp_acc))
+	var cta_sb := tv._play_btn.get_theme_stylebox("normal") as StyleBoxFlat
+	_check(cta_sb != null, "TitleView Hero CTA must use StyleBoxFlat")
+	if cta_sb != null:
+		_check(
+			cta_sb.bg_color.is_equal_approx(jp_accent),
+			"TitleView CTA must use active collection theme color (%s), got %s" % [jp_accent.to_html(), cta_sb.bg_color.to_html()]
+		)
+		_check(
+			cta_sb.shadow_size <= 4,
+			"Hero CTA shadow_size must stay <= 4px to avoid low-quality banding, got %d" % cta_sb.shadow_size
+		)
+	_check(tv._kicker_lbl.get_theme_color("font_color").is_equal_approx(jp_accent), "TitleView kicker must adopt active collection theme color")
+	_check(tv._daily_btn is CraftIconButton and tv._gallery_btn is CraftIconButton, "TitleView secondary buttons must use craft-stitched pills")
+	_reset_progress()
+	_main.progress.save_data()
 	await _wait_frames(1)
