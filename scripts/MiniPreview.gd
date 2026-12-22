@@ -81,21 +81,30 @@ func _rebuild_resolved_pairs() -> void:
 	all_strokes.append_array(level.get("solution_strokes", []))
 	var sym := String(level.get("symmetry", "mirror" if bool(level.get("mirror", false)) else "none"))
 	var n_dim := int(level.get("U", level.get("n", 0)))
+	var filigree: Dictionary = level.get("filigree", {})
 	for st: Variant in all_strokes:
 		var ax := String(st["axis"])
-		var col := String(st["color"])
+		var col_spec := String(st["color"])
 		var cs: Array = st["cells"]
 		var expanded := _expand_sym_preview(ax, cs, sym, n_dim)
 		for est: Variant in expanded:
 			var eax := String(est["axis"])
-			for c: Variant in est["cells"]:
+			var other_ax := "bslash" if eax == "slash" else "slash"
+			var est_cells: Array = est["cells"]
+			for i in range(est_cells.size()):
+				var c: Vector2i = est_cells[i]
+				var cell_col := LevelCatalog.color_at(col_spec, i)
 				if eax == "knot":
-					slash_map[c] = col
-					bslash_map[c] = col
+					slash_map[c] = cell_col
+					bslash_map[c] = cell_col
 				elif eax == "slash":
-					slash_map[c] = col
+					slash_map[c] = cell_col
+					if String(filigree.get(c, "")) == other_ax and not bslash_map.has(c):
+						bslash_map[c] = cell_col
 				else:
-					bslash_map[c] = col
+					bslash_map[c] = cell_col
+					if String(filigree.get(c, "")) == other_ax and not slash_map.has(c):
+						slash_map[c] = cell_col
 	for cell: Variant in cells.keys():
 		var fb := String(cells[cell])
 		var sc := String(slash_map.get(cell, fb))

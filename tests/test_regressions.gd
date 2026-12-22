@@ -80,6 +80,7 @@ func _run_suite() -> void:
 	await _run_test("test_reg_34_cutwork_bridges_and_brass_pins_mechanics", _test_reg_34)
 	await _run_test("test_reg_35_contrast_beads_and_chalk_dye_dots_mechanics", _test_reg_35)
 	await _run_test("test_reg_36_cards_no_text_overflow_and_glanceable_solved_state", _test_reg_36)
+	await _run_test("test_reg_37_minipreview_variegated_showcase_colors", _test_reg_37)
 
 	# Clean teardown so headless --verbose verifies 0 exit leaks and clean save state
 	TranslationServer.set_locale("en")
@@ -1286,3 +1287,42 @@ func _test_reg_36() -> void:
 	TranslationServer.set_locale("en")
 	_reset_progress()
 	await _wait_frames(2)
+
+
+func _test_reg_37() -> void:
+	# Verify MiniPreview resolves variegated strokes per-cell (single-char FlossAtlas dye keys)
+	# rather than storing multi-char strings that fall back to Crimson "R" on showcase cards.
+	var mp := MiniPreview.new()
+	var checked_variegated := 0
+	for col: Dictionary in LevelCatalog.get_collections():
+		var slvl := LevelCatalog.get_level_by_id(int(col["showcase_level_id"]))
+		mp.configure(slvl, true, true, false)
+		var is_var := bool(slvl.get("has_variegated", false))
+		if is_var:
+			checked_variegated += 1
+		for cell: Variant in slvl["cells"].keys():
+			_check(mp._resolved_pairs.has(cell), "Showcase %d missing resolved pair for %s" % [int(slvl["id"]), str(cell)])
+			var pair: Array = mp._resolved_pairs[cell]
+			var sc := String(pair[0])
+			var bc := String(pair[1])
+			_check(
+				FlossAtlas.STITCH_TEXTURES.has(sc) and FlossAtlas.STITCH_TEXTURES.has(bc),
+				"Showcase %d resolved invalid texture key [%s, %s] at %s" % [int(slvl["id"]), sc, bc, str(cell)]
+			)
+	_check(checked_variegated >= 7, "Expected >= 7 variegated collection showcases, checked %d" % checked_variegated)
+
+	# Portugal showcase (#1312 Estrela de Lisboa) has palette B/T/Y only: zero Crimson "R" cells allowed!
+	var pt_lvl := LevelCatalog.get_level_by_id(1312)
+	mp.configure(pt_lvl, true, true, false)
+	var saw_t := false
+	var saw_y := false
+	for cell: Variant in pt_lvl["cells"].keys():
+		var pair: Array = mp._resolved_pairs[cell]
+		_check(String(pair[0]) != "R" and String(pair[1]) != "R", "Portugal showcase #1312 leaked Crimson fallback at %s" % str(cell))
+		if String(pair[0]) == "T" or String(pair[1]) == "T":
+			saw_t = true
+		if String(pair[0]) == "Y" or String(pair[1]) == "Y":
+			saw_y = true
+	_check(saw_t and saw_y, "Portugal showcase #1312 must preserve turquoise (T) and gold (Y) variegated bands")
+	mp.free()
+
